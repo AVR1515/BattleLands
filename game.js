@@ -4,8 +4,8 @@
 // ───────────────────────── Datos ─────────────────────────
 let W = 1000; const H = 640; // el ancho del mundo se adapta a la proporción de la ventana (al empezar cada partida)
 function fitWorld() { W = Math.max(840, Math.min(1400, Math.round(H * Math.max(window.innerWidth, 900) / Math.max(window.innerHeight, 560)))); }
-const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4'];
-const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura'];
+const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
+const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
 const TYPES = {
   castle:  { name: 'Fortaleza', prod: [1.0, 2.0, 3.0, 4.0, 5.0],   cap: [20, 40, 60, 80, 100], def: 2.0, info: 'defensa ×2' },
   village: { name: 'Casas',     prod: [0.5, 1.0, 1.5, 2.0, 2.5], cap: [10, 20, 30, 40, 50],  def: 1.0, info: 'genera soldados' },
@@ -22,15 +22,15 @@ const DIFFS = [
 ];
 // Campaña como en el original: 4 regiones de 9 niveles. La dificultad se elige al jugar.
 const WORLDS = [
-  { id: 'bosque',   name: 'Bosque',   biome: 'verde',    icon: '🌲', names: ['Claro del bosque', 'Sendero verde', 'El roble viejo', 'Arroyo claro', 'Colinas altas', 'Cruce de caminos', 'Fortaleza del bosque', 'Noche de lobos', 'El trono verde'] },
+  { id: 'bosque',   name: 'Bosque',   biome: 'verde',    alt: { 3: 'pantano', 4: 'sakura', 7: 'pantano' }, icon: '🌲', names: ['Claro del bosque', 'Sendero verde', 'El roble viejo', 'Arroyo claro', 'Colinas altas', 'Cruce de caminos', 'Fortaleza del bosque', 'Noche de lobos', 'El trono verde'] },
   { id: 'desierto', name: 'Desierto', biome: 'desierto', icon: '🏜️', names: ['Primer oasis', 'Dunas ardientes', 'Ruinas de arena', 'Caravana perdida', 'Cañón rojo', 'Tormenta de arena', 'Ciudad dorada', 'Sol de plomo', 'El sultán'] },
-  { id: 'iceberg',  name: 'Iceberg',  biome: 'nieve',    icon: '🧊', names: ['Banquisa', 'Viento blanco', 'Pico helado', 'Cueva de hielo', 'Ventisca', 'Paso congelado', 'Fortín de escarcha', 'Noche polar', 'Rey del hielo'] },
-  { id: 'islas',    name: 'Islas',    biome: 'isla',     icon: '🏝️', names: ['Playa tranquila', 'Archipiélago', 'Laguna azul', 'Bahía de piratas', 'Arrecife', 'Isla volcánica', 'Puerto fortificado', 'Marea alta', 'Señor de las islas'] },
+  { id: 'iceberg',  name: 'Iceberg',  biome: 'nieve',    alt: { 0: 'glaciar', 5: 'glaciar' }, icon: '🧊', names: ['Banquisa', 'Viento blanco', 'Pico helado', 'Cueva de hielo', 'Ventisca', 'Paso congelado', 'Fortín de escarcha', 'Noche polar', 'Rey del hielo'] },
+  { id: 'islas',    name: 'Islas',    biome: 'isla',     alt: { 5: 'volcan', 7: 'glaciar' }, icon: '🏝️', names: ['Playa tranquila', 'Archipiélago', 'Laguna azul', 'Bahía de piratas', 'Arrecife', 'Isla volcánica', 'Puerto fortificado', 'Marea alta', 'Señor de las islas'] },
 ];
 const MISSIONS = [];
 WORLDS.forEach((w, wi) => w.names.forEach((name, j) => {
-  const n = 8 + j + wi * 3, enemies = wi === 0 ? (j < 4 ? 1 : 2) : wi === 1 ? (j < 3 ? 1 : j < 6 ? 2 : 3) : (j < 2 ? 2 : 3);
-  MISSIONS.push({ name, world: wi, level: j, biome: w.biome, n, enemies, neutral: +(0.7 + 0.04 * j + 0.05 * wi).toFixed(2), towers: +(0.12 + 0.02 * wi + (j > 5 ? 0.04 : 0)).toFixed(2),
+  const n = 8 + j + wi * 3, enemies = wi === 0 ? (j < 4 ? 1 : 2) : wi === 1 ? (j < 3 ? 1 : j < 6 ? 2 : 3) : (j < 2 ? 2 : j < 6 ? 3 : wi === 3 ? 5 : 4);
+  MISSIONS.push({ name, world: wi, level: j, biome: (w.alt && w.alt[j]) || w.biome, n, enemies, neutral: +(0.7 + 0.04 * j + 0.05 * wi).toFixed(2), towers: +(0.12 + 0.02 * wi + (j > 5 ? 0.04 : 0)).toFixed(2),
     par: 90 + n * 12 + enemies * 45, seed: 100 * wi + 7 * j + 13, diff: 0,
     desc: `${enemies} ${enemies > 1 ? 'ejércitos enemigos' : 'ejército enemigo'} · ${n} edificios.` });
 }));
@@ -518,7 +518,7 @@ window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(re
 
 function buildBackground() {
   Art.build(G, cv._k, W, H);
-  if (Art.isl) Art.boats(W, H);
+  if (Art.isl && Art.bi.boats) Art.boats(W, H); else Art.boatLines = [];
   terr = document.createElement('canvas'); terr.width = 200; terr.height = 128; terrCtx = terr.getContext('2d');
   G.terrDirty = true;
 }
@@ -1117,7 +1117,7 @@ function cqMapScreen() {
       const o = st.owners[i], sel = i === cqSel, can = o !== 1 && adjToMe(i);
       return `<g class="cqreg ${can ? 'can' : ''} ${sel ? 'sel' : ''}" data-i="${i}"><circle cx="${r.x}" cy="${r.y}" r="46" fill="${OWNER_COLOR[o]}" stroke="${sel ? '#fff' : can ? '#ffe27a' : '#3a2410'}" stroke-width="${sel || can ? 5 : 3}"/>
         <text x="${r.x}" y="${r.y - 4}" class="cqg" text-anchor="middle">${CQ_HOMES.includes(i) ? '🏰' : '⚔'} ${st.g[i]}</text>
-        <text x="${r.x}" y="${r.y + 22}" text-anchor="middle" font-size="18">${{ verde: '🌿', otono: '🍂', desierto: '🏜️', nieve: '❄️', isla: '🏝️' }[r.biome]}</text>
+        <text x="${r.x}" y="${r.y + 22}" text-anchor="middle" font-size="18">${{ verde: '🌿', otono: '🍂', desierto: '🏜️', nieve: '❄️', isla: '🏝️', volcan: '🌋', glaciar: '🧊', pantano: '🐸', sakura: '🌸' }[r.biome]}</text>
         <text x="${r.x}" y="${r.y + 72}" class="cqname" text-anchor="middle">${r.name}</text></g>`;
     }).join('')}</svg>`;
   const log = st.log.slice(-4).map((l) => `<div>• ${l}</div>`).join('');
@@ -1185,11 +1185,11 @@ function survivalScreen() {
 }
 function kothScreen() {
   screen(`<h2>👑 Rey de la Colina</h2><p>El <b>trono</b> está en el centro del mapa. Quien lo mantenga el tiempo indicado gana. ¡Todos lo querrán!</p>
-    <div class="row"><label>Rivales<select id="kEn"><option>1</option><option selected>2</option><option>3</option></select></label>
+    <div class="row"><label>Rivales<select id="kEn"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
     <label>Dificultad<select id="kDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
     <label>Tiempo en el trono<select id="kGl"><option value="60">60 s</option><option value="100" selected>100 s</option><option value="150">150 s</option></select></label></div>
     <button class="big" id="go">¡A por el trono!</button><button id="back">Volver</button>`);
-  $('#go').onclick = () => { hideScreen(); newGame({ mode: 'koth', label: 'Rey de la Colina', n: 15, enemies: +$('#kEn').value, diff: +$('#kDf').value, neutral: 1, seed: 1 + Math.floor(Math.random() * 99999), par: 420, goal: +$('#kGl').value }); };
+  $('#go').onclick = () => { hideScreen(); newGame({ mode: 'koth', label: 'Rey de la Colina', n: Math.max(15, 2 * +$('#kEn').value + 8), enemies: +$('#kEn').value, diff: +$('#kDf').value, neutral: 1, seed: 1 + Math.floor(Math.random() * 99999), par: 420, goal: +$('#kGl').value }); };
   $('#back').onclick = modesScreen;
 }
 function dailyScreen() {
@@ -1264,14 +1264,14 @@ function missionBrief(i) {
 }
 function skirmishScreen() {
   screen(`<h2>Escaramuza</h2><div class="row">
-    <label>Enemigos<select id="sEn"><option>1</option><option selected>2</option><option>3</option></select></label>
+    <label>Enemigos<select id="sEn"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
     <label>Dificultad<select id="sDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
-    <label>Edificios<select id="sN"><option>10</option><option selected>14</option><option>18</option><option>22</option></select></label>
-    <label>Bioma<select id="sBi"><option value="">Aleatorio</option><option value="verde">Praderas</option><option value="otono">Bosque otoñal</option><option value="desierto">Desierto</option><option value="nieve">Nieve</option><option value="isla">Islas</option></select></label>
+    <label>Edificios<select id="sN"><option>10</option><option selected>14</option><option>18</option><option>22</option><option>28</option></select></label>
+    <label>Bioma<select id="sBi"><option value="">Aleatorio</option><option value="verde">Praderas</option><option value="otono">Bosque otoñal</option><option value="desierto">Desierto</option><option value="nieve">Nieve</option><option value="isla">Islas</option><option value="volcan">Isla volcánica</option><option value="glaciar">Glaciar</option><option value="pantano">Pantano</option><option value="sakura">Valle de cerezos</option></select></label>
     <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
     <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
   $('#go').onclick = () => {
-    const cfg = { mode: 'skirmish', n: +$('#sN').value, enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 400, biome: $('#sBi').value || undefined };
+    const cfg = { mode: 'skirmish', n: Math.max(+$('#sN').value, 2 * +$('#sEn').value + 8), enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 400, biome: $('#sBi').value || undefined };
     hideScreen(); newGame(cfg);
   };
   $('#back').onclick = menuScreen;

@@ -2,7 +2,7 @@
 /* Arte procedural de BattleLands: agua, isla, vegetación y edificios.
    Todo se dibuja por código (sin imágenes externas) y se cachea en canvases. */
 
-const ROOF = ['#c9a86a', '#3b7dd8', '#e0463a', '#4cae4c', '#a35fd0'];
+const ROOF = ['#c9a86a', '#3b7dd8', '#e0463a', '#4cae4c', '#a35fd0', '#e8922e', '#30bcbc', '#e865b0'];
 
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function shade(hex, amt) {
@@ -58,14 +58,14 @@ function edgePoint(nodes, a, b, t) { // punto a lo largo del camino a→b (t de 
   return { x: w0 * e.p0.x + w1 * e.c1.x + w2 * e.c2.x + w3 * e.p3.x, y: w0 * e.p0.y + w1 * e.c1.y + w2 * e.c2.y + w3 * e.p3.y };
 }
 
-const BIOME_LIST = ['verde', 'otono', 'desierto', 'nieve'];
+const BIOME_LIST = ['verde', 'otono', 'desierto', 'nieve', 'sakura', 'pantano', 'volcan', 'glaciar', 'isla'];
 const BIOMES = {
   verde: { name: 'Praderas', water: ['#1f8fe0', '#0f4fa8'], grass: '#5fae35', blotch: ['#b4e45a', '#25702a'], tuft: ['#a6e05acc', '#2e8a30aa'], sand: '#e6cf8c', cliff: '#5d4a30', rock: ['#cfc8bb', '#6c665c'], fern: ['#2d8a34', '#8be05a'],
     dirt: ['#b98d58ee', '#c49a6aaa', '#c49a6a00'], road: ['#6a4a2acc', '#c9a06a', '#e0bf8a'],
     pal: [['#1f7a34', '#3fa545', '#8be06a'], ['#23703f', '#3f9a5e', '#7fd49a'], ['#2f8a2a', '#58b838', '#a6e46a'], ['#1f7a34', '#3fa545', '#8be06a'], ['#a8661c', '#d48e2a', '#f2c456']],
     mix: [['tree', 0.07], ['pine', 0.03], ['fern', 0.3], ['grass', 0.2], ['bush', 0.12], ['flower', 0.14], ['rock', 0.06], ['mush', 0.04], ['bigtree', 0.015]],
     edge: [['tree', 0.4], ['bigtree', 0.14], ['pine', 0.1], ['rockmass', 0.12], ['fern', 0.14], ['bush', 0.1]], fruit: true },
-  isla: { name: 'Islas', water: ['#16b8d8', '#0a68a8'], grass: '#78c64a', blotch: ['#c4f06a', '#2f8a30'], tuft: ['#b6ee66cc', '#3a9a34aa'], sand: '#f6e7a8', cliff: '#6a5a3a', rock: ['#d8d0c0', '#76705e'], fern: ['#2f9a3a', '#9be860'],
+  isla: { name: 'Islas', sea: true, boats: true, water: ['#16b8d8', '#0a68a8'], grass: '#78c64a', blotch: ['#c4f06a', '#2f8a30'], tuft: ['#b6ee66cc', '#3a9a34aa'], sand: '#f6e7a8', cliff: '#6a5a3a', rock: ['#d8d0c0', '#76705e'], fern: ['#2f9a3a', '#9be860'],
     dirt: ['#c9a066ee', '#d4ae78aa', '#d4ae7800'], road: ['#7a5a34cc', '#d2b07a', '#e8cc98'],
     pal: [['#1f8a3a', '#3fb84a', '#9ae66a'], ['#2f9a2a', '#5cc83a', '#b4f06a']],
     mix: [['palm', 0.2], ['tree', 0.12], ['bigtree', 0.02], ['fern', 0.16], ['grass', 0.14], ['bush', 0.14], ['flower', 0.14], ['rock', 0.06], ['reed', 0.02]],
@@ -85,6 +85,27 @@ const BIOMES = {
     pal: [['#2f5f4c', '#4f8a72', '#9ac2ae']],
     mix: [['pine', 0.1], ['dead', 0.05], ['fern', 0.28], ['grass', 0.22], ['rock', 0.12], ['bush', 0.14], ['rockmass', 0.03]],
     edge: [['pine', 0.55], ['rockmass', 0.18], ['dead', 0.1], ['bush', 0.1], ['rock', 0.07]] },
+  // Biomas nuevos. `sea`: la tierra son islas rodeadas de líquido; `foam`: color de la espuma de orillas; `wave`: color de las olas (r,g,b)
+  volcan: { name: 'Isla volcánica', sea: true, lava: true, foam: '#ffb347', wave: '255,200,90', water: ['#ff8a1c', '#b01800'], grass: '#5b4b45', blotch: ['#7e665c', '#2e2220'], tuft: ['#8a6a5acc', '#3a2a26aa'], sand: '#4a3a34', cliff: '#1c1412', rock: ['#7a6a66', '#2a2220'], fern: ['#6a3a2a', '#d0642a'],
+    dirt: ['#3a2a24ee', '#4a3830aa', '#4a383000'], road: ['#241812cc', '#8a6a52', '#b8926e'],
+    pal: [['#4a2210', '#8a4018', '#e0802a'], ['#2e2422', '#5a4038', '#9a7060']],
+    mix: [['dead', 0.1], ['rock', 0.14], ['rockmass', 0.04], ['fern', 0.25], ['grass', 0.2], ['bush', 0.12], ['mush', 0.03], ['flower', 0.03]],
+    edge: [['rockmass', 0.4], ['dead', 0.3], ['rock', 0.2], ['bush', 0.1]] },
+  glaciar: { name: 'Glaciar', sea: true, snow: true, foam: '#ffffff', water: ['#7fd8f4', '#1c6cb0'], grass: '#eef5fb', blotch: ['#ffffff', '#9fb8d4'], tuft: ['#ffffffdd', '#b8ccdeaa'], sand: '#ffffff', cliff: '#7ea6c8', rock: ['#d8e2ee', '#7a8ea6'], fern: ['#6a96b4', '#eaf4fc'],
+    dirt: ['#a8b0bcee', '#b8c0ccaa', '#b8c0cc00'], road: ['#5a6a7ccc', '#c8d2de', '#e8eef6'],
+    pal: [['#2f5f4c', '#4f8a72', '#9ac2ae']],
+    mix: [['pine', 0.1], ['dead', 0.03], ['fern', 0.26], ['grass', 0.22], ['rock', 0.12], ['bush', 0.14], ['rockmass', 0.04]],
+    edge: [['pine', 0.45], ['rockmass', 0.3], ['rock', 0.15], ['bush', 0.1]] },
+  pantano: { name: 'Pantano', ponds: 5, water: ['#5a7a46', '#22402a'], grass: '#62823a', blotch: ['#9ab252', '#2a4420'], tuft: ['#a6c25acc', '#2e5a2aaa'], sand: '#a89a62', cliff: '#3e3a24', rock: ['#a2a090', '#4e4c40'], fern: ['#2a5a30', '#86b852'],
+    dirt: ['#6a5a34ee', '#7a6a40aa', '#7a6a4000'], road: ['#4a3a20cc', '#a08a58', '#c0a878'], fog: true,
+    pal: [['#233f1e', '#3f6a2a', '#7aa84a'], ['#2e4e22', '#52803a', '#94b85a']],
+    mix: [['tree', 0.09], ['bigtree', 0.012], ['reed', 0.1], ['bush', 0.2], ['mush', 0.1], ['fern', 0.26], ['grass', 0.12], ['flower', 0.04], ['rock', 0.03]],
+    edge: [['tree', 0.5], ['bigtree', 0.14], ['bush', 0.16], ['reed', 0.1], ['rockmass', 0.1]] },
+  sakura: { name: 'Valle de cerezos', water: ['#5ccbe6', '#2a7ab8'], grass: '#8fcf64', blotch: ['#d0f08a', '#3a8a3a'], tuft: ['#b8f070cc', '#3a9a3caa'], sand: '#f4e6b4', cliff: '#6a5a44', rock: ['#d8d0c4', '#7a7266'], fern: ['#3a9a44', '#a6e86a'], petals: true,
+    dirt: ['#c29a6aee', '#cfa87aaa', '#cfa87a00'], road: ['#7a5a3acc', '#d2b088', '#ecd2a8'],
+    pal: [['#c24a78', '#f08ab0', '#ffd8e8'], ['#d86a98', '#f7a8c6', '#ffe8f0'], ['#3a9a4a', '#6ac85a', '#b4f08a']],
+    mix: [['tree', 0.1], ['bigtree', 0.018], ['pine', 0.01], ['fern', 0.26], ['grass', 0.2], ['bush', 0.12], ['flower', 0.18], ['rock', 0.05], ['mush', 0.02]],
+    edge: [['tree', 0.5], ['bigtree', 0.16], ['rockmass', 0.1], ['fern', 0.12], ['bush', 0.1]] },
 };
 
 const Art = {
@@ -100,13 +121,13 @@ const Art = {
     this.K = k; this.sprites = {}; this.treeSp = {}; this.treeList = [];
     const w = Math.round(W * k), h = Math.round(H * k); this.mw = w; this.mh = h;
     const R = rng((G.cfg.seed || 1) * 7 + 3);
-    this.biomeId = BIOMES[G.cfg.biome] ? G.cfg.biome : BIOME_LIST[(G.cfg.seed || 1) % 4];
+    this.biomeId = BIOMES[G.cfg.biome] ? G.cfg.biome : BIOME_LIST[(G.cfg.seed || 1) % BIOME_LIST.length];
     const BI = BIOMES[this.biomeId]; this.bi = BI;
 
     // Agua (solo se ve en ríos y lagos; las olas se animan aparte)
     const wa = mkCanvas(w, h), wc = wa.getContext('2d');
     wc.fillStyle = lg(wc, 0, 0, w * 0.4, h, BI.water[0], BI.water[1]); wc.fillRect(0, 0, w, h);
-    if (G.cfg.biome === 'isla') { // mar con zonas profundas y bajíos
+    if (BI.sea) { // mar con zonas profundas y bajíos
       wc.scale(k, k);
       for (let i = 0; i < 26; i++) { const x = R() * W, y = R() * H, r = 70 + R() * 130, deep = i % 2, gr = wc.createRadialGradient(x, y, 4, x, y, r); gr.addColorStop(0, deep ? 'rgba(0,30,100,.28)' : 'rgba(150,240,255,.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); wc.fillStyle = gr; wc.fillRect(x - r, y - r, r * 2, r * 2); }
       wc.setTransform(1, 0, 0, 1, 0, 0);
@@ -114,7 +135,7 @@ const Art = {
     this.water = wa;
 
     // Máscara: todo el mapa es tierra, menos ríos y lagos
-    const isl = this.biomeId === 'isla'; this.isl = isl;
+    const isl = !!BI.sea; this.isl = isl;
     const M = mkCanvas(w, h), m = M.getContext('2d'); m.scale(k, k); m.fillStyle = '#000'; m.strokeStyle = '#000'; if (!isl) m.fillRect(0, 0, W, H);
     const dn = (x, y) => Math.min(...G.nodes.map((n) => Math.hypot(n.x - x, n.y - y)));
     this.rivers = []; this.spring = null;
@@ -139,7 +160,7 @@ const Art = {
     m.globalCompositeOperation = 'destination-out'; m.lineWidth = RW; m.lineJoin = 'round'; m.lineCap = 'round';
     for (const r of this.rivers) m.stroke(this.riverPath(r));
     this.ponds = [];
-    for (let i = 0; i < 2 && !isl && R() < 0.7; i++) { // lagunas
+    for (let i = 0; i < (BI.ponds || 2) && !isl && (BI.ponds || R() < 0.7); i++) { // lagunas
       for (let t = 0; t < 40; t++) {
         const x = 90 + R() * (W - 180), y = 90 + R() * (H - 180);
         if (dn(x, y) < 120 || (this.spring && Math.hypot(x - this.spring.x, y - this.spring.y) < 130)) continue;
@@ -148,14 +169,20 @@ const Art = {
       }
     }
     m.globalCompositeOperation = 'source-over';
-    this.md = m.getImageData(0, 0, w, h).data;
+    if (!isl) { // profundidad: el cauce es más oscuro en el centro y las lagunas tienen fondo
+      wc.save(); wc.scale(k, k); wc.lineCap = 'round'; wc.lineJoin = 'round';
+      for (const [lw, a] of [[54, 0.12], [38, 0.14], [22, 0.16], [10, 0.12]]) { wc.strokeStyle = `rgba(0,20,70,${a})`; wc.lineWidth = lw; for (const r of this.rivers) wc.stroke(this.riverPath(r)); }
+      for (const p of this.ponds) { const gr = wc.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.r); gr.addColorStop(0, 'rgba(0,20,70,.4)'); gr.addColorStop(1, 'rgba(0,20,70,0)'); wc.fillStyle = gr; wc.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); }
+      wc.restore();
+    }
+    this.md =m.getImageData(0, 0, w, h).data;
     this.boatLines = [];
 
     // Orillas de ríos y lagos
     const L = mkCanvas(w, h), c = L.getContext('2d');
     const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), M2 = mkCanvas(hw, hh); M2.getContext('2d').drawImage(M, 0, 0, hw, hh);
     const coast = (r, color, alpha, dy = 0) => { c.globalAlpha = alpha; c.drawImage(tint(dilate(M2, (r * k) / 2, 10, 0, (dy * k) / 2), color), 0, 0, w, h); c.globalAlpha = 1; };
-    coast(24, '#9ff0ee', 0.14); coast(16, '#9ff0ee', 0.22); coast(9, '#9ff0ee', 0.3);
+    const FC = BI.foam || '#9ff0ee'; coast(24, FC, 0.14); coast(16, FC, 0.22); coast(9, FC, 0.3);
     coast(6, '#ffffff', 0.75); coast(7, BI.cliff, 1, 7); coast(5, BI.sand, 1);
 
     // Suelo: césped con manchas de color, matas densas y claros de tierra
@@ -282,7 +309,7 @@ const Art = {
     const nw = this.isl ? (low ? 22 : 70) : low ? 10 : 30;
     for (let i = 0; i < nw; i++) {
       const bx = (i * 173.7) % W, by = (i * 97.3) % H, x = (bx + t * (8 + (i % 5) * 2)) % (W + 80) - 40, a = 0.12 + 0.12 * Math.sin(t * 1.3 + i);
-      c.strokeStyle = `rgba(255,255,255,${a})`; c.beginPath(); c.moveTo(x, by); c.quadraticCurveTo(x + 10, by - 4, x + 20, by); c.quadraticCurveTo(x + 30, by + 4, x + 40, by); c.stroke();
+      c.strokeStyle = `rgba(${this.bi.wave || '255,255,255'},${a})`; c.beginPath(); c.moveTo(x, by); c.quadraticCurveTo(x + 10, by - 4, x + 20, by); c.quadraticCurveTo(x + 30, by + 4, x + 40, by); c.stroke();
     }
     this.drawFlow(c, t);
     if (this.isl) { // destellos del sol y barcos, siempre por detrás de las islas
@@ -528,29 +555,45 @@ const Art = {
       }
     }
   },
-  cliffFall(c, x, y, BI) { // acantilado del que cae la cascada
+  cliffFall(c, x, y, BI) { // acantilado de estratos del que cae la cascada
     c.save(); c.lineJoin = 'round';
-    c.fillStyle = lg(c, x - 40, y - 50, x + 40, y, shade(BI.rock[0], 0.1), BI.rock[1]); c.strokeStyle = '#2f2a24'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(x - 46, y - 4); c.lineTo(x - 40, y - 34); c.lineTo(x - 24, y - 52); c.lineTo(x + 8, y - 58); c.lineTo(x + 34, y - 48); c.lineTo(x + 46, y - 24); c.lineTo(x + 44, y - 4); c.closePath(); c.fill(); c.stroke();
-    c.strokeStyle = '#0003'; c.lineWidth = 1.4;
-    for (const [a, b, d, e] of [[-38, -30, -30, -8], [-14, -50, -18, -26], [22, -46, 30, -20], [38, -22, 34, -6]]) { c.beginPath(); c.moveTo(x + a, y + b); c.lineTo(x + d, y + e); c.stroke(); }
-    c.fillStyle = BI.snow ? '#f4f9ff' : '#7fbf4a'; c.beginPath(); c.moveTo(x - 24, y - 52); c.quadraticCurveTo(x - 6, y - 64, x + 8, y - 58); c.quadraticCurveTo(x + 22, y - 56, x + 34, y - 48); c.lineTo(x + 28, y - 46); c.quadraticCurveTo(x, y - 54, x - 20, y - 46); c.closePath(); c.fill();
-    c.fillStyle = '#5fb4e8'; c.beginPath(); c.rect(x - 13, y - 52, 26, 50); c.fill();               // chorro base
+    const rk = BI.rock;
+    // poza de arriba (el río llega al borde)
+    c.fillStyle = lg(c, x, y - 72, x, y - 54, shade(BI.water[0], 0.25), BI.water[0]); c.beginPath(); c.ellipse(x, y - 60, 24, 7, 0, 0, 7); c.fill();
+    c.fillStyle = lg(c, x - 52, y - 56, x + 52, y, shade(rk[0], 0.12), rk[1]); c.strokeStyle = '#2f2a24'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x - 56, y - 2); c.lineTo(x - 50, y - 30); c.lineTo(x - 38, y - 52); c.lineTo(x - 22, y - 62); c.lineTo(x + 2, y - 64); c.lineTo(x + 26, y - 60); c.lineTo(x + 44, y - 48); c.lineTo(x + 54, y - 26); c.lineTo(x + 56, y - 2); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = '#0003'; c.lineWidth = 1.2; // estratos y grietas
+    for (const yy of [-16, -30, -44]) { c.beginPath(); c.moveTo(x - 52 + Math.abs(yy) * 0.2, y + yy); c.quadraticCurveTo(x, y + yy - 4, x + 52 - Math.abs(yy) * 0.2, y + yy + 1); c.stroke(); }
+    for (const [a, b, d, e] of [[-44, -34, -38, -8], [-26, -56, -30, -30], [30, -54, 36, -26], [46, -30, 42, -6]]) { c.beginPath(); c.moveTo(x + a, y + b); c.lineTo(x + d, y + e); c.stroke(); }
+    c.fillStyle = '#ffffff22'; c.beginPath(); c.moveTo(x - 38, y - 52); c.lineTo(x - 22, y - 62); c.lineTo(x - 28, y - 40); c.closePath(); c.fill();
+    c.fillStyle = BI.snow ? '#f4f9ff' : shade(BI.grass, -0.05); // hierba / nieve en la cima y musgo
+    c.beginPath(); c.moveTo(x - 38, y - 52); c.quadraticCurveTo(x - 22, y - 70, x + 2, y - 64); c.quadraticCurveTo(x + 28, y - 62, x + 44, y - 48); c.lineTo(x + 38, y - 45); c.quadraticCurveTo(x + 6, y - 56, x - 32, y - 44); c.closePath(); c.fill();
+    if (!BI.snow) { c.fillStyle = '#3f7a3066'; for (const [a, b, r] of [[-44, -14, 7], [-36, -6, 5], [42, -12, 6], [48, -4, 4]]) { c.beginPath(); c.ellipse(x + a, y + b, r, r * 0.6, 0, 0, 7); c.fill(); } }
+    // cuerpo de la cascada: curva suave en el borde y ancho creciente
+    const g = c.createLinearGradient(0, y - 62, 0, y); g.addColorStop(0, shade(BI.water[0], 0.35)); g.addColorStop(0.5, BI.water[0]); g.addColorStop(1, shade(BI.water[0], 0.15));
+    c.fillStyle = g; c.beginPath(); c.moveTo(x - 14, y - 61); c.quadraticCurveTo(x - 17, y - 30, x - 20, y - 2); c.lineTo(x + 20, y - 2); c.quadraticCurveTo(x + 17, y - 30, x + 14, y - 61); c.quadraticCurveTo(x, y - 57, x - 14, y - 61); c.fill();
+    c.fillStyle = '#0a2a4a33'; c.beginPath(); c.ellipse(x, y + 2, 34, 8, 0, 0, 7); c.fill(); // sombra de la poza
     c.restore();
   },
-  drawFalls(c, t) { // cascada animada, por encima de la tierra
+  drawFalls(c, t) { // cascada animada: hilos de agua, niebla, ondas y salpicaduras
     if (!this.spring) return;
     const { x, y } = this.spring;
-    c.setTransform(this.K, 0, 0, this.K, 0, 0); c.lineCap = 'round';
-    for (let j = 0; j < 7; j++) {
-      c.setLineDash([14, 10 + (j % 3) * 4]); c.lineDashOffset = -t * (70 + j * 9) + j * 7;
-      c.strokeStyle = `rgba(255,255,255,${0.55 + 0.25 * (j % 2)})`; c.lineWidth = 2.6;
-      c.beginPath(); c.moveTo(x - 11 + j * 3.7, y - 52); c.lineTo(x - 11 + j * 3.7, y - 2); c.stroke();
+    c.setTransform(this.K, 0, 0, this.K, 0, 0); c.lineCap = 'round'; c.lineJoin = 'round';
+    for (let j = 0; j < 11; j++) { // hilos con ondulación lateral, anchos y velocidades distintos
+      const fx = -15 + j * 3, sp = 60 + (j * 37 % 50), w = 1.6 + (j % 3) * 0.9;
+      c.setLineDash([10 + (j % 4) * 5, 8 + (j % 3) * 6]); c.lineDashOffset = -t * sp - j * 9;
+      c.strokeStyle = `rgba(255,255,255,${0.4 + 0.3 * ((j + 1) % 3) / 2})`; c.lineWidth = w;
+      c.beginPath();
+      for (let s = 0; s <= 10; s++) { const yy = y - 61 + s * 6, k = s / 10, px = x + fx * (0.7 + 0.3 * k) + Math.sin(t * 3 + j + s * 0.6) * (0.6 + k); s ? c.lineTo(px, yy) : c.moveTo(px, yy); }
+      c.stroke();
     }
     c.setLineDash([]);
-    const pu = 0.5 + 0.5 * Math.sin(t * 5);
-    c.fillStyle = `rgba(255,255,255,${0.55 + 0.25 * pu})`; c.beginPath(); c.ellipse(x, y - 1, 20 + pu * 4, 6 + pu * 2, 0, 0, 7); c.fill();
-    for (let i = 0; i < 7; i++) { const u = (t * 0.7 + i / 7) % 1; c.fillStyle = `rgba(255,255,255,${0.35 * (1 - u)})`; c.beginPath(); c.arc(x + Math.sin(i * 3.1) * 16, y - 4 - u * 26, 4 + u * 7, 0, 7); c.fill(); }
+    const lip = 0.5 + 0.5 * Math.sin(t * 4); c.strokeStyle = `rgba(255,255,255,${0.5 + 0.2 * lip})`; c.lineWidth = 2.4; // espuma en el borde superior
+    c.beginPath(); c.moveTo(x - 14, y - 61); c.quadraticCurveTo(x, y - 56, x + 14, y - 61); c.stroke();
+    for (let i = 0; i < 3; i++) { const u = (t * 0.45 + i / 3) % 1; c.strokeStyle = `rgba(255,255,255,${0.5 * (1 - u)})`; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, y + 1, 12 + u * 30, 3 + u * 8, 0, 0, 7); c.stroke(); } // ondas en la poza
+    const pu = 0.5 + 0.5 * Math.sin(t * 6); c.fillStyle = `rgba(255,255,255,${0.6 + 0.2 * pu})`; c.beginPath(); c.ellipse(x, y - 1, 19 + pu * 3, 5 + pu * 1.5, 0, 0, 7); c.fill();
+    for (let i = 0; i < 9; i++) { const u = (t * 0.6 + i * 0.37) % 1, sd = (i % 2 ? 1 : -1), px = x + sd * (6 + u * 26 + (i % 3) * 3), py = y - 6 - Math.sin(u * Math.PI) * (12 + (i % 3) * 5); c.fillStyle = `rgba(255,255,255,${0.7 * (1 - u)})`; c.beginPath(); c.arc(px, py, 1.4, 0, 7); c.fill(); } // gotas
+    for (let i = 0; i < 9; i++) { const u = (t * 0.32 + i / 9) % 1; c.fillStyle = `rgba(255,255,255,${0.26 * Math.sin(u * Math.PI)})`; c.beginPath(); c.arc(x + Math.sin(i * 2.7) * 18 + u * 8, y - 6 - u * 34, 6 + u * 12, 0, 7); c.fill(); } // niebla
   },
   drawAmbient(c, t, W, H) { // clima / vida según el bioma
     c.setTransform(this.K, 0, 0, this.K, 0, 0);
@@ -561,6 +604,18 @@ const Art = {
     } else if (b === 'otono') {
       const cols = ['#d6652a', '#e0a22e', '#bf4a26', '#f2c456'];
       for (let i = 0; i < 26; i++) { const x = (i * 211 + t * (26 + i % 6 * 4)) % (W + 40) - 20, y = (i * 83 + t * (16 + i % 4 * 5) + Math.sin(t * 2 + i) * 22) % H; c.save(); c.translate(x, y); c.rotate(t * 2 + i); c.globalAlpha = 0.85; c.fillStyle = cols[i % 4]; c.beginPath(); c.ellipse(0, 0, 4, 2, 0, 0, 7); c.fill(); c.restore(); }
+    } else if (b === 'volcan') { // brasas que suben y humo
+      for (let i = 0; i < 46; i++) { const u = ((t * (0.07 + (i % 5) * 0.02) + i * 0.137) % 1), x = (i * 97 + Math.sin(t + i) * 20 + u * 40) % W, y = H - u * (H + 30); c.fillStyle = `rgba(255,${120 + (i % 4) * 30},40,${0.9 * Math.sin(u * Math.PI)})`; c.beginPath(); c.arc(x, y, 1 + (i % 3) * 0.7, 0, 7); c.fill(); }
+      c.fillStyle = 'rgba(40,30,30,0.05)'; for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(((t * 9 + i * 330) % (W + 400)) - 200, 120 + i * 140, 190, 50, 0, 0, 7); c.fill(); }
+    } else if (b === 'glaciar') {
+      c.fillStyle = '#fff';
+      for (let i = 0; i < 50; i++) { c.globalAlpha = 0.45 + (i % 4) * 0.12; c.beginPath(); c.arc((i * 137.5 + t * (6 + (i % 7)) + Math.sin(t * 0.8 + i) * 14) % W, (i * 91.3 + t * (20 + (i % 5) * 7)) % H, 1.1 + (i % 3) * 0.6, 0, 7); c.fill(); }
+      c.globalAlpha = 1; c.fillStyle = 'rgba(190,230,255,0.07)'; for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(((t * 12 + i * 420) % (W + 500)) - 250, 150 + i * 180, 200, 40, 0, 0, 7); c.fill(); }
+    } else if (b === 'pantano') { // luciérnagas y niebla baja
+      c.fillStyle = 'rgba(200,225,190,0.07)'; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(((t * 7 + i * 260) % (W + 400)) - 200, 90 + i * 120 + Math.sin(t * 0.4 + i) * 12, 190, 36, 0, 0, 7); c.fill(); }
+      for (let i = 0; i < 22; i++) { const x = (i * 151 + Math.sin(t * 0.7 + i) * 30) % W, y = (i * 83 + Math.cos(t * 0.9 + i * 2) * 24) % H, a = Math.max(0, Math.sin(t * 2 + i * 1.9)); c.fillStyle = `rgba(230,255,120,${a * 0.9})`; c.beginPath(); c.arc(x, y, 2.2, 0, 7); c.fill(); c.fillStyle = `rgba(230,255,120,${a * 0.18})`; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); }
+    } else if (b === 'sakura') { // pétalos
+      for (let i = 0; i < 34; i++) { const x = (i * 211 + t * (22 + i % 6 * 4) + Math.sin(t + i) * 14) % (W + 40) - 20, y = (i * 83 + t * (18 + i % 4 * 5)) % H; c.save(); c.translate(x, y); c.rotate(t * 1.6 + i); c.globalAlpha = 0.9; c.fillStyle = i % 3 ? '#ffc2d8' : '#ffe4ee'; c.beginPath(); c.ellipse(0, 0, 3.6, 2, 0, 0, 7); c.fill(); c.restore(); }
     } else if (b === 'desierto') {
       c.lineCap = 'round';
       for (let i = 0; i < 14; i++) { const x = (i * 173 + t * (70 + i % 5 * 20)) % (W + 160) - 80, y = (i * 97 + 40) % H; c.strokeStyle = `rgba(255,240,200,${0.1 + 0.08 * Math.sin(t + i)})`; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 30, y - 6, x + 64, y); c.stroke(); }
@@ -573,7 +628,7 @@ const Art = {
     }
     c.globalAlpha = 1;
     c.lineCap = 'round'; c.lineJoin = 'round';
-    for (let i = 0; i < 3; i++) { // gaviotas
+    for (let i = 0; i < (b === 'volcan' ? 0 : 3); i++) { // gaviotas
       const x = ((t * (34 + i * 7) + i * 380) % (W + 160)) - 80, y = 70 + i * 170 + Math.sin(t * 0.6 + i) * 18 + x * 0.04, f = Math.sin(t * 6 + i * 2) * 4.5;
       c.fillStyle = 'rgba(0,25,50,0.13)'; c.beginPath(); c.ellipse(x, y + 62, 8, 2.4, 0, 0, 7); c.fill();
       c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x - 10, y + f * 0.4); c.quadraticCurveTo(x - 5, y - 5 - f, x, y); c.quadraticCurveTo(x + 5, y - 5 - f, x + 10, y + f * 0.4); c.stroke();
@@ -613,10 +668,15 @@ const Art = {
     c.setTransform(this.K, 0, 0, this.K, 0, 0); c.lineCap = 'round';
     this.rivers.forEach((r, i) => {
       const P = this.riverPath(r);
-      [[2.5, 0.28, 34, 1], [1.8, 0.18, 22, -0.6]].forEach(([lw, a, sp, off], j) => {
-        c.setLineDash([16, 30 + j * 14]); c.lineDashOffset = -t * sp * (i % 2 ? -1 : 1) + j * 19;
-        c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = lw; c.translate(0, j * 7 - 3); c.stroke(P); c.translate(0, -(j * 7 - 3));
+      [[2.6, 0.3, 34, -14], [1.8, 0.2, 22, -6], [3, 0.16, 15, 0], [1.6, 0.26, 28, 6], [2.2, 0.2, 19, 13]].forEach(([lw, a, sp, off], j) => {
+        c.setLineDash([14 + j * 3, 26 + j * 9]); c.lineDashOffset = -t * sp * (i % 2 ? -1 : 1) + j * 19;
+        c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = lw; c.translate(0, off * 0.5); c.stroke(P); c.translate(0, -off * 0.5);
       });
+      c.setLineDash([]);
+      for (let k = 0; k < r.length; k += 2) { // destellos del sol sobre la corriente
+        const a = Math.sin(t * 2.2 + k * 1.7); if (a < 0.7) continue;
+        c.fillStyle = `rgba(255,255,255,${(a - 0.7) * 2})`; c.beginPath(); c.ellipse(r[k].x + Math.sin(k * 3.1) * 12, r[k].y + Math.cos(k * 2.3) * 8, 2.4, 1, 0, 0, 7); c.fill();
+      }
     });
     c.setLineDash([]);
   },

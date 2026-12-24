@@ -157,3 +157,8 @@ Mantener pulsado un edificio propio y pasar el ratón sobre otros edificios prop
 Los árboles (frondoso, grande, pino y palmera) ya no van en la capa de fondo: cada uno se pinta una vez en un sprite (copa de lóbulos irregulares en tres capas, hojas sueltas, tronco con raíces y ramas) y se dibuja cada fotograma con un balanceo suave (`Art.drawTrees`, apagado en calidad baja). Los árboles grandes ya no se colocan delante de la cascada.
 
 Cruces de caminos: el dibujo pasó de "camino por camino" a una pasada por capa (borde, relleno ×2, centro) para todos los caminos a la vez, con un solo trazo por capa, así el borde oscuro de un camino ya no queda sobre el relleno de otro.
+
+## 21. Agua, biomas nuevos y hasta 6 enemigos
+- Ríos con profundidad (centro más oscuro, lagunas con fondo), cinco capas de corriente y destellos; cascada con acantilado de estratos, hilos ondulantes, espuma en el borde, ondas en la poza, gotas y niebla.
+- Biomas nuevos: **volcán** (islas en un mar de lava, brasas), **glaciar** (islas de hielo), **pantano** (muchas lagunas, luciérnagas y niebla) y **valle de cerezos** (pétalos). El campo `sea` de cada bioma indica que es de islas; `boats` activa los barcos. Aparecen en escaramuza, en el bioma aleatorio y en varios niveles de campaña.
+- Hasta **6 enemigos** (7 colores de reino) en escaramuza y rey de la colina; el número de edificios sube solo para que quepan (mínimo 2×enemigos+8). Últimos niveles de Iceberg e Islas con 4 y 5 enemigos.
