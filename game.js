@@ -223,7 +223,8 @@ function shortestPath(from, to) {
 }
 
 function nodeCap(n) { return TYPES[n.type].cap[n.lvl - 1]; }
-function nodeProd(n) { return TYPES[n.type].prod[n.lvl - 1] * (G.bonus && n.owner === 1 ? 1 + G.bonus.prod : 1); }
+const PROD_SCALE = 0.5; // regeneración más lenta que la medida en el original (pedido del usuario): los edificios de nivel alto eran casi imposibles de conquistar
+function nodeProd(n) { return PROD_SCALE * TYPES[n.type].prod[n.lvl - 1] * (G.bonus && n.owner === 1 ? 1 + G.bonus.prod : 1); }
 function nodeDef(n) { return TYPES[n.type].def * (G.bonus && n.owner === 1 ? 1 + G.bonus.def : 1); }
 function upgradeCost(n) { return Math.floor(n.troops / 2); } // como en el original: cuesta la mitad de las tropas
 

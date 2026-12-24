@@ -139,3 +139,6 @@ Todos los tipos suben ahora hasta el **nivel 5** (4 mejoras): capacidad 10/20/30
 ## 16. Ejércitos con un soldado por unidad y flechas de selección
 - **Ejércitos:** cada ejército dibuja ahora un soldado (o jinete) por cada unidad, en formación de filas y columnas (hasta 150 dibujados; los jefes de oleada, 24). 49 unidades = 49 figuras; el número sigue debajo. Antes se dibujaban como máximo 8.
 - **Flechas de selección:** dos flechas doradas que botan a los lados de cada edificio seleccionado (o del que se arrastra); al pasar el ratón sobre otro edificio se dibuja la ruta punteada animada desde cada edificio seleccionado, con punta de flecha, anillo y flecha bajando sobre el objetivo (verde si es tuyo, roja si es enemigo o neutral).
+
+## 17. Regeneración más lenta (pedido del usuario)
+La producción medida en el original (capacidad ÷ 20 por segundo) hacía casi imposible conquistar edificios de nivel alto en BattleLands (un castillo nivel 5 con defensa ×2 recuperaba 5 tropas/s). Se añadió `PROD_SCALE = 0.5`: toda la producción se reduce a la mitad (castillo nivel 5: 2,5/s; casa nivel 3: 0,75/s). Es una desviación consciente de lo medido; para volver al valor del original basta poner `PROD_SCALE = 1`. Las tablas `prod` de cada tipo siguen con los valores medidos.
