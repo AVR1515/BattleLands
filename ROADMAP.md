@@ -34,7 +34,7 @@ Objetivo: una partida completa jugable de principio a fin.
 - [x] Pausa, velocidad x1/x2/x3, sonidos sintetizados (WebAudio, sin archivos).
 
 ## Fase 2 — Pulido del núcleo
-- [ ] Tutorial interactivo (misión 0 guiada paso a paso).
+- [x] Tutorial interactivo: mapa fijo, 9 pasos que detectan tus acciones, resaltado de botones y edificios, opción de omitir.
 - [ ] Animaciones: batallas con partículas, captura de edificios, números flotantes.
 - [ ] Arte propio: sprites/SVG para edificios por nivel y por facción, terreno con biomas.
 - [ ] Música ambiental y SFX mejorados (cargados bajo demanda).

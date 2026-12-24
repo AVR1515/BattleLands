@@ -40,6 +40,34 @@ const MODES = [
   { id: 'rogue', name: 'Rogue-lite', desc: 'Reliquias', ready: false },
 ];
 
+// Tutorial: mapa fijo y pasos guiados. Cada paso detecta por sí solo que lo hiciste.
+const TUTORIAL = {
+  name: 'Tutorial', mode: 'tutorial', enemies: 1, diff: 0, gold: 40, passive: true, par: 9999, seed: 5,
+  map: {
+    nodes: [
+      { x: 140, y: 320, type: 'castle', owner: 1, troops: 25 },
+      { x: 330, y: 190, type: 'village', owner: 0, troops: 4 },
+      { x: 330, y: 450, type: 'farm', owner: 0, troops: 4 },
+      { x: 540, y: 320, type: 'mine', owner: 0, troops: 8 },
+      { x: 730, y: 190, type: 'tower', owner: 0, troops: 10 },
+      { x: 860, y: 400, type: 'castle', owner: 2, troops: 14 },
+      { x: 700, y: 470, type: 'village', owner: 0, troops: 6 },
+    ],
+    edges: [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 6], [4, 5], [6, 5]],
+  },
+  steps: [
+    { text: '¡Bienvenido! Este es tu <b>castillo</b> (azul). Genera tropas solo: el número es su guarnición. <b>Tócalo</b> para seleccionarlo.', hl: [0], done: (G) => G.selected.has(0) },
+    { text: 'Ahora toca la <b>aldea gris</b> (neutral). Se enviará el 50% de tus tropas. Si superan a las suyas, ¡es tuya!', hl: [1], done: (G) => G.nodes[1].owner === 1 },
+    { text: 'Cambia el porcentaje de envío a <b>100%</b> (botón o tecla 4).', el: '#pctGrp button[data-pct="1"]', done: (G) => G.pct === 1 },
+    { text: 'También puedes <b>arrastrar</b>: mantén pulsado tu castillo y suéltalo sobre la <b>granja</b>. (Si falla, espera a tener más tropas.)', hl: [2], done: (G) => G.nodes[2].owner === 1 },
+    { text: 'Con <b>oro</b> mejoras edificios (más tropas, producción y defensa). Tu castillo ya está seleccionado: pulsa <b>Mejorar</b>.', el: '#btnUp', hl: [0], onEnter: (G) => { G.selected = new Set([0]); updateInfo(); }, done: (G) => G.nodes[0].lvl >= 2 },
+    { text: 'La <b>mina</b> da mucho oro. Pulsa <b>Todo</b> para seleccionar todos tus edificios y luego toca la mina: atacarán juntos.', el: '#btnAll', hl: [3], done: (G) => G.nodes[3].owner === 1 },
+    { text: 'Pulsa <b>Espacio</b> (o ⏸) para pausar. Úsalo para planear con calma.', el: '#btnPause', done: (G) => G.paused },
+    { text: 'Reanuda la partida con <b>Espacio</b>.', el: '#btnPause', done: (G) => !G.paused },
+    { text: '¡Ahora el <b>Reino Rojo</b> despierta! Las <b>torres</b> y <b>castillos</b> defienden mejor: lleva ejércitos grandes y conquista su castillo para ganar.', hl: [5], onEnter: (G) => { G.passive = false; }, done: () => false },
+  ],
+};
+
 // ───────────────────────── Utilidades ─────────────────────────
 function rng(seed) { // mulberry32
   let a = seed >>> 0;
@@ -125,15 +153,23 @@ function generateMap(opts) {
   return { nodes, edges, adj, decor: Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, s: 0.7 + R() * 0.8, k: R() < 0.8 ? 0 : 1 })) };
 }
 
+function customMap(m) {
+  const R = rng(7);
+  const nodes = m.nodes.map((n, i) => ({ id: i, lvl: 1, ...n }));
+  const adj = nodes.map(() => []), edges = [];
+  for (const [a, b] of m.edges) { const l = dist(nodes[a], nodes[b]); edges.push([a, b, l]); adj[a].push({ to: b, len: l }); adj[b].push({ to: a, len: l }); }
+  return { nodes, edges, adj, decor: Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, s: 0.7 + R() * 0.8, k: R() < 0.8 ? 0 : 1 })) };
+}
+
 // ───────────────────────── Estado de juego ─────────────────────────
 let G = null; // partida actual
 
 function newGame(cfg) {
-  const map = generateMap(cfg);
+  const map = cfg.map ? customMap(cfg.map) : generateMap(cfg);
   G = {
     cfg, nodes: map.nodes, edges: map.edges, adj: map.adj, decor: map.decor, armies: [],
     owners: {}, time: 0, paused: false, speed: 1, selected: new Set(), pct: 0.5,
-    over: null, terrDirty: true, aiTimers: {}, drag: null, mouse: { x: 0, y: 0 }, fx: [],
+    over: null, passive: !!cfg.passive, tut: cfg.mode === 'tutorial' ? { step: -1 } : null, terrDirty: true, aiTimers: {}, drag: null, mouse: { x: 0, y: 0 }, fx: [],
   };
   for (let o = 1; o <= cfg.enemies + 1; o++) {
     G.owners[o] = { gold: (cfg.gold || 0) + (o === 1 ? 30 : 30), ai: o !== 1, alive: true };
@@ -143,6 +179,7 @@ function newGame(cfg) {
   showHud(true);
   setPct(0.5);
   updateInfo();
+  if (G.tut) tutGo(0); else $('#tut').classList.add('hidden');
 }
 
 function shortestPath(from, to) {
@@ -259,7 +296,7 @@ function update(dt) {
   for (const f of G.fx) f.t += dt;
   G.fx = G.fx.filter((f) => f.t < 1);
 
-  for (const o in G.owners) if (G.owners[o].ai) aiThink(+o, dt);
+  for (const o in G.owners) if (G.owners[o].ai && !G.passive) aiThink(+o, dt);
   checkEnd();
 }
 
@@ -443,6 +480,15 @@ function render() {
     c.fillStyle = '#fff'; c.font = 'bold 11px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(Math.round(a.count), a.x, a.y + 1);
   }
+  // Resaltado del tutorial
+  if (G.tut && TUTORIAL.steps[G.tut.step]) {
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180);
+    for (const id of TUTORIAL.steps[G.tut.step].hl || []) {
+      const n = G.nodes[id];
+      c.strokeStyle = `rgba(255,255,255,${0.5 + 0.5 * pulse})`; c.lineWidth = 4;
+      c.beginPath(); c.arc(n.x, n.y, 36 + pulse * 8, 0, 7); c.stroke();
+    }
+  }
   // Efectos
   for (const f of G.fx) {
     c.globalAlpha = 1 - f.t; c.fillStyle = f.color; c.font = 'bold 24px Georgia'; c.textAlign = 'center';
@@ -519,7 +565,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // ───────────────────────── HUD ─────────────────────────
-function showHud(v) { $('#hud').classList.toggle('hidden', !v); }
+function showHud(v) { $('#hud').classList.toggle('hidden', !v); if (!v) document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse')); }
 function setPct(p) {
   G.pct = p;
   document.querySelectorAll('#pctGrp button').forEach((b) => b.classList.toggle('on', +b.dataset.pct === p));
@@ -547,6 +593,22 @@ function updateInfo() {
   $('#btnUp').disabled = !sel.some((n) => n.lvl < MAX_LVL);
 }
 
+function tutGo(i) {
+  const st = TUTORIAL.steps[i], box = $('#tut');
+  G.tut.step = i;
+  document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
+  if (st.el) document.querySelector(st.el).classList.add('pulse');
+  if (st.onEnter) st.onEnter(G);
+  box.classList.remove('hidden');
+  $('#tutText').innerHTML = st.text;
+  $('#tutStep').textContent = `Paso ${i + 1}/${TUTORIAL.steps.length}`;
+}
+function tutCheck() {
+  if (!G || !G.tut || G.over) return;
+  const i = G.tut.step;
+  if (TUTORIAL.steps[i].done(G) && i + 1 < TUTORIAL.steps.length) { Sound.up(); tutGo(i + 1); }
+}
+
 // ───────────────────────── Persistencia ─────────────────────────
 const SAVE_KEY = 'battlelands.save.v1';
 function loadSave() { try { return Object.assign({ unlocked: 1, stars: {} }, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { return { unlocked: 1, stars: {} }; } }
@@ -560,11 +622,12 @@ function hideScreen() { scr.classList.add('hidden'); }
 function menuScreen() {
   G = null; showHud(false);
   screen(`<h1>BattleLands</h1><div class="sub">Conquista tierras. Funda tu reino.</div>
+    <button class="big" id="mTut">🎓 Tutorial${loadSave().tutDone ? '' : ' (recomendado)'}</button>
     <button class="big" id="mCamp">⚔ Campaña</button>
     <button class="big" id="mSkirm">🗺 Escaramuza</button>
     <button class="big" id="mHelp">❓ Cómo jugar</button>
     <p class="sub">Próximos modos: ${MODES.filter((m) => !m.ready).map((m) => m.name).join(' · ')}</p>`);
-  $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mHelp').onclick = helpScreen;
+  $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mHelp').onclick = helpScreen;
 }
 function helpScreen() {
   screen(`<h2>Cómo jugar</h2>
@@ -604,6 +667,10 @@ function skirmishScreen() {
   };
   $('#back').onclick = menuScreen;
 }
+function startTutorial() {
+  hideScreen(); newGame(TUTORIAL);
+  $('#missionName').textContent = 'Tutorial';
+}
 function startMission(i) {
   const m = MISSIONS[i];
   hideScreen(); newGame({ ...m, mode: 'campaign', index: i });
@@ -612,6 +679,18 @@ function startMission(i) {
 function endGame(win) {
   G.over = win ? 'win' : 'lose';
   const c = G.cfg; let stars = 0, extra = '';
+  document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
+  $('#tut').classList.add('hidden');
+  if (c.mode === 'tutorial') {
+    if (win) { const s = loadSave(); s.tutDone = true; writeSave(s); Sound.capture(); }
+    setTimeout(() => {
+      screen(win ? `<h2>¡Tutorial completado!</h2><p>Ya sabes lo básico. ¡Hora de conquistar el reino!</p><button class="big" id="camp">⚔ Ir a la campaña</button><button class="big" id="menu">Menú</button>`
+        : `<h2>Derrota</h2><p>Tu reino cayó. ¡Inténtalo otra vez!</p><button class="big" id="retry">Reintentar</button><button class="big" id="menu">Menú</button>`, true);
+      if (win) $('#camp').onclick = campaignScreen; else $('#retry').onclick = () => { hideScreen(); newGame(TUTORIAL); };
+      $('#menu').onclick = menuScreen;
+    }, 900);
+    return;
+  }
   if (win) {
     stars = G.time <= c.par ? 3 : G.time <= c.par * 1.6 ? 2 : 1;
     if (c.mode === 'campaign') {
@@ -639,6 +718,7 @@ $('#btnPause').onclick = togglePause;
 $('#btnSpeed').onclick = cycleSpeed;
 $('#btnMute').onclick = () => { Sound.muted = !Sound.muted; $('#btnMute').textContent = Sound.muted ? '🔇' : '🔊'; };
 $('#btnMenu').onclick = () => { if (G && !G.over && confirm('¿Abandonar la partida?')) menuScreen(); };
+$('#tutSkip').onclick = () => { G.passive = false; G.tut = null; $('#tut').classList.add('hidden'); document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse')); toast('Tutorial omitido: ¡derrota al Reino Rojo!'); };
 $('#btnAll').onclick = selectAll;
 $('#btnUp').onclick = upgradeSelected;
 document.querySelectorAll('#pctGrp button').forEach((b) => b.onclick = () => setPct(+b.dataset.pct));
@@ -655,7 +735,7 @@ function frame(now) {
   if (G) {
     hudT += dt;
     if (hudT > 0.2) { hudT = 0; const o = G.owners[1]; $('#gold').textContent = Math.floor(o.gold); $('#income').textContent = '+' + (o.income || 0).toFixed(1) + '/s'; $('#clock').textContent = fmtTime(G.time); updateInfo(); }
-    render();
+    tutCheck(); render();
   }
   requestAnimationFrame(frame);
 }
@@ -664,4 +744,4 @@ menuScreen();
 requestAnimationFrame(frame);
 
 // Exponer para pruebas automáticas
-window.BL = { get G() { return G; }, newGame, update, MISSIONS, startMission };
+window.BL = { TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
