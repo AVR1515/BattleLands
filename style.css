@@ -83,3 +83,8 @@ button.on{background:linear-gradient(#ffe27a,#c9a24d);color:#2a1a08;text-shadow:
 .card.locked{opacity:.55;filter:grayscale(.5)}
 .card{background:linear-gradient(#6b4524,#3f2810)!important}
 #info{background:linear-gradient(#000a,#000c);border:1px solid #e2c06a55;border-radius:12px;padding:6px 14px;text-shadow:0 1px 2px #000}
+#modeInfo{font-size:14px;color:#ffe9a8}
+.card.soon{opacity:.45;border-style:dashed;cursor:default}
+@media(max-width:700px){#modeInfo{font-size:11px}}
+.card.mode .bi{position:static;display:block;font-size:28px;margin-bottom:2px}
+.card.mode b{font-size:18px}

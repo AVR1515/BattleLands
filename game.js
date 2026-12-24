@@ -34,9 +34,10 @@ const MISSIONS = [
 const MODES = [
   { id: 'campaign', name: 'Campaña', desc: '8 misiones', ready: true },
   { id: 'skirmish', name: 'Escaramuza', desc: 'Mapa aleatorio', ready: true },
-  { id: 'survival', name: 'Supervivencia', desc: 'Oleadas infinitas', ready: false },
+  { id: 'survival', name: 'Supervivencia', desc: 'Oleadas infinitas', ready: true },
+  { id: 'koth', name: 'Rey de la Colina', desc: 'Domina el trono', ready: true },
+  { id: 'daily', name: 'Desafío diario', desc: 'Un mapa por día', ready: true },
   { id: 'conquest', name: 'Conquista del Reino', desc: 'Meta-mapa', ready: false },
-  { id: 'koth', name: 'Rey de la Colina', desc: 'Resiste', ready: false },
   { id: 'rogue', name: 'Rogue-lite', desc: 'Reliquias', ready: false },
 ];
 
@@ -175,10 +176,21 @@ function newGame(cfg) {
     G.owners[o] = { gold: (cfg.gold || 0) + 30, ai: o !== 1, alive: true, diff: cfg.diffs && cfg.diffs[o] !== undefined ? cfg.diffs[o] : cfg.diff };
     G.aiTimers[o] = Math.random() * 2;
   }
+  if (cfg.mode === 'survival') { // el reino 2 es "la horda": sin edificios, solo oleadas
+    for (const n of G.nodes) if (n.owner === 2) { n.owner = 0; n.troops = 22; }
+    G.owners[2].ai = false; G.surv = { wave: 0, next: 32 };
+  }
+  if (cfg.mode === 'koth') { // el trono: el castillo más cercano al centro
+    const hill = G.nodes.filter((n) => !n.owner).sort((a, b) => Math.hypot(a.x - W / 2, a.y - H / 2) - Math.hypot(b.x - W / 2, b.y - H / 2))[0];
+    hill.hill = true; hill.type = 'castle'; hill.troops = 45;
+    G.hillTime = {}; for (const o in G.owners) G.hillTime[o] = 0;
+    G.goal = cfg.goal || 100;
+  }
+  $('#missionName').textContent = cfg.label || '';
   buildBackground();
   showHud(true);
   setPct(0.5);
-  updateInfo();
+  updateInfo(); updateModeInfo();
   if (G.tut) tutGo(0); else $('#tut').classList.add('hidden');
 }
 
@@ -264,9 +276,11 @@ function arrive(a, node) {
 function update(dt) {
   if (G.over) return;
   G.time += dt;
+  if (G.surv) survTick(dt);
+  if (G.hillTime) hillTick(dt);
   const income = {};
   for (const nd of G.nodes) {
-    if (!nd.owner) continue;
+    if (!nd.owner || (G.surv && nd.owner === 2)) continue;
     const T = TYPES[nd.type];
     if (nd.troops < nodeCap(nd)) nd.troops = Math.min(nodeCap(nd), nd.troops + nodeProd(nd) * dt);
     else nd.troops = Math.max(nodeCap(nd), nd.troops - 0.8 * dt);
@@ -332,6 +346,38 @@ function update(dt) {
   checkEnd();
 }
 
+function survTick(dt) {
+  const S = G.surv; S.next -= dt;
+  if (S.next > 0) return;
+  S.wave++; S.next = Math.max(16, 38 - S.wave * 1.4);
+  const boss = S.wave % 5 === 0, total = Math.round((6 + S.wave * 4.2) * (boss ? 1.7 : 1)), groups = Math.min(4, 1 + Math.floor(S.wave / 4));
+  const mine = G.nodes.filter((n) => n.owner === 1);
+  if (!mine.length) return;
+  const cx = mine.reduce((s, n) => s + n.x, 0) / mine.length, cy = mine.reduce((s, n) => s + n.y, 0) / mine.length;
+  const spawns = G.nodes.filter((n) => n.owner !== 1).sort((a, b) => Math.hypot(b.x - cx, b.y - cy) - Math.hypot(a.x - cx, a.y - cy)).slice(0, Math.max(groups, 3));
+  for (let i = 0; i < groups; i++) {
+    const sp = spawns[(i + S.wave) % spawns.length], tg = mine[(Math.random() * mine.length) | 0];
+    const sh = sp && shortestPath(sp.id, tg.id);
+    if (!sh || sh.path.length < 2) continue;
+    G.armies.push({ owner: 2, count: Math.round(total / groups), path: sh.path, seg: 0, pos: 0, x: sp.x, y: sp.y, boss });
+    burst(sp.x, sp.y, true);
+  }
+  G.owners[1].gold += 15 + S.wave * 3;
+  toast(boss ? `👹 ¡Oleada ${S.wave}: JEFE! (+${15 + S.wave * 3} 🪙)` : `🌊 Oleada ${S.wave} (+${15 + S.wave * 3} 🪙)`);
+  Sound.lose();
+}
+function hillTick(dt) {
+  const h = G.nodes.find((n) => n.hill);
+  if (!h || !h.owner) return;
+  G.hillTime[h.owner] += dt;
+  if (G.hillTime[h.owner] >= G.goal) endGame(h.owner === 1);
+}
+function updateModeInfo() {
+  const el = $('#modeInfo');
+  if (G.surv) { el.classList.remove('hidden'); el.textContent = `🌊 Oleada ${G.surv.wave} · próxima en ${Math.max(0, Math.ceil(G.surv.next))}s`; }
+  else if (G.hillTime) { el.classList.remove('hidden'); el.textContent = '👑 ' + Object.keys(G.hillTime).map((o) => `${+o === 1 ? 'Tú' : OWNER_NAME[o]} ${Math.floor(G.hillTime[o])}/${G.goal}`).join(' · '); }
+  else el.classList.add('hidden');
+}
 function startDemo() {
   newGame({ demo: true, mode: 'demo', seed: 1 + Math.floor(Math.random() * 9999), n: 14, enemies: 2, diff: 1, neutral: 0.8, par: 1 });
   for (const o in G.owners) G.owners[o].ai = true;
@@ -350,6 +396,7 @@ function checkEnd() {
     if (+o === 1) playerAlive = alive; else if (alive) aliveEnemies++;
   }
   if (!playerAlive) endGame(false);
+  else if (G.surv) return; // supervivencia: nunca se gana, solo se resiste
   else if (aliveEnemies === 0) endGame(true);
 }
 
@@ -378,6 +425,8 @@ function aiThink(me, dt) {
   // 3) Atacar: reunir tropas de todos los edificios cercanos contra el mejor objetivo adyacente
   const cand = new Set();
   for (const n of front) for (const e of G.adj[n.id]) if (hostile(G.nodes[e.to])) cand.add(e.to);
+  const hillNode = G.nodes.find((n) => n.hill && n.owner !== me);
+  if (hillNode) cand.add(hillNode.id); // el trono siempre es un objetivo, aunque no esté en la frontera
   let best = null;
   for (const id of cand) {
     const t = G.nodes[id];
@@ -463,6 +512,7 @@ function drawBorders(c) {
   }
 }
 
+function lg2(c, y) { const gr = c.createLinearGradient(0, y - 10, 0, y + 12); gr.addColorStop(0, '#fff1a0'); gr.addColorStop(1, '#d99a1c'); return gr; }
 function drawParticles(c) {
   for (const p of G.parts) {
     const u = p.t / p.life, al = Math.max(0, 1 - u);
@@ -476,7 +526,8 @@ function drawParticles(c) {
 }
 
 function drawArmy(c, a) {
-  const k = Math.min(5, 1 + Math.floor(Math.log2(a.count + 1) / 1.3)), t = performance.now() / 1000, f = a.fx || 1;
+  if (a.boss) { c.strokeStyle = '#ff3a2a'; c.lineWidth = 3; c.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 120); c.beginPath(); c.ellipse(a.x - 8 * (a.fx || 1), a.y + 4, 30, 18, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
+  const k = a.boss ? 5 : Math.min(5, 1 + Math.floor(Math.log2(a.count + 1) / 1.3)), t = performance.now() / 1000, f = a.fx || 1;
   const form = [[0, 0], [-9, -6], [-9, 6], [-18, -10], [-18, 10]], col = OWNER_COLOR[a.owner];
   for (let i = k - 1; i >= 0; i--) {
     const x = a.x + form[i][0] * f, y = a.y + form[i][1] * 0.8, ph = t * 10 + i * 1.7, bob = Math.abs(Math.sin(ph)) * 1.8;
@@ -541,6 +592,15 @@ function render() {
     if (n.owner) { const fp = Art.flagPos(n.type, n.lvl); Art.drawFlag(c, n.x + ox + (fp[0] - 55) * sc * pp, n.y + 16 + (fp[1] - 84) * sc * pp, n.owner, performance.now() / 1000, sc * 1.1, n.id); }
     c.fillStyle = '#ffd24a'; c.strokeStyle = '#2a1a08'; c.lineWidth = 1;
     for (let i = 0; i < n.lvl; i++) { c.beginPath(); c.arc(n.x - (n.lvl - 1) * 6 + i * 12, n.y + 50, 4.2, 0, 7); c.fill(); c.stroke(); }
+    if (n.hill) {
+      const pu = 0.5 + 0.5 * Math.sin(performance.now() / 300), hold = n.owner ? G.hillTime[n.owner] / G.goal : 0, cy = n.y + 16;
+      c.lineWidth = 6; c.strokeStyle = '#ffd24a' + (n.owner ? '66' : 'cc'); c.beginPath(); c.ellipse(n.x, cy, 54 * sc, 28 * sc, 0, 0, 7); c.stroke();
+      if (n.owner) { c.strokeStyle = OWNER_COLOR[n.owner]; c.lineWidth = 7; c.beginPath(); c.ellipse(n.x, cy, 54 * sc, 28 * sc, 0, -Math.PI / 2, -Math.PI / 2 + hold * 6.2832); c.stroke(); }
+      const kx = n.x, ky = n.y + 16 - 84 * sc - 22 - pu * 3;
+      c.fillStyle = lg2(c, ky); c.strokeStyle = '#5a3a08'; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(kx - 14, ky + 12); c.lineTo(kx - 16, ky - 6); c.lineTo(kx - 7, ky + 2); c.lineTo(kx, ky - 10); c.lineTo(kx + 7, ky + 2); c.lineTo(kx + 16, ky - 6); c.lineTo(kx + 14, ky + 12); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#e0463a'; c.beginPath(); c.arc(kx, ky + 5, 2.6, 0, 7); c.fill();
+    }
     drawLabel(c, n, n.x, n.y + 36);
   }
   Art.drawAmbient(c, performance.now() / 1000, W, H); c.setTransform(k, 0, 0, k, 0, 0);
@@ -704,9 +764,54 @@ function menuScreen() {
     <button class="big" id="mTut">🎓 Tutorial${loadSave().tutDone ? '' : ' (recomendado)'}</button>
     <button class="big" id="mCamp">⚔ Campaña</button>
     <button class="big" id="mSkirm">🗺 Escaramuza</button>
+    <button class="big" id="mModes">🎮 Modos de juego</button>
     <button class="big" id="mHelp">❓ Cómo jugar</button>
     <p class="sub">Próximos modos: ${MODES.filter((m) => !m.ready).map((m) => m.name).join(' · ')}</p>`);
-  $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mHelp').onclick = helpScreen;
+  $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mModes').onclick = modesScreen; $('#mHelp').onclick = helpScreen;
+}
+const dateKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function dailyStreak(s) {
+  let n = 0; const d = new Date();
+  if (!(s.daily && s.daily[dateKey(d)])) d.setDate(d.getDate() - 1); // si hoy aún no jugaste, cuenta desde ayer
+  while (s.daily && s.daily[dateKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function modesScreen() {
+  const s = loadSave(), sb = s.survBest, key = dateKey(new Date());
+  const info = { survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', daily: s.daily && s.daily[key] ? `✔ Hoy: ${fmtTime(s.daily[key])}` : `🔥 Racha ${dailyStreak(s)}` };
+  const icon = { survival: '🌊', koth: '👑', daily: '📅', conquest: '🗺', rogue: '🃏' };
+  const list = MODES.filter((m) => m.id !== 'campaign' && m.id !== 'skirmish');
+  screen(`<h2>Modos de juego</h2><div class="grid">${list.map((m) => `<div class="card mode ${m.ready ? '' : 'soon'}" data-id="${m.id}"><span class="bi">${icon[m.id]}</span><b>${m.name}</b><small>${m.ready ? info[m.id] : 'Próximamente'}</small></div>`).join('')}</div><button id="back">Volver</button>`);
+  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ survival: survivalScreen, koth: kothScreen, daily: dailyScreen })[el.dataset.id]());
+  $('#back').onclick = menuScreen;
+}
+function survivalScreen() {
+  const sb = loadSave().survBest;
+  screen(`<h2>🌊 Supervivencia</h2><p>Una horda ataca tu reino en oleadas cada vez más grandes. Cada 5 oleadas llega un <b>jefe</b>. Conquista edificios neutrales, mejora tus defensas y aguanta lo máximo posible.</p>
+    <p class="sub">${sb ? `Tu récord: oleada ${sb.wave} (${fmtTime(sb.time)})` : 'Aún no tienes récord.'} · Cada oleada te da oro extra.</p>
+    <button class="big" id="go">¡Resistir!</button><button id="back">Volver</button>`);
+  $('#go').onclick = () => { hideScreen(); newGame({ mode: 'survival', label: 'Supervivencia', n: 14, enemies: 1, diff: 1, neutral: 0.9, gold: 60, seed: 1 + Math.floor(Math.random() * 99999), par: 1 }); };
+  $('#back').onclick = modesScreen;
+}
+function kothScreen() {
+  screen(`<h2>👑 Rey de la Colina</h2><p>El <b>trono</b> está en el centro del mapa. Quien lo mantenga el tiempo indicado gana. ¡Todos lo querrán!</p>
+    <div class="row"><label>Rivales<select id="kEn"><option>1</option><option selected>2</option><option>3</option></select></label>
+    <label>Dificultad<select id="kDf"><option value="0">Fácil</option><option value="1" selected>Normal</option><option value="2">Difícil</option></select></label>
+    <label>Tiempo en el trono<select id="kGl"><option value="60">60 s</option><option value="100" selected>100 s</option><option value="150">150 s</option></select></label></div>
+    <button class="big" id="go">¡A por el trono!</button><button id="back">Volver</button>`);
+  $('#go').onclick = () => { hideScreen(); newGame({ mode: 'koth', label: 'Rey de la Colina', n: 15, enemies: +$('#kEn').value, diff: +$('#kDf').value, neutral: 1, seed: 1 + Math.floor(Math.random() * 99999), par: 420, goal: +$('#kGl').value }); };
+  $('#back').onclick = modesScreen;
+}
+function dailyScreen() {
+  const s = loadSave(), key = dateKey(new Date()), best = s.daily && s.daily[key];
+  screen(`<h2>📅 Desafío diario</h2><p>Hoy <b>${key}</b>: un mapa y rivales iguales para todos los jugadores. Intenta ganar lo más rápido posible y compara tu tiempo.</p>
+    <p class="sub">${best ? `Tu mejor tiempo hoy: ${fmtTime(best)}` : 'Aún no lo has completado hoy.'} · 🔥 Racha: ${dailyStreak(s)} día(s)</p>
+    <button class="big" id="go">Jugar el desafío</button><button id="back">Volver</button>`);
+  $('#go').onclick = () => {
+    const seed = +key.replace(/-/g, ''); hideScreen();
+    newGame({ mode: 'daily', daily: key, label: `Diario ${key}`, n: 12 + (seed % 7), enemies: 1 + (seed % 3), diff: seed % 5 === 0 ? 2 : 1, neutral: 1, seed, par: 380 });
+  };
+  $('#back').onclick = modesScreen;
 }
 function helpScreen() {
   screen(`<h2>Cómo jugar</h2>
@@ -757,8 +862,9 @@ function startMission(i) {
   $('#missionName').textContent = `Misión ${i + 1}: ${m.name}`;
 }
 function endGame(win) {
+  if (G.over) return;
   G.over = win ? 'win' : 'lose';
-  const c = G.cfg; let stars = 0, extra = '';
+  const c = G.cfg; let stars = 0, extra = '', shareText = '';
   document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
   $('#tut').classList.add('hidden');
   if (c.mode === 'tutorial') {
@@ -771,6 +877,19 @@ function endGame(win) {
     }, 900);
     return;
   }
+  if (c.mode === 'survival') {
+    const wave = G.surv.wave, s = loadSave(), prev = s.survBest || { wave: 0, time: 0 };
+    const record = wave > prev.wave || (wave === prev.wave && G.time > prev.time);
+    if (record) { s.survBest = { wave, time: Math.round(G.time) }; writeSave(s); }
+    Sound.lose();
+    setTimeout(() => {
+      screen(`<h2 class="lose">¡Tu reino cayó!</h2><p>Llegaste a la <b>oleada ${wave}</b> · Tiempo: ${fmtTime(G.time)}</p>
+        <p>${record ? '🏆 ¡Nuevo récord!' : `Récord: oleada ${prev.wave} (${fmtTime(prev.time)})`}</p>
+        <button class="big" id="retry">Reintentar</button><button class="big" id="menu">Menú</button>`, true);
+      $('#retry').onclick = () => { hideScreen(); newGame(c); }; $('#menu').onclick = menuScreen;
+    }, 900);
+    return;
+  }
   if (win) {
     stars = G.time <= c.par ? 3 : G.time <= c.par * 1.6 ? 2 : 1;
     if (c.mode === 'campaign') {
@@ -779,6 +898,13 @@ function endGame(win) {
       s.unlocked = Math.max(s.unlocked, Math.min(MISSIONS.length, c.index + 2));
       writeSave(s);
     }
+    if (c.mode === 'daily') {
+      const s = loadSave(); s.daily = s.daily || {};
+      if (!s.daily[c.daily] || G.time < s.daily[c.daily]) s.daily[c.daily] = Math.round(G.time);
+      writeSave(s);
+      extra += ` · Mejor de hoy: ${fmtTime(s.daily[c.daily])} · 🔥 Racha: ${dailyStreak(s)} día(s)`;
+      shareText = `BattleLands · Desafío diario ${c.daily} · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} · ${fmtTime(G.time)}`;
+    }
     Sound.capture();
   } else Sound.lose();
   const hasNext = win && c.mode === 'campaign' && c.index + 1 < MISSIONS.length;
@@ -786,9 +912,11 @@ function endGame(win) {
     screen(`<h2 class="${win ? 'win' : 'lose'}">${win ? '¡Victoria!' : 'Derrota'}</h2>
       ${win ? `<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : '<p>Tu reino ha caído...</p>'}
       <p>Tiempo: ${fmtTime(G.time)}${extra}</p>
+      ${shareText ? '<button id="share">📋 Copiar resultado</button>' : ''}
       ${hasNext ? '<button class="big" id="next">Siguiente misión</button>' : ''}
       <button class="big" id="retry">Reintentar</button><button class="big" id="menu">Menú</button>`, true);
     if (hasNext) $('#next').onclick = () => startMission(c.index + 1);
+    if (shareText) $('#share').onclick = () => { try { navigator.clipboard.writeText(shareText); } catch (e) { /* sin portapapeles */ } $('#share').textContent = '¡Copiado!'; };
     $('#retry').onclick = () => (c.mode === 'campaign' ? startMission(c.index) : (hideScreen(), newGame(c)));
     $('#menu').onclick = menuScreen;
   }, 900);
@@ -814,7 +942,7 @@ function frame(now) {
   }
   if (G) {
     hudT += dt;
-    if (hudT > 0.2) { hudT = 0; const o = G.owners[1]; $('#gold').textContent = Math.floor(o.gold); $('#income').textContent = '+' + (o.income || 0).toFixed(1) + '/s'; $('#clock').textContent = fmtTime(G.time); updatePower(); updateInfo(); }
+    if (hudT > 0.2) { hudT = 0; const o = G.owners[1]; $('#gold').textContent = Math.floor(o.gold); $('#income').textContent = '+' + (o.income || 0).toFixed(1) + '/s'; $('#clock').textContent = fmtTime(G.time); updatePower(); updateModeInfo(); updateInfo(); }
     tutCheck(); render();
   }
   requestAnimationFrame(frame);
