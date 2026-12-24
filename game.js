@@ -338,7 +338,7 @@ function update(dt) {
     const r = towerRange(n); let tgt = null, bd = r;
     for (const a of G.armies) { if (a.owner === n.owner || a.count <= 0) continue; const d = Math.hypot(a.x - n.x, a.y - (n.y + 16)); if (d < bd) { bd = d; tgt = a; } }
     if (!tgt) { n.cd = 0.15; continue; }
-    n.cd = 0.95 - 0.12 * (n.lvl - 1); tgt.count -= 1 + 0.3 * (n.lvl - 1);
+    n.cd = 1.1 * Math.pow(0.7, n.lvl - 1); tgt.count -= 1 + 0.3 * (n.lvl - 1);
     const sc = nodeScale(n); emit('arrow', n.x, n.y + 16 - 46 * sc, { tx: tgt.x - (tgt.fx || 1) * 4, ty: tgt.y - 6, life: 0.4 });
     emit('spark', tgt.x, tgt.y - 4, { vx: (Math.random() - 0.5) * 60, vy: -40, g: 300, life: 0.3, col: '#ffe27a', size: 2 });
   }
@@ -872,10 +872,14 @@ function upgradeSelected() {
 let toastT = 0;
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800); }
 function updatePower() {
+  // barra de dominio: proporción de fuerza de cada jugador (sin contar neutrales), se desplaza suavemente
   const pw = {}; let tot = 0;
-  for (const n of G.nodes) { const v = n.troops + 8 * n.lvl; pw[n.owner] = (pw[n.owner] || 0) + v; tot += v; }
-  for (const a of G.armies) { pw[a.owner] = (pw[a.owner] || 0) + a.count; tot += a.count; }
-  $('#power').innerHTML = Object.keys(pw).sort().map((o) => `<i style="width:${(pw[o] / tot * 100).toFixed(1)}%;background:${OWNER_COLOR[o]}"></i>`).join('');
+  for (const n of G.nodes) { if (!n.owner) continue; const v = n.troops + 8 * n.lvl; pw[n.owner] = (pw[n.owner] || 0) + v; tot += v; }
+  for (const a of G.armies) { if (!a.owner) continue; pw[a.owner] = (pw[a.owner] || 0) + a.count; tot += a.count; }
+  const bar = $('#power'), ids = Object.keys(pw).sort();
+  if (!tot) { bar.innerHTML = ''; return; }
+  if (bar.children.length !== ids.length || [...bar.children].some((el, i) => el.dataset.o !== ids[i])) bar.innerHTML = ids.map((o) => `<i data-o="${o}" style="background:${OWNER_COLOR[o]}"></i>`).join('');
+  ids.forEach((o, i) => { bar.children[i].style.width = (pw[o] / tot * 100).toFixed(1) + '%'; });
 }
 function updateInfo() {
   if (!G) return;

@@ -128,3 +128,7 @@ Según la ayuda del original: reforzar = clic en tus edificios y doble clic en e
 Radio de tiro de la torre: ahora 80 / 105 / 130 / 155 px por nivel (antes 92 + 10 por nivel). Cadencia y daño ya crecían con el nivel. ESTIMADO: el original no se midió en partida.
 
 Selección tras enviar: al mandar tropas (clic, arrastre, clic derecho o doble clic) se deselecciona todo; para enviar más hay que volver a seleccionar los edificios, como en el original. Probado: 2 edificios seleccionados → 2 ejércitos y selección vacía.
+
+## 14. Torres más letales y barra de dominio
+- **Cadencia de la torre:** ahora 1,10 s / 0,77 s / 0,54 s / 0,38 s entre disparos por nivel (antes 0,95 → 0,59 s); con el daño por disparo (1 + 0,3 por nivel) la torre de nivel 4 hace ~5 de daño por segundo. ESTIMADO.
+- **Barra de dominio:** como en el original, una barra centrada arriba con la proporción de fuerza de cada jugador (tropas + 8 por nivel + ejércitos en marcha; no cuenta neutrales). Los tramos se desplazan suavemente (0,9 s) al capturar o perder edificios. Probado: el azul pasó de 34 % a 71 % al capturar 4 neutrales.
