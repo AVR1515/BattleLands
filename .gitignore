@@ -1,4 +1,7 @@
 docs/original-reference/*
+*.mp4
+*.mov
+*.webm
 !docs/original-reference/README.md
 node_modules/
 *.png.tmp

@@ -22,7 +22,15 @@ TU TAREA (solo observar, medir y documentar; no modifiques game.js/art.js/buildi
    - Interfaz: describe cada pantalla (menú, selección de nivel, briefing, HUD, victoria/derrota, tutorial) con posiciones y tamaños relativos.
    - Arte: para cada edificio y nivel describe forma, proporciones, colores en hex aproximados, bandera, indicador de tropas (forma, posición, fuente); tamaño de soldados y de grupos; ancho/color/textura de caminos; paleta y elementos de cada mundo; efectos (captura, disparo de torre, mejora).
    - IA: tiempo hasta el primer ataque en cada dificultad y qué prioriza.
-3. Toma capturas de pantalla de cada situación y guárdalas SOLO en docs/original-reference/ con nombres NN_descripcion.png. Esa carpeta está en .gitignore a propósito: el repositorio es público y esas imágenes son del juego original; no deben subirse. Anota en el checklist a qué captura corresponde cada medida (p. ej. "ver 07_...").
+3. Además de capturas, graba vídeo de pantalla (la herramienta de grabación de Windows/macOS, p. ej. Win+Alt+R o Cmd+Shift+5, o la que tengas) de estas situaciones, y guárdalos en docs/original-reference/video/ con nombres NN_descripcion.mp4 (también en .gitignore, no se suben):
+   - Una partida completa de un nivel de Bosque (inicio a victoria), sin pausar.
+   - Cada tipo de edificio en acción: torre disparando a un ejército, establo enviando caballería, armería enviando tropas, mejora de un edificio, captura de un edificio.
+   - Un choque entre dos ejércitos en un camino.
+   - Cada hechizo lanzado y los efectos de la tienda.
+   - Una partida de cada mundo (Bosque, Desierto, Iceberg, Islas) para ver su ambiente: agua, nubes, aves, barcos, clima.
+   - Navegación por menús, selección de nivel, briefing, victoria y derrota.
+   Para medir tiempos y velocidades, revisa el vídeo cuadro a cuadro (anota la tasa de fotogramas) en vez de fiarte de un cronómetro a ojo. Si no puedes grabar vídeo con tu herramienta, hazlo tú con la grabadora del sistema y pásale los archivos, o dilo en el informe.
+   Toma también capturas de pantalla de cada situación y guárdalas SOLO en docs/original-reference/ con nombres NN_descripcion.png. Esa carpeta está en .gitignore a propósito: el repositorio es público y esas imágenes son del juego original; no deben subirse. Anota en el checklist a qué captura corresponde cada medida (p. ej. "ver 07_...").
 4. Escribe un informe docs/ORIGINAL_FINDINGS.md con: resumen de diferencias entre el original y BattleLands, ordenadas por impacto (reglas primero, luego arte, luego interfaz), y para cada una el cambio concreto propuesto (archivo, constante o función de mi código, valor nuevo). Marca la confianza de cada dato (medido / estimado).
 5. Para el arte, no copies archivos del juego ni extraigas sus recursos (imágenes, sonidos, textos, mapas). Describe y mide lo que ves; luego se redibujará por código.
 6. No uses las marcas Nevosoft/LandGrabbers dentro del juego; el nombre sigue siendo BattleLands.
