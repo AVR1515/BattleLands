@@ -165,28 +165,54 @@
     if (v === 1) { c.fillStyle = '#2c3e50'; c.beginPath(); c.arc(x, ty - rh * 0.42, 3 * s, Math.PI, 0); c.lineTo(x + 3 * s, ty - rh * 0.42 + 4 * s); c.lineTo(x - 3 * s, ty - rh * 0.42 + 4 * s); c.fill(); c.strokeStyle = '#f6f0e0'; c.lineWidth = 1; c.stroke(); }
   }
 
+  // ── cabaña de cuento (casa): paredes redondeadas crema con base lavanda, tejado de tejas con aleros curvos ──
+  const HUT_S = [0.74, 0.92, 1.0, 1.08], HUT_H = [15, 21, 22, 24];
+  const hutApex = (lvl) => 82 - 17 * HUT_S[lvl - 1] - HUT_H[lvl - 1] * HUT_S[lvl - 1];
+  function roofCurve(c, el, er, ey, ax, ay, sag) { // tejado cóncavo con alero levantado
+    c.beginPath(); c.moveTo(el - 2, ey - 2);
+    c.quadraticCurveTo(el + (ax - el) * 0.62, ey - (ey - ay) * 0.22, ax, ay);
+    c.quadraticCurveTo(er - (er - ax) * 0.62, ey - (ey - ay) * 0.22, er + 2, ey - 2);
+    c.quadraticCurveTo(ax, ey + sag, el - 2, ey - 2); c.closePath();
+  }
   function village(c, roof, lvl, owner, R) {
     ground(c, R, 46, 15);
-    if (lvl >= 2) fence(c, 10, 84, 30, 90, 4, R);
-    barrel(c, lvl >= 2 ? 101 : 90, 85, 0.95);
-    const hs = [[56, 82, 1.12, 0]];
-    if (lvl >= 2) hs.push([lvl >= 4 ? 25 : 29, lvl >= 4 ? 77 : 74, lvl >= 4 ? 0.95 : 0.82, 1]);
-    if (lvl >= 3) hs.push([lvl >= 4 ? 88 : 84, lvl >= 4 ? 73 : 70, lvl >= 4 ? 0.95 : 0.82, 2]);
-    if (lvl >= 4) hs.push([14, 66, 0.55, 2]);
-    hs.sort((a, b) => a[1] - b[1]).forEach(([x, y, s, v]) => house(c, x, y, s, roof, R, v));
-    if (lvl >= 3) sapling(c, 103, 78, 0.75, R);
-    if (lvl >= 4) { // puesto de mercado con toldo y farol
-      c.strokeStyle = '#6b4a28'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(6, 90); c.lineTo(6, 74); c.moveTo(22, 92); c.lineTo(22, 76); c.stroke();
-      c.fillStyle = '#8a5a30'; c.strokeStyle = INK; c.lineWidth = 0.9; c.fillRect(5, 84, 18, 5); c.strokeRect(5, 84, 18, 5);
-      for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#f6f0e0' : roof; c.beginPath(); c.moveTo(3 + i * 3.6, 74); c.lineTo(6.6 + i * 3.6, 74); c.lineTo(6.6 + i * 3.6, 79); c.arc(4.8 + i * 3.6, 79, 1.8, 0, Math.PI); c.closePath(); c.fill(); }
-      c.strokeStyle = INK; c.lineWidth = 0.8; c.strokeRect(3, 74, 21.6, 5);
-      for (const [fx, fc] of [[9, '#e3412f'], [14, '#f0b429'], [19, '#79b43f']]) { c.fillStyle = fc; c.beginPath(); c.arc(fx, 83, 1.9, 0, 7); c.fill(); }
-      c.strokeStyle = '#4a3320'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(100, 90); c.lineTo(100, 66); c.stroke();
-      const lg2 = c.createRadialGradient(100, 65, 0, 100, 65, 8); lg2.addColorStop(0, 'rgba(255,214,110,.9)'); lg2.addColorStop(1, 'rgba(255,160,40,0)'); c.fillStyle = lg2; c.beginPath(); c.arc(100, 65, 8, 0, 7); c.fill();
-      c.fillStyle = '#ffe08a'; c.strokeStyle = INK; c.lineWidth = 0.8; c.fillRect(97.6, 62.5, 4.8, 6); c.strokeRect(97.6, 62.5, 4.8, 6);
+    const s = HUT_S[lvl - 1], x = lvl >= 4 ? 60 : 55, y = 82, w = 30 * s, h = 17 * s, bx = x - w / 2, ty = y - h;
+    if (lvl >= 4) { // cobertizo lateral de tablas
+      const sx = 14, sw = 22, sh = 13, st = y - sh;
+      c.fillStyle = lg(c, sx, 0, sx + sw, 0, '#b98a58', '#7a5230'); c.fillRect(sx, st, sw, sh); c.strokeStyle = 'rgba(40,22,8,.5)'; c.lineWidth = 0.7;
+      for (let i = sx + 3; i < sx + sw; i += 3) { c.beginPath(); c.moveTo(i, st); c.lineTo(i, y); c.stroke(); }
+      c.strokeStyle = INK; c.lineWidth = 1.1; c.strokeRect(sx, st, sw, sh); c.fillStyle = '#2a1a0c'; c.fillRect(sx + 6, st + 4, 8, sh - 4);
+      const sp = () => { c.beginPath(); c.moveTo(sx - 4, st + 2); c.lineTo(sx + 4, st - 8); c.lineTo(sx + sw + 8, st - 4); c.lineTo(sx + sw + 4, st + 3); c.closePath(); };
+      tiles(c, sp, [sx - 4, st - 8, sx + sw + 8, st + 3], roof, R, 3, 5); roofShade(c, sp, sx + sw / 2, sx - 4, sx + sw + 8); outline(c, sp, 1.2);
     }
-    well(c, lvl >= 2 ? 90 : 20, 89, R);
-    fringe(c, R, 44, 18);
+    // chimenea de bloques crema
+    if (lvl >= 2) { const cx = x + w * 0.2, cy = ty - HUT_H[lvl - 1] * s * 0.95; bricks(c, cx, cy, 6.4 * s, HUT_H[lvl - 1] * s * 0.7, '#e9dfc8', R, 3.2, 4.6); c.strokeStyle = INK; c.lineWidth = 1; c.strokeRect(cx, cy, 6.4 * s, HUT_H[lvl - 1] * s * 0.7); c.fillStyle = '#c9bd9f'; c.fillRect(cx - 1, cy - 2, 8.4 * s, 2.6); c.strokeRect(cx - 1, cy - 2, 8.4 * s, 2.6); }
+    // pared redondeada
+    const body = () => { c.beginPath(); c.moveTo(bx, ty); c.lineTo(bx + w, ty); c.lineTo(bx + w, y - 5 * s); c.quadraticCurveTo(bx + w, y, bx + w - 5 * s, y); c.lineTo(bx + 5 * s, y); c.quadraticCurveTo(bx, y, bx, y - 5 * s); c.closePath(); };
+    c.save(); body(); c.clip();
+    c.fillStyle = lg(c, bx, ty, bx + w, y, '#f6efe0', '#d9cbe0'); c.fillRect(bx, ty, w, h);
+    c.fillStyle = lg(c, bx, y - 6 * s, bx, y, '#a898d4', '#7a68b0'); c.fillRect(bx, y - 5.5 * s, w, 6 * s); // base lavanda
+    cyl(c, bx, ty, w, h, 0.22, 0.3); aoBottom(c, bx, ty + h * 0.5, w, h * 0.5, 0.15); c.restore(); outline(c, body, 1.2);
+    // puerta con marco naranja y ventanas redondas
+    const dw = 6.6 * s, dh = 11 * s; arch(c, x, y - 0.5, dw + 2, dh + 1.4); c.fillStyle = '#d9772f'; c.fill(); c.strokeStyle = INK; c.lineWidth = 0.9; c.stroke();
+    arch(c, x, y - 0.5, dw, dh); c.fillStyle = lg(c, 0, y - dh, 0, y, '#2a1a0c', '#5a3a1c'); c.fill();
+    c.fillStyle = '#e8c860'; c.fillRect(x - dw / 2 - 1, y - 1.4, dw + 2, 1.4);
+    if (lvl >= 2) for (const wx of [bx + 5.5 * s, bx + w - 5.5 * s]) { c.fillStyle = '#8a74c8'; c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.arc(wx, ty + 7 * s, 2.9 * s, 0, 7); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(wx - 0.8 * s, ty + 6 * s, 1 * s, 0, 7); c.fill(); }
+    // alero bajo (tercer nivel en adelante: tejado en dos capas)
+    if (lvl >= 3) { const lp = () => roofCurve(c, bx - 9 * s, bx + w + 9 * s, ty + 6 * s, x, ty - 6 * s, 3 * s); tiles(c, lp, [bx - 11 * s, ty - 7 * s, bx + w + 11 * s, ty + 10 * s], roof, R, 3.2 * s, 5 * s); roofShade(c, lp, x, bx - 9 * s, bx + w + 9 * s); outline(c, lp, 1.2); }
+    // tejado principal
+    const ay = hutApex(lvl), ey = ty + (lvl >= 3 ? 1 : 3) * s, ov = (lvl >= 3 ? 4 : 6) * s;
+    const rp = () => roofCurve(c, bx - ov, bx + w + ov, ey, x - 1, ay, 3 * s);
+    tiles(c, rp, [bx - ov - 2, ay, bx + w + ov + 2, ey + 6], roof, R, 3.4 * s, 5.2 * s); roofShade(c, rp, x, bx - ov, bx + w + ov); outline(c, rp, 1.3);
+    c.strokeStyle = shade(roof, -0.45); c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 1, ay + 1); c.lineTo(x - 1, ay + 5); c.stroke();
+    // buhardilla puntiaguda con ventana de "ojo"
+    if (lvl >= 2) {
+      const gx = x - 2 * s, gy = ey + 1, gp = () => roofCurve(c, gx - 8 * s, gx + 8 * s, gy, gx, gy - 14 * s, 2 * s);
+      tiles(c, gp, [gx - 10 * s, gy - 15 * s, gx + 10 * s, gy + 4], shade(roof, 0.06), R, 3 * s, 4.6 * s); roofShade(c, gp, gx, gx - 8 * s, gx + 8 * s); outline(c, gp, 1.1);
+      c.fillStyle = '#8a74c8'; c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.arc(gx, gy - 5 * s, 3.1 * s, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(gx - 0.7 * s, gy - 5.8 * s, 1 * s, 0, 7); c.fill();
+    }
+    fringe(c, R, 44, 16);
   }
 
   // ── torre redonda reutilizable ──
@@ -214,11 +240,11 @@
     const cone = () => { c.beginPath(); c.moveTo(cx - ex, by - 3); c.lineTo(cx, ay); c.lineTo(cx + ex, by - 3); c.closePath(); };
     tiles(c, cone, [cx - ex, ay, cx + ex, by], roof, R, 3.4, 5);
     roofShade(c, cone, cx, cx - ex, cx + ex); outline(c, cone, 1.3);
-    c.fillStyle = '#e9c54a'; c.strokeStyle = INK; c.lineWidth = 0.8; c.beginPath(); c.arc(cx, ay - 0.5, 1.7, 0, 7); c.fill(); c.stroke();
+    if (o.orb) { const g = c.createRadialGradient(cx, ay - 2, 0, cx, ay - 2, 9); g.addColorStop(0, 'rgba(190,140,255,.85)'); g.addColorStop(1, 'rgba(190,140,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, ay - 2, 9, 0, 7); c.fill(); c.fillStyle = '#d9b8ff'; c.strokeStyle = INK; c.lineWidth = 0.8; c.beginPath(); c.arc(cx, ay - 3, 2.6, 0, 7); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(cx - 0.8, ay - 3.8, 0.9, 0, 7); c.fill(); } else { c.fillStyle = '#e9c54a'; c.strokeStyle = INK; c.lineWidth = 0.8; c.beginPath(); c.arc(cx, ay - 0.5, 1.7, 0, 7); c.fill(); c.stroke(); }
     return { apex: ay };
   }
 
-  const TOWER_APEX = { 1: 17, 2: 6, 3: 9, 4: 1 };
+  const TOWER_APEX = { 1: 17, 2: 6, 3: 9, 4: 5 };
   function tower(c, roof, lvl, owner, R) {
     ground(c, R, lvl >= 4 ? 46 : 36, 13);
     if (lvl >= 2 && lvl < 4) { // plinto escalonado
@@ -235,10 +261,10 @@
       const h4 = lvl >= 4;
       for (const sx of [-1, 1]) roundTower(c, 55 + sx * (h4 ? 30 : 21), BASE - 3, h4 ? 14 : 12, h4 ? 32 : 24, roof, R, { cone: h4 ? 17 : 14, slits: [[0.5, 0.4]] });
       roundTower(c, 55, BASE - 4, 32, 26, roof, R, { crenel: true, door: true, slits: [[0.28, 0.4], [0.72, 0.4]] });
-      roundTower(c, 55, BASE - 28, 24, h4 ? 30 : 26, roof, R, { cone: h4 ? 22 : 18, slits: [[0.5, 0.35]], taper: 0.94 });
+      roundTower(c, 55, BASE - 28, 24, h4 ? 26 : 26, roof, R, { orb: true, cone: h4 ? 22 : 18, slits: [[0.5, 0.35]], taper: 0.94 });
       if (h4) { const g = c.createRadialGradient(55, BASE - 25, 0, 55, BASE - 25, 9); g.addColorStop(0, 'rgba(255,200,80,.85)'); g.addColorStop(1, 'rgba(255,120,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(55, BASE - 25, 9, 0, 7); c.fill(); }
     } else {
-      roundTower(c, 55, BASE - (lvl >= 2 ? 5 : 0), lvl >= 2 ? 28 : 26, lvl >= 2 ? 46 : 40, roof, R, { cone: 24, door: true, slits: lvl >= 2 ? [[0.5, 0.3], [0.5, 0.62]] : [[0.5, 0.3]] });
+      roundTower(c, 55, BASE - (lvl >= 2 ? 5 : 0), lvl >= 2 ? 28 : 26, lvl >= 2 ? 46 : 40, roof, R, { orb: true, cone: 24, door: true, slits: lvl >= 2 ? [[0.5, 0.3], [0.5, 0.62]] : [[0.5, 0.3]] });
     }
     if (lvl >= 2) { c.fillStyle = '#7a5a30'; c.strokeStyle = INK; c.lineWidth = 0.8; for (const sx of [-1, 1]) { c.beginPath(); c.rect(55 + sx * 19 - 3, BASE - 12, 6, 9); c.fill(); c.stroke(); } }
     barrel(c, 28, BASE, 0.8);
@@ -478,7 +504,7 @@
   }
 
   Art.flagPos = function (type, lvl) {
-    if (type === 'village') return [56, 82 - 19 * 1.12 - 22 * 1.12 - 2];
+    if (type === 'village') return [lvl >= 4 ? 59 : 54, hutApex(lvl) - 2];
     if (type === 'tower') return [55, TOWER_APEX[lvl] - 2];
     if (type === 'castle') return [55, CASTLE_APEX[lvl] - 2];
     if (type === 'farm') return [74, 34];
