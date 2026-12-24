@@ -13,14 +13,14 @@
   <!-- HUD de partida -->
   <div id="hud" class="hidden">
     <div id="top">
-      <span id="goldBox">🪙 <b id="gold">0</b> <small id="income"></small></span>
-      <span id="missionName"></span>
-      <span id="clock">0:00</span>
+      <button id="btnMenu" class="green" title="Menú">Menu</button>
+      <span id="missionName" class="plate"></span>
       <span class="grow"></span>
+      <span id="clock" class="plate">0:00</span>
+      <span id="goldBox" class="plate">🪙 <b id="gold">0</b> <small id="income"></small></span>
       <button id="btnPause" title="Pausa (Espacio)">⏸</button>
       <button id="btnSpeed" title="Velocidad (F)">x1</button>
       <button id="btnMute" title="Sonido">🔊</button>
-      <button id="btnMenu" title="Menú">☰</button>
     </div>
     <div id="bottom">
       <div class="grp" id="pctGrp">
@@ -36,6 +36,7 @@
         <button id="btnUp" title="Mejorar (U)">⬆ Mejorar</button>
       </div>
     </div>
+    <div id="power"></div>
     <div id="tut" class="hidden"><small id="tutStep"></small><div id="tutText"></div><button id="tutSkip">Omitir tutorial</button></div>
     <div id="toast"></div>
   </div>
@@ -43,6 +44,7 @@
   <!-- Pantallas -->
   <div id="screen" class="panel"></div>
 </div>
+<script src="art.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

@@ -357,7 +357,7 @@ function aiThink(me, dt) {
 
 // ───────────────────────── Render ─────────────────────────
 const cv = $('#cv'), ctx = cv.getContext('2d');
-let scale = 1, bg = null, terr = null, terrCtx = null;
+let scale = 1, terr = null, terrCtx = null;
 
 function resize() {
   const vw = window.innerWidth, vh = window.innerHeight;
@@ -373,23 +373,8 @@ function resize() {
 window.addEventListener('resize', resize);
 
 function buildBackground() {
-  bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height;
-  const c = bg.getContext('2d'), k = cv._k;
-  c.scale(k, k);
-  const gr = c.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, 700);
-  gr.addColorStop(0, '#e8dbb3'); gr.addColorStop(1, '#c4ae78');
-  c.fillStyle = gr; c.fillRect(0, 0, W, H);
-  for (const d of G.decor) {
-    if (G.nodes.some((n) => dist(n, d) < 45)) continue;
-    if (d.k === 0) { // árbol
-      c.fillStyle = '#5a3d1e'; c.fillRect(d.x - 1.5, d.y, 3, 7 * d.s);
-      c.fillStyle = '#4f7f3a'; c.beginPath(); c.arc(d.x, d.y - 2, 8 * d.s, 0, 7); c.fill();
-      c.fillStyle = '#6a9a4a'; c.beginPath(); c.arc(d.x - 2, d.y - 4, 4 * d.s, 0, 7); c.fill();
-    } else { // colina
-      c.fillStyle = '#b79e66'; c.beginPath(); c.ellipse(d.x, d.y, 22 * d.s, 10 * d.s, 0, Math.PI, 0); c.fill();
-    }
-  }
-  terr = document.createElement('canvas'); terr.width = 125; terr.height = 80; terrCtx = terr.getContext('2d');
+  Art.build(G, cv._k, W, H);
+  terr = document.createElement('canvas'); terr.width = 200; terr.height = 128; terrCtx = terr.getContext('2d');
   G.terrDirty = true;
 }
 
@@ -397,102 +382,102 @@ function buildTerritory() {
   const cw = terr.width, ch = terr.height, img = terrCtx.createImageData(cw, ch);
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
     const px = (x + 0.5) * (W / cw), py = (y + 0.5) * (H / ch);
+    if (!Art.isLand(px, py)) continue;
     let bd = Infinity, bn = null;
-    for (const n of G.nodes) { const d = Math.hypot(n.x - px, n.y - py) / (1 + 0.12 * n.lvl); if (d < bd) { bd = d; bn = n; } }
-    if (!bn || !bn.owner || bd > 120) continue;
+    for (const n of G.nodes) { const d = Math.hypot(n.x - px, n.y + 8 - py) / (1 + 0.1 * n.lvl); if (d < bd) { bd = d; bn = n; } }
+    if (!bn || !bn.owner || bd > terrR(bn)) continue;
     const col = OWNER_COLOR[bn.owner], i = (y * cw + x) * 4;
     img.data[i] = parseInt(col.slice(1, 3), 16); img.data[i + 1] = parseInt(col.slice(3, 5), 16); img.data[i + 2] = parseInt(col.slice(5, 7), 16);
-    img.data[i + 3] = 95 * Math.min(1, (120 - bd) / 40);
+    img.data[i + 3] = 70;
   }
   terrCtx.putImageData(img, 0, 0);
   G.terrDirty = false;
 }
+const terrR = (n) => 84 + n.lvl * 8;
 
-function drawIcon(c, n, r) {
-  const col = OWNER_COLOR[n.owner];
-  c.lineWidth = 2; c.strokeStyle = '#2a1a08'; c.fillStyle = col;
-  c.beginPath(); c.arc(n.x, n.y, r, 0, 7); c.fillStyle = '#f3e7c4'; c.fill(); c.stroke();
-  c.fillStyle = col;
-  const x = n.x, y = n.y;
-  c.beginPath();
-  switch (n.type) {
-    case 'castle':
-      c.rect(x - 13, y - 6, 26, 16); c.rect(x - 14, y - 13, 7, 9); c.rect(x + 7, y - 13, 7, 9); c.rect(x - 4, y - 16, 8, 12); break;
-    case 'village':
-      c.rect(x - 10, y - 2, 20, 12); c.moveTo(x - 13, y - 2); c.lineTo(x, y - 14); c.lineTo(x + 13, y - 2); c.closePath(); break;
-    case 'farm':
-      c.rect(x - 12, y - 5, 24, 14); c.moveTo(x - 14, y - 5); c.lineTo(x - 8, y - 13); c.lineTo(x + 8, y - 13); c.lineTo(x + 14, y - 5); c.closePath(); break;
-    case 'mine':
-      c.moveTo(x - 15, y + 10); c.lineTo(x - 4, y - 12); c.lineTo(x + 4, y - 4); c.lineTo(x + 9, y - 10); c.lineTo(x + 16, y + 10); c.closePath(); break;
-    case 'tower':
-      c.rect(x - 7, y - 8, 14, 20); c.rect(x - 10, y - 15, 20, 8); break;
+// Borde punteado alrededor de cada territorio (unión de círculos por dueño)
+function drawBorders(c) {
+  c.lineCap = 'round';
+  for (const n of G.nodes) {
+    if (!n.owner) continue;
+    const r = terrR(n), cy = n.y + 8, N = 56;
+    c.strokeStyle = OWNER_COLOR[n.owner]; c.lineWidth = 3.4;
+    for (let i = 0; i < N; i += 2) {
+      const a0 = (i / N) * 6.2832, a1 = ((i + 1.1) / N) * 6.2832, mx = n.x + Math.cos(a0) * r, my = cy + Math.sin(a0) * r;
+      if (G.nodes.some((m) => m !== n && m.owner === n.owner && Math.hypot(mx - m.x, my - (m.y + 8)) < terrR(m) - 2)) continue;
+      c.beginPath(); c.arc(n.x, cy, r, a0, a1); c.stroke();
+    }
   }
-  c.fill(); c.stroke();
-  if (n.type === 'mine') { c.fillStyle = '#2a1a08'; c.fillRect(x - 3, y + 2, 6, 8); }
-  if (n.type === 'castle' || n.type === 'tower') { c.fillStyle = '#2a1a08'; c.fillRect(x - 2, y + 2, 4, 8); }
+}
+
+function drawArmy(c, a) {
+  const k = Math.min(4, 1 + Math.floor(Math.log2(a.count + 1) / 1.5));
+  for (let i = 0; i < k; i++) {
+    const ox = (i - (k - 1) / 2) * 7, oy = (i % 2) * 3, x = a.x + ox, y = a.y + oy;
+    c.fillStyle = '#0003'; c.beginPath(); c.ellipse(x, y + 7, 5, 2, 0, 0, 7); c.fill();
+    c.fillStyle = OWNER_COLOR[a.owner]; c.strokeStyle = '#1b1208'; c.lineWidth = 1;
+    c.beginPath(); c.roundRect(x - 4, y - 3, 8, 9, 2); c.fill(); c.stroke();
+    c.fillStyle = '#f2c9a0'; c.beginPath(); c.arc(x, y - 6, 3.4, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#9aa0a8'; c.beginPath(); c.arc(x, y - 7.5, 3.4, Math.PI, 0); c.fill();
+  }
+  const t = String(Math.round(a.count));
+  c.font = 'bold 12px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 3; c.strokeStyle = '#1b1208'; c.strokeText(t, a.x, a.y + 14); c.fillStyle = '#fff'; c.fillText(t, a.x, a.y + 14);
+}
+
+function drawLabel(c, n, x, y) {
+  const own = n.owner > 0, txt = own ? `${Math.floor(n.troops)} / ${Math.floor(nodeCap(n))}` : String(Math.floor(n.troops));
+  c.font = 'bold 14px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const w = c.measureText(txt).width + 16, col = own ? OWNER_COLOR[n.owner] : '#7a8a5a';
+  c.fillStyle = col; c.strokeStyle = '#1b1208'; c.lineWidth = 2;
+  c.beginPath(); c.roundRect(x - w / 2, y - 10, w, 20, 6); c.fill(); c.stroke();
+  c.fillStyle = '#ffffff30'; c.beginPath(); c.roundRect(x - w / 2 + 2, y - 8, w - 4, 8, 4); c.fill();
+  c.lineWidth = 3; c.strokeStyle = '#1b1208'; c.strokeText(txt, x, y + 1); c.fillStyle = '#fff'; c.fillText(txt, x, y + 1);
 }
 
 function render() {
   if (!G) return;
   if (G.terrDirty) buildTerritory();
-  const c = ctx, k = cv._k;
+  const c = ctx, k = cv._k, t = performance.now() / 1000;
+  Art.drawWater(c, t, W, H);
   c.setTransform(1, 0, 0, 1, 0, 0);
-  c.drawImage(bg, 0, 0);
+  c.drawImage(Art.land, 0, 0);
   c.setTransform(k, 0, 0, k, 0, 0);
   c.imageSmoothingEnabled = true;
   c.drawImage(terr, 0, 0, W, H);
-  // Caminos
-  c.lineCap = 'round';
-  for (const [a, b] of G.edges) {
-    const A = G.nodes[a], B = G.nodes[b];
-    c.strokeStyle = '#8b6b3a'; c.lineWidth = 7; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke();
-    c.strokeStyle = '#d6bd85'; c.lineWidth = 4; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke();
-  }
+  drawBorders(c);
   // Línea de arrastre
   if (G.drag) {
     const from = G.nodes[G.drag.from];
-    c.strokeStyle = '#fff'; c.lineWidth = 3; c.setLineDash([8, 6]);
-    c.beginPath(); c.moveTo(from.x, from.y); c.lineTo(G.mouse.x, G.mouse.y); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = '#fff'; c.lineWidth = 4; c.setLineDash([10, 7]); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(from.x, from.y + 8); c.lineTo(G.mouse.x, G.mouse.y); c.stroke(); c.setLineDash([]);
   }
-  // Nodos
+  // Nodos (ordenados por Y para dar profundidad)
   const hover = nodeAt(G.mouse.x, G.mouse.y);
-  for (const n of G.nodes) {
-    const r = 24 + n.lvl * 2;
-    if (G.selected.has(n.id)) { c.strokeStyle = '#ffe27a'; c.lineWidth = 4; c.beginPath(); c.arc(n.x, n.y, r + 6, 0, 7); c.stroke(); }
-    else if (hover === n) { c.strokeStyle = '#fff8'; c.lineWidth = 3; c.beginPath(); c.arc(n.x, n.y, r + 5, 0, 7); c.stroke(); }
-    drawIcon(c, n, r);
-    // nivel
+  for (const n of [...G.nodes].sort((a, b) => a.y - b.y)) {
+    const sc = 1 + 0.1 * (n.lvl - 1);
+    const ring = (col, lw, grow) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(n.x, n.y + 16, 44 * sc + grow, 22 * sc + grow / 2, 0, 0, 7); c.stroke(); };
+    if (G.selected.has(n.id)) ring('#ffe27a', 5, 4); else if (hover === n) ring('#ffffffcc', 3.5, 3);
+    c.drawImage(Art.sprite(n.type, n.owner, n.lvl), n.x - 55 * sc, n.y + 16 - 84 * sc, 110 * sc, 110 * sc);
     c.fillStyle = '#ffd24a'; c.strokeStyle = '#2a1a08'; c.lineWidth = 1;
-    for (let i = 0; i < n.lvl; i++) { c.beginPath(); c.arc(n.x - (n.lvl - 1) * 5 + i * 10, n.y - r - 6, 3.5, 0, 7); c.fill(); c.stroke(); }
-    // tropas
-    const txt = String(Math.floor(n.troops));
-    c.font = 'bold 14px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const w = c.measureText(txt).width + 14;
-    c.fillStyle = OWNER_COLOR[n.owner]; c.strokeStyle = '#2a1a08'; c.lineWidth = 2;
-    c.beginPath(); c.roundRect(n.x - w / 2, n.y + r - 4, w, 20, 10); c.fill(); c.stroke();
-    c.fillStyle = n.owner ? '#fff' : '#2a1a08'; c.fillText(txt, n.x, n.y + r + 6);
+    for (let i = 0; i < n.lvl; i++) { c.beginPath(); c.arc(n.x - (n.lvl - 1) * 6 + i * 12, n.y + 50, 4.2, 0, 7); c.fill(); c.stroke(); }
+    drawLabel(c, n, n.x, n.y + 36);
   }
   // Ejércitos
-  for (const a of G.armies) {
-    c.fillStyle = OWNER_COLOR[a.owner]; c.strokeStyle = '#fff'; c.lineWidth = 2;
-    const r = 8 + Math.min(6, Math.log2(a.count + 1));
-    c.beginPath(); c.arc(a.x, a.y, r, 0, 7); c.fill(); c.stroke();
-    c.fillStyle = '#fff'; c.font = 'bold 11px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(Math.round(a.count), a.x, a.y + 1);
-  }
+  for (const a of G.armies) drawArmy(c, a);
   // Resaltado del tutorial
   if (G.tut && TUTORIAL.steps[G.tut.step]) {
     const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180);
     for (const id of TUTORIAL.steps[G.tut.step].hl || []) {
       const n = G.nodes[id];
-      c.strokeStyle = `rgba(255,255,255,${0.5 + 0.5 * pulse})`; c.lineWidth = 4;
-      c.beginPath(); c.arc(n.x, n.y, 36 + pulse * 8, 0, 7); c.stroke();
+      c.strokeStyle = `rgba(255,255,255,${0.6 + 0.4 * pulse})`; c.lineWidth = 5;
+      c.beginPath(); c.ellipse(n.x, n.y + 10, 52 + pulse * 8, 40 + pulse * 6, 0, 0, 7); c.stroke();
     }
   }
   // Efectos
   for (const f of G.fx) {
-    c.globalAlpha = 1 - f.t; c.fillStyle = f.color; c.font = 'bold 24px Georgia'; c.textAlign = 'center';
-    c.fillText(f.text, f.x, f.y - f.t * 25); c.globalAlpha = 1;
+    c.globalAlpha = 1 - f.t; c.fillStyle = f.color; c.strokeStyle = '#1b1208'; c.lineWidth = 3; c.font = 'bold 28px Georgia'; c.textAlign = 'center';
+    c.strokeText(f.text, f.x, f.y - f.t * 25); c.fillText(f.text, f.x, f.y - f.t * 25); c.globalAlpha = 1;
   }
   if (G.paused && !G.over) {
     c.fillStyle = '#0008'; c.fillRect(0, 0, W, H);
@@ -508,7 +493,7 @@ function toWorld(e) {
 function nodeAt(x, y) {
   if (!G) return null;
   let best = null, bd = 1e9;
-  for (const n of G.nodes) { const d = Math.hypot(n.x - x, n.y - y); if (d < 34 + n.lvl * 2 && d < bd) { bd = d; best = n; } }
+  for (const n of G.nodes) { const d = Math.hypot(n.x - x, n.y + 6 - y); if (d < 46 && d < bd) { bd = d; best = n; } }
   return best;
 }
 function sendSelected(targetId) {
@@ -581,6 +566,12 @@ function upgradeSelected() {
 }
 let toastT = 0;
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800); }
+function updatePower() {
+  const pw = {}; let tot = 0;
+  for (const n of G.nodes) { const v = n.troops + 8 * n.lvl; pw[n.owner] = (pw[n.owner] || 0) + v; tot += v; }
+  for (const a of G.armies) { pw[a.owner] = (pw[a.owner] || 0) + a.count; tot += a.count; }
+  $('#power').innerHTML = Object.keys(pw).sort().map((o) => `<i style="width:${(pw[o] / tot * 100).toFixed(1)}%;background:${OWNER_COLOR[o]}"></i>`).join('');
+}
 function updateInfo() {
   if (!G) return;
   const sel = [...G.selected].map((id) => G.nodes[id]).filter((n) => n.owner === 1);
@@ -734,7 +725,7 @@ function frame(now) {
   }
   if (G) {
     hudT += dt;
-    if (hudT > 0.2) { hudT = 0; const o = G.owners[1]; $('#gold').textContent = Math.floor(o.gold); $('#income').textContent = '+' + (o.income || 0).toFixed(1) + '/s'; $('#clock').textContent = fmtTime(G.time); updateInfo(); }
+    if (hudT > 0.2) { hudT = 0; const o = G.owners[1]; $('#gold').textContent = Math.floor(o.gold); $('#income').textContent = '+' + (o.income || 0).toFixed(1) + '/s'; $('#clock').textContent = fmtTime(G.time); updatePower(); updateInfo(); }
     tutCheck(); render();
   }
   requestAnimationFrame(frame);

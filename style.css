@@ -46,3 +46,17 @@ select,input[type=number]{font:inherit;background:#2a1d0e;color:#f4ead2;border:2
 #tut button{margin-top:6px;padding:2px 10px;font-size:12px;opacity:.8}
 @keyframes pl{0%,100%{box-shadow:0 0 0 0 #ffe27a}50%{box-shadow:0 0 0 8px #ffe27a00;background:#c9a24d}}
 button.pulse{animation:pl .9s infinite;border-color:#fff}
+
+/* ── Tema madera ── */
+#top,#bottom{background:none!important}
+.plate,#goldBox,.grp{background:linear-gradient(#8a5c33,#53341a)!important;border:2px solid #e2c06a;border-radius:10px;padding:4px 12px;box-shadow:0 3px 6px #0008,inset 0 1px 0 #ffffff40;text-shadow:0 1px 2px #000}
+#missionName{font-style:normal;background:linear-gradient(#8f968f,#565d57)!important;border-color:#d8dcd8;min-width:150px;text-align:center}
+#goldBox{font-size:20px;color:#ffe27a;min-width:130px;text-align:right}
+#goldBox b{color:#fff}
+button{background:linear-gradient(#8a5c33,#53341a);border:2px solid #e2c06a;box-shadow:0 3px 5px #0008,inset 0 1px 0 #ffffff40;text-shadow:0 1px 2px #000}
+button:hover{background:linear-gradient(#a06c3c,#64401f)}
+button.green{background:linear-gradient(#8be05a,#3c9a2a);border-color:#f2e6a0;font-weight:bold;font-size:17px;padding:6px 18px}
+button.on{background:linear-gradient(#ffe27a,#c9a24d);color:#2a1a08;text-shadow:none}
+#power{position:absolute;left:0;right:0;bottom:0;height:7px;display:flex;background:#000;border-top:2px solid #e2c06a;pointer-events:none}
+#power i{display:block;height:100%;transition:width .4s}
+#bottom{padding-bottom:12px}
