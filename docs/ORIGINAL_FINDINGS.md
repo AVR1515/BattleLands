@@ -97,3 +97,5 @@ Regla del original: cada tipo cambia de aspecto en cada una de las 3 mejoras. En
 - **Armería:** + escudos y estandarte, y en el nivel 4 remate dorado, segundo yunque con fragua.
 - **Castillo:** nivel 4 con cúpula dorada en el torreón, rematas doradas y torres extra.
 Las banderas de propietario se recolocan por nivel (`Art.flagPos`). Comprobado en hoja de sprites y en partida, sin errores de consola.
+
+Pulido posterior: el establo ahora crece de ancho con cada nivel (54/68/76 px) además de ganar cuadras, y la aldea de nivel 4 agranda las casas laterales y añade una pequeña al fondo, sin amontonar.

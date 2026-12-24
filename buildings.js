@@ -170,9 +170,9 @@
     if (lvl >= 2) fence(c, 10, 84, 30, 90, 4, R);
     barrel(c, lvl >= 2 ? 101 : 90, 85, 0.95);
     const hs = [[56, 82, 1.12, 0]];
-    if (lvl >= 2) hs.push([29, 74, 0.82, 1]);
-    if (lvl >= 3) hs.push([84, 70, 0.82, 2]);
-    if (lvl >= 4) hs.push([38, 58, 0.6, 2], [76, 55, 0.6, 1]); // barrio trasero
+    if (lvl >= 2) hs.push([lvl >= 4 ? 25 : 29, lvl >= 4 ? 77 : 74, lvl >= 4 ? 0.95 : 0.82, 1]);
+    if (lvl >= 3) hs.push([lvl >= 4 ? 88 : 84, lvl >= 4 ? 73 : 70, lvl >= 4 ? 0.95 : 0.82, 2]);
+    if (lvl >= 4) hs.push([14, 66, 0.55, 2]);
     hs.sort((a, b) => a[1] - b[1]).forEach(([x, y, s, v]) => house(c, x, y, s, roof, R, v));
     if (lvl >= 3) sapling(c, 103, 78, 0.75, R);
     if (lvl >= 4) { // puesto de mercado con toldo y farol
@@ -382,7 +382,7 @@
   }
   function stable(c, roof, lvl, owner, R) {
     ground(c, R, 52, 15);
-    const bx = 18, bw = 76, wt = 56, bt = BASE - 2;
+    const bw = [54, 68, 76, 76][lvl - 1], bx = 55 - bw / 2, wt = 56, bt = BASE - 2;
     c.fillStyle = lg(c, bx, 0, bx + bw, 0, '#aa794a', '#6c4626'); c.fillRect(bx, wt, bw, bt - wt);
     c.strokeStyle = 'rgba(40,22,8,.55)'; c.lineWidth = 0.8; for (let x = bx + 3.2; x < bx + bw; x += 3.4) { c.beginPath(); c.moveTo(x, wt); c.lineTo(x, bt); c.stroke(); }
     bricks(c, bx - 0.5, bt - 4.5, bw + 1, 4.5, '#8f887b', R, 2.4, 5);
@@ -422,7 +422,7 @@
     // bebedero y heno
     c.fillStyle = lg(c, 0, bt - 4, 0, bt + 3, '#8d5e33', '#5b3a1c'); c.strokeStyle = INK; c.lineWidth = 0.9; c.fillRect(90, bt - 3, 14, 5); c.strokeRect(90, bt - 3, 14, 5); c.fillStyle = '#5aa9d8'; c.fillRect(91, bt - 3, 12, 1.6);
     hayBale(c, 12, bt + 3, 0.9); if (lvl >= 2) hayBale(c, 22, bt + 5, 0.8);
-    fence(c, 28, bt + 6, 84, bt + 8, 8, R);
+    fence(c, Math.max(bx + 8, 20), bt + 6, Math.min(bx + bw - 8, 90), bt + 8, 8, R);
     fringe(c, R, 50, 18, 55);
   }
 
