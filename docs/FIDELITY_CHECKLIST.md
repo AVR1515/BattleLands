@@ -21,7 +21,7 @@ Cómo medir: tiempos con cronómetro del sistema o contando en vídeo; píxeles 
 | A13 | Resolución de combate cuando atacan N contra M (haz 5–6 pruebas controladas y anota N, M, resultado) | atk−def | Pruebas: 19 vs 13 capturó con 6 restantes; 30 vs 30 dejó al neutral en 9/30 y no lo capturó (los grupos llegan por separado); 20 vs 20 no capturó; el contador del neutral pasó 20→9→14→20. No parece una simple resta atk-def. Resolución exacta SIN VERIFICAR (faltan pruebas con otras cantidades). Medido, parcial. |
 | A14 | Choque de ejércitos enemigos en el camino: ¿ocurre? ¿cómo se resuelve? | sí, por poder | |
 | A15 | Tropas que quedan al capturar | (atk−def)/poder | Caso medido: 19 atacantes contra 13 defensores dejaron 6/10 al capturar, y la captura dio "You pillaged 10 coins!". Medido (1 caso). |
-| A16 | Tiempo y condición exactos de victoria/derrota | sin edificios | |
+| A16 | Tiempo y condición exactos de victoria/derrota | sin edificios | Victoria al capturar el último edificio rival (Forest 2, partida del usuario: 2:12, con los neutrales ya capturados). Derrota: SIN VERIFICAR. Medido en vídeo. |
 | A17 | Umbrales de 1/2/3 estrellas y si hay límite de tiempo por nivel | par×1/1.6 | Cada nivel guarda 3 récords de tiempo (uno por dificultad) y muestra "Time to beat" (Forest 2: 00:04:39 en la primera). Hay cronómetro en el HUD. Umbrales de estrellas: SIN VERIFICAR. Medido parcial, ver 02_. |
 
 ## B. Progresión y economía
@@ -60,7 +60,7 @@ Cómo medir: tiempos con cronómetro del sistema o contando en vídeo; píxeles 
 | D3 | Pantalla de briefing previa al nivel | sí | Al entrar al nivel se ve el mapa con "Click anywhere to continue" y el reloj en 00:00:00 hasta pulsar. Ver 03_. |
 | D4 | HUD en partida: elementos, posición, tamaño, iconos | barra superior e inferior | Arriba izq.: Menu + nombre del nivel; arriba dcha.: cronómetro y oro; abajo centro: barra de fuerza rojo/verde; abajo dcha.: pausa; abajo izq.: "?" ayuda. Ver 03_. |
 | D5 | Cómo se selecciona y envía (clic, arrastre, selección múltiple, selector de %) | ver README | Clic en edificio propio (aparece anillo) y clic en destino. Arrastrar no selecciona. Ver 04_. |
-| D6 | Pantallas de victoria/derrota, estrellas, recompensa | sí | |
+| D6 | Pantallas de victoria/derrota, estrellas, recompensa | sí | Victoria: animación de espada y escudo con "Victory!" y luego un cuadro con tiempo, aviso si se superó el "Master's Record" (tiempo a batir 4:39), puntos (930) y cuatro cifras: enemigos destruidos 275, soldados perdidos 433, edificios capturados 11, edificios perdidos 3. Estrellas y oro: no se vieron. Aplicado en BattleLands: las cuatro cifras. Medido en vídeo. |
 | D7 | Tutorial: pasos y textos | 9 pasos | Forest 2 tiene tutorial por pasos (clic en el cuadro avanza): seleccionar edificio, enviar al enemigo, volver a seleccionar rápido para enviar más. Ver 04_. |
 | D8 | Pausa, opciones, sonido, idioma | pausa/sonido | Menú de partida: Options, Help, Restart, Map, Main Menu, Back. Ver 05_. |
 | D9 | Música y efectos: cuándo suena cada uno, estilo (describir, no copiar) | sintetizados | SIN VERIFICAR: no se evaluó el audio en esta sesión. |

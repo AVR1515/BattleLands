@@ -263,6 +263,7 @@ function chimney(n) { const sc = nodeScale(n); return { x: n.x + (64 - 55) * sc,
 const towerRange = (n) => 92 + 10 * (n.lvl - 1);
 function addFx(x, y, text, color) { G.fx.push({ x, y, text, color, t: 0 }); }
 
+function stats() { return (G.stats = G.stats || { killed: 0, lost: 0, cap: 0, blost: 0 }); }
 function arrive(a, node) {
   const last = a.seg + 1 >= a.path.length - 1;
   if (node.owner === a.owner) {
@@ -271,6 +272,10 @@ function arrive(a, node) {
   }
   const def = nodeDef(node), defPow = node.troops * def, prevTroops = node.troops, pw = a.pow || 1, atk = a.count * pw;
   node.hit = 0.4; burst(node.x, node.y + 4, true);
+  if (a.owner === 1 || node.owner === 1) {
+    const S = stats(), win = atk > defPow, deadAtk = win ? defPow / pw : a.count, deadDef = win ? prevTroops : atk / def;
+    if (a.owner === 1) { S.killed += deadDef; S.lost += deadAtk; if (win) S.cap++; } else { S.killed += deadAtk; S.lost += deadDef; if (win) S.blost++; }
+  }
   if (atk > defPow) {
     const prevOwner = node.owner;
     node.owner = a.owner;
@@ -338,6 +343,7 @@ function update(dt) {
     if (Math.hypot(a.x - b.x, a.y - b.y) < 9) {
       const pa = a.count * (a.pow || 1), pb = b.count * (b.pow || 1), d = Math.min(pa, pb);
       a.count -= d / (a.pow || 1); b.count -= d / (b.pow || 1);
+      if (a.owner === 1 || b.owner === 1) { const S = stats(); const mine = a.owner === 1 ? a : b, theirs = a.owner === 1 ? b : a; S.killed += d / (theirs.pow || 1); S.lost += d / (mine.pow || 1); }
       addFx((a.x + b.x) / 2, (a.y + b.y) / 2 - 12, '⚔', '#fff'); burst((a.x + b.x) / 2, (a.y + b.y) / 2, false);
     }
   }
@@ -1178,6 +1184,7 @@ function endGame(win) {
     screen(`<h2 class="${win ? 'win' : 'lose'}">${win ? '¡Victoria!' : 'Derrota'}</h2>
       ${win ? `<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : '<p>Tu reino ha caído...</p>'}
       <p>Tiempo: ${fmtTime(G.time)}${extra}</p>
+      <p class="sub">⚔ Enemigos abatidos: <b>${Math.round(stats().killed)}</b> · ☠ Soldados perdidos: <b>${Math.round(stats().lost)}</b><br>🏰 Edificios capturados: <b>${stats().cap}</b> · 💔 Perdidos: <b>${stats().blost}</b></p>
       ${shareText ? '<button id="share">📋 Copiar resultado</button>' : ''}
       ${hasNext ? '<button class="big" id="next">Siguiente misión</button>' : ''}
       <button class="big" id="retry">Reintentar</button><button class="big" id="menu">Menú</button>`, true);

@@ -79,3 +79,12 @@ Comprobado: fortaleza +5 tropas en 5 s, casa nivel 2 +5 en 5 s, mejora cuesta 5 
 - **Trofeos:** hay logros con nombre (p. ej. uno por pulsar Restart). Sala de 20 casillas. MEDIDO.
 - **No conseguí ganar Forest 2**, así que los niveles con torres, establos y armerías siguen bloqueados y **no se pudieron medir en partida** (alcance, daño y cadencia de torre; producción de establo y armería).
 - **Cambio aplicado:** `TYPES.castle.def = 2` (antes 1.5).
+
+## 8. Vídeo del usuario: partida completa de Forest 2 (clip de 2:46, partida de 2:12)
+Revisado fotograma a fotograma (cada ~10 s) en el navegador integrado; el vídeo original no se copia al repositorio.
+- **Estrategia ganadora:** capturar rápido los dos neutrales cercanos (casa de arriba y casa de la izquierda), **mejorar casi todo al nivel máximo (capacidad 40)** en cuanto se puede, y mandar **ejércitos combinados de 4–5 edificios a la vez** contra un mismo objetivo. Ganó antes de que la IA creciera. La partida terminó a 2:12, mucho mejor que el tiempo a batir (4:39).
+- **Pantalla de resultados:** tiempo, mensaje si se bate el "Master's Record" (el "Time to beat" del mapa es ese récord), 930 puntos, y cuatro estadísticas: enemigos destruidos (275), soldados perdidos (433), edificios capturados (11) y perdidos (3). MEDIDO. No se vio el oro final ni las estrellas.
+- **Victoria:** al capturar el último edificio del rival (los neutrales ya eran suyos). Animación: espada atravesando la pantalla y escudo con el nombre del perfil. MEDIDO.
+- **Oro en vídeo:** el contador subió de 0 a 573 en 2:12 con ~11 capturas (≈1/s más el saqueo por captura). MEDIDO aprox.
+- **Cambio aplicado en BattleLands:** la pantalla de victoria/derrota muestra ahora enemigos abatidos, soldados perdidos, edificios capturados y perdidos (`stats()`, `arrive()` y los choques en `update()`). Comprobado en el navegador con un caso calculado a mano (30/20/1/1).
+- **Sigue sin medir:** estrellas, oro por nivel, puntos (fórmula de 930), derrota, torres, establos y armerías.
