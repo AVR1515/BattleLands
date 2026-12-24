@@ -162,3 +162,6 @@ Cruces de caminos: el dibujo pasó de "camino por camino" a una pasada por capa 
 - Ríos con profundidad (centro más oscuro, lagunas con fondo), cinco capas de corriente y destellos; cascada con acantilado de estratos, hilos ondulantes, espuma en el borde, ondas en la poza, gotas y niebla.
 - Biomas nuevos: **volcán** (islas en un mar de lava, brasas), **glaciar** (islas de hielo), **pantano** (muchas lagunas, luciérnagas y niebla) y **valle de cerezos** (pétalos). El campo `sea` de cada bioma indica que es de islas; `boats` activa los barcos. Aparecen en escaramuza, en el bioma aleatorio y en varios niveles de campaña.
 - Hasta **6 enemigos** (7 colores de reino) en escaramuza y rey de la colina; el número de edificios sube solo para que quepan (mínimo 2×enemigos+8). Últimos niveles de Iceberg e Islas con 4 y 5 enemigos.
+
+## 22. Supervivencia: condición de victoria
+Antes era infinita y conquistar todo no terminaba la partida. Ahora se gana al poseer todos los edificios sin ejércitos de la horda en pie; la pantalla final muestra la oleada alcanzada. Si caes, sigue guardándose la mejor oleada. El contador de oleada muestra también 🏁 edificios conquistados/total.

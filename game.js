@@ -411,7 +411,7 @@ function hillTick(dt) {
 }
 function updateModeInfo() {
   const el = $('#modeInfo');
-  if (G.surv) { el.classList.remove('hidden'); el.textContent = `🌊 Oleada ${G.surv.wave} · próxima en ${Math.max(0, Math.ceil(G.surv.next))}s`; }
+  if (G.surv) { el.classList.remove('hidden'); el.textContent = `🌊 Oleada ${G.surv.wave} · próxima en ${Math.max(0, Math.ceil(G.surv.next))}s · 🏁 ${G.nodes.filter((n) => n.owner === 1).length}/${G.nodes.length}`; }
   else if (G.hillTime) { el.classList.remove('hidden'); el.textContent = '👑 ' + Object.keys(G.hillTime).map((o) => `${+o === 1 ? 'Tú' : OWNER_NAME[o]} ${Math.floor(G.hillTime[o])}/${G.goal}`).join(' · '); }
   else el.classList.add('hidden');
 }
@@ -433,7 +433,7 @@ function checkEnd() {
     if (+o === 1) playerAlive = alive; else if (alive) aliveEnemies++;
   }
   if (!playerAlive) endGame(false);
-  else if (G.surv) return; // supervivencia: nunca se gana, solo se resiste
+  else if (G.surv) { if (G.nodes.every((n) => n.owner === 1) && !G.armies.some((a) => a.owner !== 1 && a.count > 0)) endGame(true); return; } // supervivencia: ganas al conquistar todos los edificios y vencer a la horda en pie; si no, resistes
   else if (aliveEnemies === 0) endGame(true);
 }
 
@@ -1177,7 +1177,7 @@ function modesScreen() {
 }
 function survivalScreen() {
   const sb = loadSave().survBest;
-  screen(`<h2>🌊 Supervivencia</h2><p>Una horda ataca tu reino en oleadas cada vez más grandes. Cada 5 oleadas llega un <b>jefe</b>. Conquista edificios neutrales, mejora tus defensas y aguanta lo máximo posible.</p>
+  screen(`<h2>🌊 Supervivencia</h2><p>Una horda ataca tu reino en oleadas cada vez más grandes. Cada 5 oleadas llega un <b>jefe</b>. Para <b>ganar</b>, conquista todos los edificios y derrota a la horda que quede en pie; si caes, se guarda tu mejor oleada.</p>
     <p class="sub">${sb ? `Tu récord: oleada ${sb.wave} (${fmtTime(sb.time)})` : 'Aún no tienes récord.'} · Cada oleada te da oro extra.</p>
     <button class="big" id="go">¡Resistir!</button><button id="back">Volver</button>`);
   $('#go').onclick = () => { hideScreen(); newGame({ mode: 'survival', label: 'Supervivencia', n: 14, enemies: 1, diff: 1, neutral: 0.9, gold: 60, seed: 1 + Math.floor(Math.random() * 99999), par: 1 }); };
@@ -1306,9 +1306,9 @@ function endGame(win) {
     const wave = G.surv.wave, s = loadSave(), prev = s.survBest || { wave: 0, time: 0 };
     const record = wave > prev.wave || (wave === prev.wave && G.time > prev.time);
     if (record) { s.survBest = { wave, time: Math.round(G.time) }; writeSave(s); }
-    Sound.lose();
+    if (win) Sound.capture(); else Sound.lose();
     setTimeout(() => {
-      screen(`<h2 class="lose">¡Tu reino cayó!</h2><p>Llegaste a la <b>oleada ${wave}</b> · Tiempo: ${fmtTime(G.time)}</p>
+      screen(`<h2 class="${win ? 'win' : 'lose'}">${win ? '¡Victoria! Dominas todo el reino' : '¡Tu reino cayó!'}</h2><p>${win ? 'Conquistaste todos los edificios y derrotaste a la horda en la' : 'Llegaste a la'} <b>oleada ${wave}</b> · Tiempo: ${fmtTime(G.time)}</p>
         <p>${record ? '🏆 ¡Nuevo récord!' : `Récord: oleada ${prev.wave} (${fmtTime(prev.time)})`}</p>
         <button class="big" id="retry">Reintentar</button><button class="big" id="menu">Menú</button>`, true);
       $('#retry').onclick = () => { hideScreen(); newGame(c); }; $('#menu').onclick = menuScreen;
