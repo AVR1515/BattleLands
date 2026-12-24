@@ -40,6 +40,7 @@ Objetivo: una partida completa jugable de principio a fin.
 - [x] Ríos sinuosos con corriente animada y puentes de madera donde los caminos los cruzan.
 - [x] 4 biomas (praderas, bosque otoñal, desierto, nieve) con paleta, vegetación y clima propios; manantial con cascada animada que da origen a un río.
 - [x] Pulido: caminos curvos (los ejércitos los siguen), barcos y gaviotas, placa de color bajo cada edificio, viñeta, pantallas con banners y fondo difuminado.
+- [x] Terreno continuo (sin océano) estilo juego real: ríos y lagunas, caminos anchos de tierra, sotobosque denso (helechos, hierba, flores, hongos), árboles gigantes y rocas que enmarcan los bordes, edificios más grandes.
 - [ ] Arte v2: animaciones de edificios, puentes con efecto en el juego (puntos de choque), biomas extra (pantano, volcán).
 - [ ] Música ambiental y SFX mejorados (cargados bajo demanda).
 - [ ] Opciones: volumen, idioma (ES/EN), accesibilidad (daltonismo, tamaño de texto).

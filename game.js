@@ -234,7 +234,7 @@ function celebrate(x, y, col) {
   for (let i = 0; i < 30; i++) emit('confetti', x, y - 10, { vx: (Math.random() - 0.5) * 190, vy: -130 - Math.random() * 130, g: 280, life: 1.1 + Math.random() * 0.6, col: [col, '#ffffff', '#ffe27a'][i % 3], size: 3 + Math.random() * 2.5, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14 });
   emit('ring', x, y + 14, { life: 0.8, col, size: 22 }); emit('ring', x, y + 14, { life: 1.0, col: '#ffffff', size: 8 });
 }
-function chimney(n) { const sc = 1 + 0.1 * (n.lvl - 1), cx = n.lvl >= 2 ? 64 : 64, cy = 42; return { x: n.x + (cx - 55) * sc, y: n.y + 16 + (cy - 84) * sc }; }
+function chimney(n) { const sc = 1.22 + 0.1 * (n.lvl - 1), cx = n.lvl >= 2 ? 64 : 64, cy = 42; return { x: n.x + (cx - 55) * sc, y: n.y + 16 + (cy - 84) * sc }; }
 function addFx(x, y, text, color) { G.fx.push({ x, y, text, color, t: 0 }); }
 
 function arrive(a, node) {
@@ -422,7 +422,8 @@ function resize() {
   const fs = Math.max(11, Math.min(18, 16 * scale)); hud.style.fontSize = fs + 'px';
   if (G) buildBackground();
 }
-window.addEventListener('resize', resize);
+let rsT = 0;
+window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(resize, 150); });
 
 function buildBackground() {
   Art.build(G, cv._k, W, H);
@@ -527,7 +528,7 @@ function render() {
   // Nodos (ordenados por Y para dar profundidad)
   const hover = nodeAt(G.mouse.x, G.mouse.y);
   for (const n of [...G.nodes].sort((a, b) => a.y - b.y)) {
-    const sc = 1 + 0.1 * (n.lvl - 1);
+    const sc = 1.22 + 0.1 * (n.lvl - 1);
     const ring = (col, lw, grow) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(n.x, n.y + 16, 44 * sc + grow, 22 * sc + grow / 2, 0, 0, 7); c.stroke(); };
     if (G.selected.has(n.id)) ring('#ffe27a', 5, 4); else if (hover === n) ring('#ffffffcc', 3.5, 3);
     if (n.owner) { c.fillStyle = OWNER_COLOR[n.owner] + '40'; c.strokeStyle = OWNER_COLOR[n.owner] + 'aa'; c.lineWidth = 2; c.beginPath(); c.ellipse(n.x, n.y + 18, 42 * sc, 17 * sc, 0, 0, 7); c.fill(); c.stroke(); }
@@ -580,7 +581,7 @@ function toWorld(e) {
 function nodeAt(x, y) {
   if (!G) return null;
   let best = null, bd = 1e9;
-  for (const n of G.nodes) { const d = Math.hypot(n.x - x, n.y + 6 - y); if (d < 46 && d < bd) { bd = d; best = n; } }
+  for (const n of G.nodes) { const d = Math.hypot(n.x - x, n.y - 2 - y); if (d < 56 && d < bd) { bd = d; best = n; } }
   return best;
 }
 function sendSelected(targetId) {

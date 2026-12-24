@@ -82,3 +82,4 @@ button.on{background:linear-gradient(#ffe27a,#c9a24d);color:#2a1a08;text-shadow:
 .panel:not(.over){background:radial-gradient(ellipse at 50% 50%,#0a06029c 0%,#000000d6 75%);backdrop-filter:blur(3px)}
 .card.locked{opacity:.55;filter:grayscale(.5)}
 .card{background:linear-gradient(#6b4524,#3f2810)!important}
+#info{background:linear-gradient(#000a,#000c);border:1px solid #e2c06a55;border-radius:12px;padding:6px 14px;text-shadow:0 1px 2px #000}
