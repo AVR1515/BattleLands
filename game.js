@@ -13,7 +13,7 @@ const TYPES = {
   armory:  { name: 'Armería',   prod: [0.35, 0.5, 0.65, 0.8], cap: [10, 20, 30, 40],  def: 1.0, info: 'tus tropas salen con doble de fuerza' },
 };
 const MAX_LVL = 4;
-const ARMY_SPEED = 75; // px/s
+const ARMY_SPEED = 60; // px/s
 const DIFFS = [
   { name: 'Teniente', think: 4.0, margin: 1.8,  goldMul: 1.0, reward: 1.0, stage: 1.1,  keep: 0.4,  grace: 75 },
   { name: 'Coronel',  think: 2.2, margin: 1.3,  goldMul: 1.0, reward: 1.6, stage: 0.8,  keep: 0.22, grace: 40 },
@@ -258,7 +258,7 @@ function celebrate(x, y, col) {
   for (let i = 0; i < 30; i++) emit('confetti', x, y - 10, { vx: (Math.random() - 0.5) * 190, vy: -130 - Math.random() * 130, g: 280, life: 1.1 + Math.random() * 0.6, col: [col, '#ffffff', '#ffe27a'][i % 3], size: 3 + Math.random() * 2.5, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14 });
   emit('ring', x, y + 14, { life: 0.8, col, size: 22 }); emit('ring', x, y + 14, { life: 1.0, col: '#ffffff', size: 8 });
 }
-const nodeScale = (n) => 0.84 + 0.08 * (n.lvl - 1);
+const nodeScale = (n) => 0.66 + 0.06 * (n.lvl - 1);
 function chimney(n) { const sc = nodeScale(n); return { x: n.x + (64 - 55) * sc, y: n.y + 16 + (37 - 84) * sc }; }
 const towerRange = (n) => 92 + 10 * (n.lvl - 1);
 function addFx(x, y, text, color) { G.fx.push({ x, y, text, color, t: 0 }); }
@@ -666,7 +666,7 @@ function render() {
     c.restore();
     if (n.owner) { const fp = Art.flagPos(n.type, n.lvl); Art.drawFlag(c, n.x + ox + (fp[0] - 55) * sc * pp, n.y + 16 + (fp[1] - 84) * sc * pp, n.owner, performance.now() / 1000, sc * 1.1, n.id); }
     c.fillStyle = '#ffd24a'; c.strokeStyle = '#2a1a08'; c.lineWidth = 1;
-    for (let i = 0; i < n.lvl; i++) { c.beginPath(); c.arc(n.x - (n.lvl - 1) * 6 + i * 12, n.y + 50, 4.2, 0, 7); c.fill(); c.stroke(); }
+    for (let i = 0; i < n.lvl; i++) { c.beginPath(); c.arc(n.x - (n.lvl - 1) * 6 + i * 12, n.y + 45, 4.2, 0, 7); c.fill(); c.stroke(); }
     if (n.hill) {
       const pu = 0.5 + 0.5 * Math.sin(performance.now() / 300), hold = n.owner ? G.hillTime[n.owner] / G.goal : 0, cy = n.y + 16;
       c.lineWidth = 6; c.strokeStyle = '#ffd24a' + (n.owner ? '66' : 'cc'); c.beginPath(); c.ellipse(n.x, cy, 54 * sc, 28 * sc, 0, 0, 7); c.stroke();
@@ -677,7 +677,7 @@ function render() {
       c.fillStyle = '#e0463a'; c.beginPath(); c.arc(kx, ky + 5, 2.6, 0, 7); c.fill();
     }
     drawGarrison(c, n, sc);
-    drawLabel(c, n, n.x, n.y + 36);
+    drawLabel(c, n, n.x, n.y + 31);
   }
   if (!Q.low) { // clima y nubes: se desactivan en calidad baja
     Art.drawAmbient(c, performance.now() / 1000, W, H); c.setTransform(k, 0, 0, k, 0, 0);

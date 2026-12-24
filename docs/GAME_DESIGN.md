@@ -25,7 +25,7 @@ Los valores salen de `game.js` (tablas `TYPES`, `DIFFS`, `SHOP`, `SPELLS`, `WORL
 
 - Generación de mapas: ~14 % torres, 9 % establos, 9 % armerías, resto casas; los jugadores empiezan en una fortaleza. **[PROPIO]**
 - Torre: radio `92 + 10·(nivel−1)` px; dispara 1 vez cada `0.95 − 0.12·(nivel−1)` s, daño `1 + 0.3·(nivel−1)` tropas por disparo. Muestra su círculo de alcance. **[CONFIRMADO: dispara y círculo]** **[ESTIMADO: números]**
-- Velocidad base de ejército: 75 px/s en un mapa lógico de 1000×640. **[ESTIMADO]**
+- Velocidad base de ejército: 60 px/s en un mapa lógico de 1000×640 (antes 75; pedido del usuario: ejércitos algo más lentos). **[ESTIMADO]**. Escala de edificios: 0.66 + 0.06 por nivel (antes 0.84 + 0.08).
 
 ## 3. Mejoras
 - Mejorar un edificio cuesta **la mitad de sus tropas actuales** (no oro). Requiere ≥ 6 tropas. Máx. nivel 4. **[CONFIRMADO: cuesta tropas]** **[ESTIMADO: "mitad" exacto y niveles]**
