@@ -37,7 +37,7 @@ const MODES = [
   { id: 'survival', name: 'Supervivencia', desc: 'Oleadas infinitas', ready: true },
   { id: 'koth', name: 'Rey de la Colina', desc: 'Domina el trono', ready: true },
   { id: 'daily', name: 'Desafío diario', desc: 'Un mapa por día', ready: true },
-  { id: 'conquest', name: 'Conquista del Reino', desc: 'Meta-mapa', ready: false },
+  { id: 'conquest', name: 'Conquista del Reino', desc: 'Meta-mapa por turnos', ready: true },
   { id: 'rogue', name: 'Rogue-lite', desc: 'Reliquias', ready: false },
 ];
 
@@ -176,6 +176,11 @@ function newGame(cfg) {
     G.owners[o] = { gold: (cfg.gold || 0) + 30, ai: o !== 1, alive: true, diff: cfg.diffs && cfg.diffs[o] !== undefined ? cfg.diffs[o] : cfg.diff };
     G.aiTimers[o] = Math.random() * 2;
   }
+  G.bonus = cfg.bonus || null;
+  if (G.bonus) { // bonos permanentes de las regiones conquistadas
+    G.owners[1].gold += G.bonus.gold || 0;
+    const home = G.nodes.find((n) => n.owner === 1 && n.type === 'castle'); if (home) home.troops += G.bonus.troops || 0;
+  }
   if (cfg.mode === 'survival') { // el reino 2 es "la horda": sin edificios, solo oleadas
     for (const n of G.nodes) if (n.owner === 2) { n.owner = 0; n.troops = 22; }
     G.owners[2].ai = false; G.surv = { wave: 0, next: 32 };
@@ -211,8 +216,8 @@ function shortestPath(from, to) {
 }
 
 function nodeCap(n) { return TYPES[n.type].cap * (1 + 0.5 * (n.lvl - 1)); }
-function nodeProd(n) { return TYPES[n.type].prod * (1 + 0.4 * (n.lvl - 1)); }
-function nodeDef(n) { return TYPES[n.type].def * (1 + 0.15 * (n.lvl - 1)); }
+function nodeProd(n) { return TYPES[n.type].prod * (1 + 0.4 * (n.lvl - 1)) * (G.bonus && n.owner === 1 ? 1 + G.bonus.prod : 1); }
+function nodeDef(n) { return TYPES[n.type].def * (1 + 0.15 * (n.lvl - 1)) * (G.bonus && n.owner === 1 ? 1 + G.bonus.def : 1); }
 function upgradeCost(n) { return TYPES[n.type].up * n.lvl; }
 
 function sendArmy(from, toId, frac) {
@@ -769,6 +774,118 @@ function menuScreen() {
     <p class="sub">Próximos modos: ${MODES.filter((m) => !m.ready).map((m) => m.name).join(' · ')}</p>`);
   $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mModes').onclick = modesScreen; $('#mHelp').onclick = helpScreen;
 }
+// ───────────────────────── Conquista del Reino ─────────────────────────
+const CQ_KEY = 'battlelands.conquest.v1';
+const CQ_REGIONS = [
+  { name: 'Valle Real',        x: 120, y: 330, biome: 'verde',    perk: { gold: 30 },    desc: '+30 de oro inicial' },
+  { name: 'Bosque Susurrante', x: 250, y: 140, biome: 'verde',    perk: { prod: 0.1 },   desc: '+10% producción de tropas' },
+  { name: 'Colinas Doradas',   x: 260, y: 510, biome: 'otono',    perk: { troops: 10 },  desc: '+10 tropas en tu castillo' },
+  { name: 'Cruce del Rey',     x: 410, y: 320, biome: 'verde',    perk: { def: 0.1 },    desc: '+10% defensa' },
+  { name: 'Picos del Norte',   x: 470, y: 110, biome: 'nieve',    perk: { gold: 40 },    desc: '+40 de oro inicial' },
+  { name: 'Mar de Dunas',      x: 480, y: 530, biome: 'desierto', perk: { prod: 0.15 },  desc: '+15% producción de tropas' },
+  { name: 'Bosque Carmesí',    x: 620, y: 230, biome: 'otono',    perk: { def: 0.1 },    desc: '+10% defensa' },
+  { name: 'Ruinas Antiguas',   x: 630, y: 410, biome: 'desierto', perk: { troops: 15 },  desc: '+15 tropas en tu castillo' },
+  { name: 'Tierras Heladas',   x: 770, y: 100, biome: 'nieve',    perk: { gold: 30 },    desc: '+30 de oro inicial' },
+  { name: 'Fortaleza Roja',    x: 890, y: 250, biome: 'otono',    perk: { prod: 0.1 },   desc: '+10% producción de tropas' },
+  { name: 'Oasis Verde',       x: 790, y: 510, biome: 'desierto', perk: { def: 0.12 },   desc: '+12% defensa' },
+  { name: 'Cumbres Blancas',   x: 910, y: 540, biome: 'nieve',    perk: { troops: 10 },  desc: '+10 tropas en tu castillo' },
+];
+const CQ_ADJ = [[0, 1], [0, 2], [0, 3], [1, 3], [1, 4], [2, 3], [2, 5], [3, 4], [3, 5], [3, 6], [3, 7], [4, 6], [4, 8], [5, 7], [5, 10], [6, 7], [6, 8], [6, 9], [7, 9], [7, 10], [8, 9], [9, 10], [9, 11], [10, 11]];
+const CQ_HOMES = [9, 10]; // capitales rivales
+const cqNeighbors = (i) => CQ_ADJ.filter(([a, b]) => a === i || b === i).map(([a, b]) => (a === i ? b : a));
+function cqLoad() { try { const s = JSON.parse(localStorage.getItem(CQ_KEY)); return s && s.owners && s.owners.length === CQ_REGIONS.length ? s : null; } catch (e) { return null; } }
+function cqSave(s) { try { localStorage.setItem(CQ_KEY, JSON.stringify(s)); } catch (e) { /* ignorar */ } }
+function cqNew() { return { turn: 1, owners: [1, 0, 0, 0, 0, 0, 2, 3, 2, 2, 3, 3], g: [20, 9, 10, 12, 11, 10, 18, 18, 20, 30, 30, 22], log: ['Tu reino comienza en el Valle Real. ¡Conquista las regiones vecinas!'] }; }
+function cqBonus(st) {
+  const b = { gold: 0, prod: 0, def: 0, troops: 0 };
+  st.owners.forEach((o, i) => { if (o === 1) for (const k in CQ_REGIONS[i].perk) b[k] += CQ_REGIONS[i].perk[k]; });
+  return b;
+}
+function cqAiPhase(st) {
+  st.owners.forEach((o, i) => { if (o) st.g[i] = Math.min(o === 1 ? 30 : 40, st.g[i] + 1); });
+  const bonus = cqBonus(st);
+  for (const k of [2, 3]) {
+    const owned = st.owners.map((o, i) => (o === k ? i : -1)).filter((i) => i >= 0);
+    if (!owned.length || Math.random() > 0.5) continue;
+    let best = null;
+    for (const src of owned) for (const tgt of cqNeighbors(src)) {
+      if (st.owners[tgt] === k) continue;
+      const sc = st.g[src] * 0.7 - st.g[tgt] + (st.owners[tgt] === 1 ? 2 : 0) + Math.random() * 4;
+      if (!best || sc > best.sc) best = { src, tgt, sc };
+    }
+    if (!best) continue;
+    const { src, tgt } = best, defOwner = st.owners[tgt];
+    const atk = st.g[src] * (0.8 + Math.random() * 0.5), def = st.g[tgt] * (0.8 + Math.random() * 0.5) * (defOwner === 1 ? 1 + bonus.def : 1);
+    if (atk > def) {
+      st.owners[tgt] = k; st.g[tgt] = Math.max(5, Math.floor(atk - def) + 4); st.g[src] = Math.max(6, Math.floor(st.g[src] * 0.6));
+      st.log.push(`${OWNER_NAME[k]} conquistó ${CQ_REGIONS[tgt].name}${defOwner === 1 ? ' ¡Te la arrebató!' : ''}`);
+    } else {
+      st.g[src] = Math.max(5, st.g[src] - 3);
+      if (defOwner === 1) st.log.push(`🛡 Tu guarnición de ${CQ_REGIONS[tgt].name} repelió un ataque del ${OWNER_NAME[k]}.`);
+    }
+  }
+}
+let cqSel = -1;
+function conquestScreen() {
+  const st = cqLoad();
+  if (!st) { cqSave(cqNew()); cqSel = -1; return cqMapScreen(); }
+  screen(`<h2>🗺 Conquista del Reino</h2><p>Tienes una campaña en curso: turno <b>${st.turn}</b>, regiones <b>${st.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}</b>.</p>
+    <button class="big" id="cont">Continuar</button><button class="big" id="new">Nueva campaña</button><button id="back">Volver</button>`);
+  $('#cont').onclick = () => { cqSel = -1; cqMapScreen(); };
+  $('#new').onclick = () => { if (confirm('¿Empezar una campaña nueva? Perderás tu progreso.')) { cqSave(cqNew()); cqSel = -1; cqMapScreen(); } };
+  $('#back').onclick = modesScreen;
+}
+function cqMapScreen() {
+  const st = cqLoad(), b = cqBonus(st), mine = st.owners.filter((o) => o === 1).length;
+  const adjToMe = (i) => cqNeighbors(i).some((j) => st.owners[j] === 1);
+  const svg = `<svg viewBox="0 0 1000 640" class="cqmap">
+    ${CQ_ADJ.map(([a, b2]) => `<line x1="${CQ_REGIONS[a].x}" y1="${CQ_REGIONS[a].y}" x2="${CQ_REGIONS[b2].x}" y2="${CQ_REGIONS[b2].y}" class="cqroad"/>`).join('')}
+    ${CQ_REGIONS.map((r, i) => {
+      const o = st.owners[i], sel = i === cqSel, can = o !== 1 && adjToMe(i);
+      return `<g class="cqreg ${can ? 'can' : ''} ${sel ? 'sel' : ''}" data-i="${i}"><circle cx="${r.x}" cy="${r.y}" r="46" fill="${OWNER_COLOR[o]}" stroke="${sel ? '#fff' : can ? '#ffe27a' : '#3a2410'}" stroke-width="${sel || can ? 5 : 3}"/>
+        <text x="${r.x}" y="${r.y - 4}" class="cqg" text-anchor="middle">${CQ_HOMES.includes(i) ? '🏰' : '⚔'} ${st.g[i]}</text>
+        <text x="${r.x}" y="${r.y + 22}" text-anchor="middle" font-size="18">${{ verde: '🌿', otono: '🍂', desierto: '🏜️', nieve: '❄️' }[r.biome]}</text>
+        <text x="${r.x}" y="${r.y + 72}" class="cqname" text-anchor="middle">${r.name}</text></g>`;
+    }).join('')}</svg>`;
+  const log = st.log.slice(-4).map((l) => `<div>• ${l}</div>`).join('');
+  screen(`<div class="cqtop"><b>🗺 Conquista del Reino</b><span>Turno ${st.turn}</span><span>Regiones ${mine}/${CQ_REGIONS.length}</span>
+      <span>Bonos: 🪙+${b.gold} · ⚡+${Math.round(b.prod * 100)}% · 🛡+${Math.round(b.def * 100)}% · ⚔+${b.troops}</span><button id="back">Salir</button></div>
+    ${svg}<div id="cqInfo" class="cqinfo"></div><div class="cqlog">${log}</div>`);
+  $('#back').onclick = modesScreen;
+  scr.querySelectorAll('.cqreg').forEach((el) => el.onclick = () => { cqSel = +el.dataset.i; cqMapScreen(); });
+  cqInfo(st, adjToMe);
+}
+function cqInfo(st, adjToMe) {
+  const el = $('#cqInfo'); if (cqSel < 0) { el.innerHTML = 'Toca una región para ver sus detalles. Las que brillan en dorado se pueden atacar.'; return; }
+  const r = CQ_REGIONS[cqSel], o = st.owners[cqSel];
+  let act = '';
+  if (o === 1) act = '<button class="big" id="fort">🛡 Reforzar (+6 guarnición · pasa el turno)</button>';
+  else if (adjToMe(cqSel)) act = '<button class="big" id="atk">⚔ ¡Atacar!</button>';
+  else act = '<i>No es adyacente a tus tierras.</i>';
+  el.innerHTML = `<b>${r.name}</b> · ${o ? OWNER_NAME[o] : 'Sin dueño'} · guarnición ${st.g[cqSel]} · ${r.desc} ${act}`;
+  if ($('#atk')) $('#atk').onclick = () => cqAttack(cqSel);
+  if ($('#fort')) $('#fort').onclick = () => { st.g[cqSel] = Math.min(40, st.g[cqSel] + 6); st.log = [`Reforzaste ${r.name}.`]; cqEndTurn(st); };
+}
+function cqEndTurn(st) {
+  st.turn++; cqAiPhase(st);
+  if (!st.owners.includes(1)) { localStorage.removeItem(CQ_KEY); screen(`<h2 class="lose">Reino perdido</h2><p>Tus rivales conquistaron todas tus tierras.</p><button class="big" id="menu">Menú</button>`, true); $('#menu').onclick = menuScreen; return; }
+  cqSave(st); cqMapScreen();
+}
+function cqAttack(i) {
+  const st = cqLoad(), r = CQ_REGIONS[i], o = st.owners[i], gr = st.g[i], b = cqBonus(st);
+  hideScreen();
+  newGame({ mode: 'conquest', label: `Conquista: ${r.name}`, region: i, n: 10 + Math.min(6, Math.floor(gr / 6)), enemies: CQ_HOMES.includes(i) ? 2 : 1, diff: gr < 12 ? 0 : gr < 22 ? 1 : 2, neutral: o ? 1 : 0.7, seed: 500 + i * 37 + st.turn, par: 420, biome: r.biome, bonus: b });
+}
+function cqBattleEnd(win) {
+  const c = G.cfg, st = cqLoad(), r = CQ_REGIONS[c.region];
+  if (win) { st.owners[c.region] = 1; st.g[c.region] = 8; st.log = [`🏆 ¡Conquistaste ${r.name}! Bono: ${r.desc}.`]; Sound.capture(); } else { st.log = [`💀 Fuiste derrotado en ${r.name}.`]; Sound.lose(); }
+  const done = st.owners.every((o) => o === 1);
+  setTimeout(() => {
+    if (done) { localStorage.removeItem(CQ_KEY); screen(`<h2 class="win">¡Reino unificado!</h2><div class="stars">★★★</div><p>Conquistaste las ${CQ_REGIONS.length} regiones en ${st.turn} turnos.</p><button class="big" id="menu">Menú</button>`, true); $('#menu').onclick = menuScreen; return; }
+    screen(`<h2 class="${win ? 'win' : 'lose'}">${win ? '¡Región conquistada!' : 'Batalla perdida'}</h2><p>${st.log[0]}</p><button class="big" id="map">Volver al mapa</button>`, true);
+    $('#map').onclick = () => { cqSel = -1; cqEndTurn(st); };
+  }, 900);
+}
 const dateKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function dailyStreak(s) {
   let n = 0; const d = new Date();
@@ -778,11 +895,11 @@ function dailyStreak(s) {
 }
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date());
-  const info = { survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', daily: s.daily && s.daily[key] ? `✔ Hoy: ${fmtTime(s.daily[key])}` : `🔥 Racha ${dailyStreak(s)}` };
+  const info = { survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', conquest: (() => { const q = cqLoad(); return q ? `Turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `✔ Hoy: ${fmtTime(s.daily[key])}` : `🔥 Racha ${dailyStreak(s)}` };
   const icon = { survival: '🌊', koth: '👑', daily: '📅', conquest: '🗺', rogue: '🃏' };
   const list = MODES.filter((m) => m.id !== 'campaign' && m.id !== 'skirmish');
   screen(`<h2>Modos de juego</h2><div class="grid">${list.map((m) => `<div class="card mode ${m.ready ? '' : 'soon'}" data-id="${m.id}"><span class="bi">${icon[m.id]}</span><b>${m.name}</b><small>${m.ready ? info[m.id] : 'Próximamente'}</small></div>`).join('')}</div><button id="back">Volver</button>`);
-  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ survival: survivalScreen, koth: kothScreen, daily: dailyScreen })[el.dataset.id]());
+  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen })[el.dataset.id]());
   $('#back').onclick = menuScreen;
 }
 function survivalScreen() {
@@ -877,6 +994,7 @@ function endGame(win) {
     }, 900);
     return;
   }
+  if (c.mode === 'conquest') { cqBattleEnd(win); return; }
   if (c.mode === 'survival') {
     const wave = G.surv.wave, s = loadSave(), prev = s.survBest || { wave: 0, time: 0 };
     const record = wave > prev.wave || (wave === prev.wave && G.time > prev.time);

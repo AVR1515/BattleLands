@@ -68,7 +68,7 @@ Objetivo: una partida completa jugable de principio a fin.
 | **Editor de mapas** | Crear, guardar y compartir mapas (exportar/importar JSON o código). |
 | **Multijugador asíncrono** | Compartir semilla + resultado para competir por mejor tiempo. |
 
-**Hecho en Fase 4:** ✅ Supervivencia (oleadas con jefes cada 5, récord local) · ✅ Rey de la Colina (trono central, tiempo configurable) · ✅ Desafío diario (mapa por fecha, racha y botón para compartir resultado). **Pendiente:** Conquista del Reino, Rogue-lite, Niebla de guerra, Editor de mapas, Escaramuza avanzada.
+**Hecho en Fase 4:** ✅ Supervivencia (oleadas con jefes cada 5, récord local) · ✅ Rey de la Colina (trono central, tiempo configurable) · ✅ Desafío diario (mapa por fecha, racha y botón para compartir resultado). ✅ Conquista del Reino (meta-mapa de 12 regiones por turnos, bonos permanentes, IA rival, guardado). **Pendiente:** Rogue-lite, Niebla de guerra, Editor de mapas, Escaramuza avanzada.
 
 ## Fase 5 — Multijugador
 - [ ] Hot-seat 2 jugadores local (mismo dispositivo).
