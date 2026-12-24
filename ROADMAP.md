@@ -35,7 +35,7 @@ Objetivo: una partida completa jugable de principio a fin.
 
 ## Fase 2 — Pulido del núcleo
 - [x] Tutorial interactivo: mapa fijo, 9 pasos que detectan tus acciones, resaltado de botones y edificios, opción de omitir.
-- [ ] Animaciones: batallas con partículas, captura de edificios, números flotantes.
+- [x] Animaciones: chispas y polvo en combate, flash y sacudida al ser atacado, confeti y anillo al capturar, números de bajas, soldados que caminan, banderas ondeando, humo en aldeas, sombras de nubes.
 - [x] Arte procedural v1: agua animada, isla con costa/arena/acantilado, vegetación, edificios con detalle por nivel, bordes de territorio, HUD de madera.
 - [x] Ríos sinuosos con corriente animada y puentes de madera donde los caminos los cruzan.
 - [ ] Arte v2: cascadas, más biomas, animaciones de edificios, soldados animados, puentes con efecto en el juego (puntos de choque).

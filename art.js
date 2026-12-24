@@ -241,6 +241,26 @@ const Art = {
     c.setLineDash([]);
   },
 
+  flagPos(type, lvl) {
+    if (type === 'village') return [55, 38];
+    if (type === 'tower') return [55, 82 - (34 + (lvl >= 3 ? 8 : 0)) - 36];
+    if (type === 'castle') return [55, 14];
+    if (type === 'farm') return [68, 30];
+    return [60, 24];
+  },
+  drawFlag(c, x, y, owner, t, s, seed = 0) {
+    c.strokeStyle = '#4a3320'; c.lineWidth = 1.8; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 18 * s); c.stroke();
+    const top = y - 18 * s, N = 7, up = [], dn = [];
+    for (let i = 0; i <= N; i++) {
+      const px = x + i * 2.1 * s, w = Math.sin(t * 6 - i * 0.8 + seed * 1.7) * 1.8 * (i / N) * s;
+      up.push([px, top + w + i * 0.3]); dn.push([px, top + (8 - i * 0.9) * s + w + i * 0.3]);
+    }
+    c.fillStyle = ROOF[owner]; c.strokeStyle = '#1b1208'; c.lineWidth = 1; c.beginPath();
+    up.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])));
+    dn.reverse().forEach((p) => c.lineTo(p[0], p[1])); c.closePath(); c.fill(); c.stroke();
+  },
+
   // ─── Sprites de edificios ───
   sprite(type, owner, lvl) {
     const key = type + owner + lvl;
@@ -253,6 +273,7 @@ const Art = {
     return (this.sprites[key] = o);
   },
   flag(c, x, y, owner, s = 1) {
+    return; // las banderas se animan en tiempo real (drawFlag)
     if (!owner) return;
     c.strokeStyle = '#4a3320'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 17 * s); c.stroke();
     c.fillStyle = ROOF[owner]; c.strokeStyle = '#1b1208'; c.lineWidth = 1;
