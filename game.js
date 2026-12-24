@@ -169,7 +169,7 @@ function newGame(cfg) {
   G = {
     cfg, nodes: map.nodes, edges: map.edges, adj: map.adj, decor: map.decor, armies: [],
     owners: {}, time: 0, paused: false, speed: 1, selected: new Set(), pct: 0.5,
-    over: null, passive: !!cfg.passive, tut: cfg.mode === 'tutorial' ? { step: -1 } : null, terrDirty: true, aiTimers: {}, drag: null, mouse: { x: 0, y: 0 }, fx: [],
+    demo: !!cfg.demo, over: null, passive: !!cfg.passive, tut: cfg.mode === 'tutorial' ? { step: -1 } : null, terrDirty: true, aiTimers: {}, drag: null, mouse: { x: 0, y: 0 }, fx: [],
   };
   for (let o = 1; o <= cfg.enemies + 1; o++) {
     G.owners[o] = { gold: (cfg.gold || 0) + (o === 1 ? 30 : 30), ai: o !== 1, alive: true };
@@ -300,7 +300,17 @@ function update(dt) {
   checkEnd();
 }
 
+function startDemo() {
+  newGame({ demo: true, mode: 'demo', seed: 1 + Math.floor(Math.random() * 9999), n: 14, enemies: 2, diff: 1, neutral: 0.8, par: 1 });
+  for (const o in G.owners) G.owners[o].ai = true;
+  G.speed = 2; showHud(false);
+}
 function checkEnd() {
+  if (G.demo) {
+    const alive = Object.keys(G.owners).filter((o) => G.nodes.some((n) => n.owner == o) || G.armies.some((a) => a.owner == o));
+    if (alive.length <= 1 && (G.demoEnd = (G.demoEnd || 0) + 1) > 90) startDemo();
+    return;
+  }
   let aliveEnemies = 0, playerAlive = false;
   for (const o in G.owners) {
     const alive = G.nodes.some((n) => n.owner == o) || G.armies.some((a) => a.owner == o);
@@ -611,7 +621,7 @@ function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); s
 function hideScreen() { scr.classList.add('hidden'); }
 
 function menuScreen() {
-  G = null; showHud(false);
+  startDemo();
   screen(`<h1>BattleLands</h1><div class="sub">Conquista tierras. Funda tu reino.</div>
     <button class="big" id="mTut">🎓 Tutorial${loadSave().tutDone ? '' : ' (recomendado)'}</button>
     <button class="big" id="mCamp">⚔ Campaña</button>

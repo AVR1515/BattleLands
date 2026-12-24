@@ -60,3 +60,6 @@ button.on{background:linear-gradient(#ffe27a,#c9a24d);color:#2a1a08;text-shadow:
 #power{position:absolute;left:0;right:0;bottom:0;height:7px;display:flex;background:#000;border-top:2px solid #e2c06a;pointer-events:none}
 #power i{display:block;height:100%;transition:width .4s}
 #bottom{padding-bottom:12px}
+.panel:not(.over){background:radial-gradient(circle at 50% 45%,#140c0488,#000000b8)}
+.panel h1{font-size:clamp(40px,9vw,88px)}
+.card{background:linear-gradient(#6b4524,#3f2810)!important}
