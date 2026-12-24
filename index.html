@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>BattleLands</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+
+  <!-- HUD de partida -->
+  <div id="hud" class="hidden">
+    <div id="top">
+      <span id="goldBox">🪙 <b id="gold">0</b> <small id="income"></small></span>
+      <span id="missionName"></span>
+      <span id="clock">0:00</span>
+      <span class="grow"></span>
+      <button id="btnPause" title="Pausa (Espacio)">⏸</button>
+      <button id="btnSpeed" title="Velocidad (F)">x1</button>
+      <button id="btnMute" title="Sonido">🔊</button>
+      <button id="btnMenu" title="Menú">☰</button>
+    </div>
+    <div id="bottom">
+      <div class="grp" id="pctGrp">
+        <span>Enviar</span>
+        <button data-pct="0.25">25%</button>
+        <button data-pct="0.5" class="on">50%</button>
+        <button data-pct="0.75">75%</button>
+        <button data-pct="1">100%</button>
+      </div>
+      <div id="info"></div>
+      <div class="grp">
+        <button id="btnAll" title="Seleccionar todo (A)">Todo</button>
+        <button id="btnUp" title="Mejorar (U)">⬆ Mejorar</button>
+      </div>
+    </div>
+    <div id="toast"></div>
+  </div>
+
+  <!-- Pantallas -->
+  <div id="screen" class="panel"></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>

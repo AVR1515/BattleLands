@@ -1,0 +1,667 @@
+'use strict';
+/* BattleLands — estrategia casual en tiempo real. JS puro, sin dependencias. */
+
+// ───────────────────────── Datos ─────────────────────────
+const W = 1000, H = 640;
+const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4'];
+const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura'];
+const TYPES = {
+  castle:  { name: 'Castillo', prod: 1.0,  cap: 60, gold: 0.5, def: 1.3, up: 60 },
+  village: { name: 'Aldea',    prod: 0.55, cap: 30, gold: 0.7, def: 1.0, up: 40 },
+  farm:    { name: 'Granja',   prod: 0.95, cap: 35, gold: 0.1, def: 1.0, up: 45 },
+  mine:    { name: 'Mina',     prod: 0.25, cap: 25, gold: 1.6, def: 1.0, up: 50 },
+  tower:   { name: 'Torre',    prod: 0.2,  cap: 40, gold: 0,   def: 1.8, up: 55 },
+};
+const MAX_LVL = 3;
+const ARMY_SPEED = 75; // px/s
+const DIFFS = [
+  { name: 'Fácil',   think: 3.0, margin: 1.5,  goldMul: 0.8 },
+  { name: 'Normal',  think: 2.0, margin: 1.25, goldMul: 1.0 },
+  { name: 'Difícil', think: 1.2, margin: 1.08, goldMul: 1.3 },
+];
+// Cada misión es un dato: añadir contenido no requiere tocar el motor.
+const MISSIONS = [
+  { name: 'Primeros pasos',   desc: 'Toma las aldeas vecinas y derrota al Reino Rojo.', n: 9,  enemies: 1, diff: 0, neutral: 0.6, par: 150, seed: 11 },
+  { name: 'El valle',         desc: 'Un rival más astuto defiende el valle.',            n: 11, enemies: 1, diff: 1, neutral: 0.8, par: 200, seed: 23 },
+  { name: 'Dos reinos',       desc: 'Rojo y Verde también se pelean entre sí.',          n: 13, enemies: 2, diff: 0, neutral: 0.8, par: 260, seed: 37 },
+  { name: 'Fortaleza',        desc: 'Muchas torres: ataca con ejércitos grandes.',       n: 14, enemies: 1, diff: 1, neutral: 1.0, par: 260, seed: 41, towers: 0.4 },
+  { name: 'Minas de oro',     desc: 'El oro decide: mejora tus edificios.',              n: 15, enemies: 2, diff: 1, neutral: 1.0, par: 320, seed: 58, mines: 0.4, gold: 60 },
+  { name: 'La horda',         desc: 'Tres reinos te rodean.',                            n: 16, enemies: 3, diff: 1, neutral: 1.0, par: 380, seed: 66 },
+  { name: 'Asedio',           desc: 'Un enemigo experto. No lo subestimes.',             n: 17, enemies: 1, diff: 2, neutral: 1.2, par: 360, seed: 73 },
+  { name: 'El Gran Duque',    desc: 'Prueba final: dos reyes difíciles.',                n: 20, enemies: 2, diff: 2, neutral: 1.3, par: 480, seed: 91, gold: 40 },
+];
+// Registro de modos: aquí se enchufarán los modos futuros (ver ROADMAP, Fase 4).
+const MODES = [
+  { id: 'campaign', name: 'Campaña', desc: '8 misiones', ready: true },
+  { id: 'skirmish', name: 'Escaramuza', desc: 'Mapa aleatorio', ready: true },
+  { id: 'survival', name: 'Supervivencia', desc: 'Oleadas infinitas', ready: false },
+  { id: 'conquest', name: 'Conquista del Reino', desc: 'Meta-mapa', ready: false },
+  { id: 'koth', name: 'Rey de la Colina', desc: 'Resiste', ready: false },
+  { id: 'rogue', name: 'Rogue-lite', desc: 'Reliquias', ready: false },
+];
+
+// ───────────────────────── Utilidades ─────────────────────────
+function rng(seed) { // mulberry32
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const $ = (s) => document.querySelector(s);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const fmtTime = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+// ───────────────────────── Audio (sintetizado) ─────────────────────────
+const Sound = {
+  ctx: null, muted: false,
+  beep(freq, dur = 0.08, type = 'square', vol = 0.05) {
+    if (this.muted) return;
+    try {
+      this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = vol;
+      g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + dur);
+      o.connect(g); g.connect(this.ctx.destination); o.start(); o.stop(this.ctx.currentTime + dur);
+    } catch (e) { /* sin audio */ }
+  },
+  send() { this.beep(440, 0.06); }, capture() { this.beep(660, 0.1, 'triangle', 0.08); setTimeout(() => this.beep(880, 0.12, 'triangle', 0.08), 90); },
+  lose() { this.beep(200, 0.2, 'sawtooth', 0.06); }, up() { this.beep(520, 0.08, 'triangle'); setTimeout(() => this.beep(780, 0.1, 'triangle'), 70); },
+};
+
+// ───────────────────────── Generación de mapa ─────────────────────────
+function generateMap(opts) {
+  const R = rng(opts.seed);
+  const pts = [];
+  const margin = 55, minD = opts.n > 16 ? 100 : 115;
+  let tries = 0;
+  while (pts.length < opts.n && tries++ < 20000) {
+    const p = { x: margin + R() * (W - 2 * margin), y: margin + 40 + R() * (H - 2 * margin - 80) };
+    if (pts.every((q) => dist(p, q) >= minD)) pts.push(p);
+  }
+  const nodes = pts.map((p, i) => ({ id: i, x: p.x, y: p.y, type: 'village', lvl: 1, owner: 0, troops: 0 }));
+  // Tipos
+  for (const nd of nodes) {
+    const r = R(), t = opts.towers || 0.15, m = opts.mines || 0.2;
+    nd.type = r < t ? 'tower' : r < t + m ? 'mine' : r < t + m + 0.2 ? 'farm' : 'village';
+  }
+  // Aristas: grafo de Gabriel (planar y conexo)
+  const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+  let edges = [];
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const dij = d2(nodes[i], nodes[j]);
+    let ok = true;
+    for (let k = 0; k < nodes.length && ok; k++) if (k !== i && k !== j && d2(nodes[i], nodes[k]) + d2(nodes[k], nodes[j]) < dij) ok = false;
+    if (ok) edges.push([i, j, Math.sqrt(dij)]);
+  }
+  // Quitar caminos muy largos si el grafo sigue conexo
+  const connected = (es) => {
+    const seen = new Set([0]), st = [0];
+    while (st.length) { const c = st.pop(); for (const [a, b] of es) { const o = a === c ? b : b === c ? a : -1; if (o >= 0 && !seen.has(o)) { seen.add(o); st.push(o); } } }
+    return seen.size === nodes.length;
+  };
+  edges.sort((a, b) => b[2] - a[2]);
+  for (const e of edges.slice()) {
+    if (e[2] < 260) break;
+    const rest = edges.filter((x) => x !== e);
+    if (connected(rest)) edges = rest;
+  }
+  const adj = nodes.map(() => []);
+  for (const [a, b, l] of edges) { adj[a].push({ to: b, len: l }); adj[b].push({ to: a, len: l }); }
+
+  // Posiciones iniciales: el jugador a la izquierda, rivales lo más lejos posible
+  const starts = [];
+  const first = nodes.reduce((m, n) => (n.x < m.x ? n : m), nodes[0]);
+  starts.push(first);
+  while (starts.length < opts.enemies + 1) {
+    let best = null, bd = -1;
+    for (const nd of nodes) {
+      if (starts.includes(nd)) continue;
+      const md = Math.min(...starts.map((s) => dist(s, nd)));
+      if (md > bd) { bd = md; best = nd; }
+    }
+    starts.push(best);
+  }
+  starts.forEach((s, i) => { s.type = 'castle'; s.owner = i + 1; s.troops = 20; });
+  for (const nd of nodes) if (!nd.owner) nd.troops = Math.round((6 + R() * 12) * (opts.neutral || 1) * (nd.type === 'tower' ? 1.4 : 1));
+  // Garantizar al menos una granja o aldea cerca de cada castillo
+  return { nodes, edges, adj, decor: Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, s: 0.7 + R() * 0.8, k: R() < 0.8 ? 0 : 1 })) };
+}
+
+// ───────────────────────── Estado de juego ─────────────────────────
+let G = null; // partida actual
+
+function newGame(cfg) {
+  const map = generateMap(cfg);
+  G = {
+    cfg, nodes: map.nodes, edges: map.edges, adj: map.adj, decor: map.decor, armies: [],
+    owners: {}, time: 0, paused: false, speed: 1, selected: new Set(), pct: 0.5,
+    over: null, terrDirty: true, aiTimers: {}, drag: null, mouse: { x: 0, y: 0 }, fx: [],
+  };
+  for (let o = 1; o <= cfg.enemies + 1; o++) {
+    G.owners[o] = { gold: (cfg.gold || 0) + (o === 1 ? 30 : 30), ai: o !== 1, alive: true };
+    G.aiTimers[o] = Math.random() * 2;
+  }
+  buildBackground();
+  showHud(true);
+  setPct(0.5);
+  updateInfo();
+}
+
+function shortestPath(from, to) {
+  const n = G.nodes.length, d = Array(n).fill(Infinity), prev = Array(n).fill(-1), done = Array(n).fill(false);
+  d[from] = 0;
+  for (let it = 0; it < n; it++) {
+    let u = -1;
+    for (let i = 0; i < n; i++) if (!done[i] && (u < 0 || d[i] < d[u])) u = i;
+    if (u < 0 || d[u] === Infinity) break;
+    done[u] = true;
+    for (const e of G.adj[u]) if (d[u] + e.len < d[e.to]) { d[e.to] = d[u] + e.len; prev[e.to] = u; }
+  }
+  if (d[to] === Infinity) return null;
+  const path = [];
+  for (let c = to; c !== -1; c = prev[c]) path.unshift(c);
+  return { path, len: d[to] };
+}
+
+function nodeCap(n) { return TYPES[n.type].cap * (1 + 0.5 * (n.lvl - 1)); }
+function nodeProd(n) { return TYPES[n.type].prod * (1 + 0.4 * (n.lvl - 1)); }
+function nodeDef(n) { return TYPES[n.type].def * (1 + 0.15 * (n.lvl - 1)); }
+function upgradeCost(n) { return TYPES[n.type].up * n.lvl; }
+
+function sendArmy(from, toId, frac) {
+  const src = G.nodes[from.id ?? from], dst = G.nodes[toId];
+  if (!src || src.id === dst.id) return false;
+  const sp = shortestPath(src.id, dst.id);
+  if (!sp) return false;
+  const count = Math.floor(src.troops * frac);
+  if (count < 1) return false;
+  src.troops -= count;
+  G.armies.push({ owner: src.owner, count, path: sp.path, seg: 0, pos: 0, x: src.x, y: src.y });
+  return true;
+}
+
+function upgradeNode(n) {
+  if (n.lvl >= MAX_LVL) return false;
+  const o = G.owners[n.owner], c = upgradeCost(n);
+  if (!o || o.gold < c) return false;
+  o.gold -= c; n.lvl++; n.troops += 6;
+  addFx(n.x, n.y, '⬆', '#ffe27a');
+  return true;
+}
+
+function addFx(x, y, text, color) { G.fx.push({ x, y, text, color, t: 0 }); }
+
+function arrive(a, node) {
+  const last = a.seg + 1 >= a.path.length - 1;
+  if (node.owner === a.owner) {
+    if (last) { node.troops += a.count; return true; }
+    return false; // sigue de paso
+  }
+  const defPow = node.troops * nodeDef(node);
+  if (a.count > defPow) {
+    const prevOwner = node.owner;
+    node.owner = a.owner;
+    node.troops = Math.max(1, a.count - defPow);
+    G.terrDirty = true;
+    addFx(node.x, node.y - 30, '⚑', OWNER_COLOR[a.owner]);
+    if (a.owner === 1) Sound.capture(); else if (prevOwner === 1) Sound.lose();
+  } else {
+    node.troops = Math.max(0, (defPow - a.count) / nodeDef(node));
+    addFx(node.x, node.y - 30, '⚔', '#fff');
+  }
+  return true;
+}
+
+function update(dt) {
+  if (G.over) return;
+  G.time += dt;
+  const income = {};
+  for (const nd of G.nodes) {
+    if (!nd.owner) continue;
+    const T = TYPES[nd.type];
+    if (nd.troops < nodeCap(nd)) nd.troops = Math.min(nodeCap(nd), nd.troops + nodeProd(nd) * dt);
+    else nd.troops = Math.max(nodeCap(nd), nd.troops - 0.8 * dt);
+    income[nd.owner] = (income[nd.owner] || 0) + T.gold * nd.lvl;
+  }
+  for (const o in G.owners) {
+    const ow = G.owners[o];
+    const mul = ow.ai ? DIFFS[G.cfg.diff].goldMul : 1;
+    ow.income = (income[o] || 0) * mul;
+    ow.gold += ow.income * dt;
+  }
+  // Ejércitos
+  for (const a of G.armies) {
+    let move = ARMY_SPEED * dt;
+    while (move > 0 && a.count > 0) {
+      const A = G.nodes[a.path[a.seg]], B = G.nodes[a.path[a.seg + 1]];
+      const len = dist(A, B), left = len - a.pos;
+      if (move < left) { a.pos += move; move = 0; } else {
+        move -= left; a.pos = 0;
+        const done = arrive(a, B);
+        a.seg++;
+        if (done) { a.count = 0; break; }
+      }
+    }
+    if (a.count > 0) {
+      const A = G.nodes[a.path[a.seg]], B = G.nodes[a.path[a.seg + 1]], t = a.pos / dist(A, B);
+      a.x = A.x + (B.x - A.x) * t; a.y = A.y + (B.y - A.y) * t;
+    }
+  }
+  // Choques en el camino
+  for (let i = 0; i < G.armies.length; i++) for (let j = i + 1; j < G.armies.length; j++) {
+    const a = G.armies[i], b = G.armies[j];
+    if (a.count <= 0 || b.count <= 0 || a.owner === b.owner) continue;
+    if (Math.hypot(a.x - b.x, a.y - b.y) < 9) {
+      const d = Math.min(a.count, b.count);
+      a.count -= d; b.count -= d;
+      addFx((a.x + b.x) / 2, (a.y + b.y) / 2, '⚔', '#fff');
+    }
+  }
+  G.armies = G.armies.filter((a) => a.count > 0.01);
+  for (const f of G.fx) f.t += dt;
+  G.fx = G.fx.filter((f) => f.t < 1);
+
+  for (const o in G.owners) if (G.owners[o].ai) aiThink(+o, dt);
+  checkEnd();
+}
+
+function checkEnd() {
+  let aliveEnemies = 0, playerAlive = false;
+  for (const o in G.owners) {
+    const alive = G.nodes.some((n) => n.owner == o) || G.armies.some((a) => a.owner == o);
+    G.owners[o].alive = alive;
+    if (+o === 1) playerAlive = alive; else if (alive) aliveEnemies++;
+  }
+  if (!playerAlive) endGame(false);
+  else if (aliveEnemies === 0) endGame(true);
+}
+
+// ───────────────────────── IA ─────────────────────────
+function aiThink(me, dt) {
+  G.aiTimers[me] -= dt;
+  if (G.aiTimers[me] > 0) return;
+  const D = DIFFS[G.cfg.diff];
+  G.aiTimers[me] = D.think * (0.8 + Math.random() * 0.4);
+  const mine = G.nodes.filter((n) => n.owner === me);
+  if (!mine.length) return;
+  const ow = G.owners[me];
+  // Mejorar el edificio más rentable
+  const ups = mine.filter((n) => n.lvl < MAX_LVL && ow.gold >= upgradeCost(n)).sort((a, b) => TYPES[b.type].gold + TYPES[b.type].prod - TYPES[a.type].gold - TYPES[a.type].prod);
+  if (ups.length && (G.time > 25 || ow.gold > 90)) upgradeNode(ups[0]);
+  // Objetivos adyacentes a mis nodos
+  const cand = new Set();
+  for (const n of mine) for (const e of G.adj[n.id]) if (G.nodes[e.to].owner !== me) cand.add(e.to);
+  let best = null;
+  for (const id of cand) {
+    const t = G.nodes[id];
+    const incoming = G.armies.filter((a) => a.owner !== t.owner && a.path[a.path.length - 1] === id && a.owner !== me).reduce((s, a) => s + a.count, 0);
+    const need = (t.troops + incoming * 0) * nodeDef(t) * D.margin + 3;
+    let avail = 0; const srcs = [];
+    for (const n of mine) {
+      const sp = shortestPath(n.id, id);
+      if (!sp || sp.len > 380) continue;
+      const keep = G.adj[n.id].some((e) => G.nodes[e.to].owner !== me && G.nodes[e.to].owner !== 0 && G.nodes[e.to].troops > n.troops * 0.8) ? 0.5 : 0.15;
+      const a = Math.floor(n.troops * (1 - keep));
+      if (a >= 3) { srcs.push({ n, a, len: sp.len }); avail += a; }
+    }
+    if (avail < need) continue;
+    const val = { castle: 3, mine: 2.4, village: 1.6, farm: 1.8, tower: 1.1 }[t.type] * (t.owner && t.owner !== 1 ? 1 : t.owner === 1 ? 1.4 : 1);
+    const score = val / (need + 5) * 30 / (1 + srcs.reduce((s, x) => s + x.len, 0) / srcs.length / 200);
+    if (!best || score > best.score) best = { id, need, srcs, score };
+  }
+  if (!best) return;
+  best.srcs.sort((a, b) => a.len - b.len);
+  let remaining = best.need * 1.1;
+  for (const s of best.srcs) {
+    if (remaining <= 0) break;
+    const send = Math.min(s.a, Math.ceil(remaining));
+    sendArmy(s.n, best.id, send / Math.max(1, s.n.troops));
+    remaining -= send;
+  }
+}
+
+// ───────────────────────── Render ─────────────────────────
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let scale = 1, bg = null, terr = null, terrCtx = null;
+
+function resize() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  scale = Math.min(vw / W, vh / H);
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
+  cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr);
+  cv._k = cv.width / W;
+  const hud = $('#hud'); hud.style.width = W * scale + 'px'; hud.style.height = H * scale + 'px';
+  const fs = Math.max(11, Math.min(18, 16 * scale)); hud.style.fontSize = fs + 'px';
+  if (G) buildBackground();
+}
+window.addEventListener('resize', resize);
+
+function buildBackground() {
+  bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height;
+  const c = bg.getContext('2d'), k = cv._k;
+  c.scale(k, k);
+  const gr = c.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, 700);
+  gr.addColorStop(0, '#e8dbb3'); gr.addColorStop(1, '#c4ae78');
+  c.fillStyle = gr; c.fillRect(0, 0, W, H);
+  for (const d of G.decor) {
+    if (G.nodes.some((n) => dist(n, d) < 45)) continue;
+    if (d.k === 0) { // árbol
+      c.fillStyle = '#5a3d1e'; c.fillRect(d.x - 1.5, d.y, 3, 7 * d.s);
+      c.fillStyle = '#4f7f3a'; c.beginPath(); c.arc(d.x, d.y - 2, 8 * d.s, 0, 7); c.fill();
+      c.fillStyle = '#6a9a4a'; c.beginPath(); c.arc(d.x - 2, d.y - 4, 4 * d.s, 0, 7); c.fill();
+    } else { // colina
+      c.fillStyle = '#b79e66'; c.beginPath(); c.ellipse(d.x, d.y, 22 * d.s, 10 * d.s, 0, Math.PI, 0); c.fill();
+    }
+  }
+  terr = document.createElement('canvas'); terr.width = 125; terr.height = 80; terrCtx = terr.getContext('2d');
+  G.terrDirty = true;
+}
+
+function buildTerritory() {
+  const cw = terr.width, ch = terr.height, img = terrCtx.createImageData(cw, ch);
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const px = (x + 0.5) * (W / cw), py = (y + 0.5) * (H / ch);
+    let bd = Infinity, bn = null;
+    for (const n of G.nodes) { const d = Math.hypot(n.x - px, n.y - py) / (1 + 0.12 * n.lvl); if (d < bd) { bd = d; bn = n; } }
+    if (!bn || !bn.owner || bd > 120) continue;
+    const col = OWNER_COLOR[bn.owner], i = (y * cw + x) * 4;
+    img.data[i] = parseInt(col.slice(1, 3), 16); img.data[i + 1] = parseInt(col.slice(3, 5), 16); img.data[i + 2] = parseInt(col.slice(5, 7), 16);
+    img.data[i + 3] = 95 * Math.min(1, (120 - bd) / 40);
+  }
+  terrCtx.putImageData(img, 0, 0);
+  G.terrDirty = false;
+}
+
+function drawIcon(c, n, r) {
+  const col = OWNER_COLOR[n.owner];
+  c.lineWidth = 2; c.strokeStyle = '#2a1a08'; c.fillStyle = col;
+  c.beginPath(); c.arc(n.x, n.y, r, 0, 7); c.fillStyle = '#f3e7c4'; c.fill(); c.stroke();
+  c.fillStyle = col;
+  const x = n.x, y = n.y;
+  c.beginPath();
+  switch (n.type) {
+    case 'castle':
+      c.rect(x - 13, y - 6, 26, 16); c.rect(x - 14, y - 13, 7, 9); c.rect(x + 7, y - 13, 7, 9); c.rect(x - 4, y - 16, 8, 12); break;
+    case 'village':
+      c.rect(x - 10, y - 2, 20, 12); c.moveTo(x - 13, y - 2); c.lineTo(x, y - 14); c.lineTo(x + 13, y - 2); c.closePath(); break;
+    case 'farm':
+      c.rect(x - 12, y - 5, 24, 14); c.moveTo(x - 14, y - 5); c.lineTo(x - 8, y - 13); c.lineTo(x + 8, y - 13); c.lineTo(x + 14, y - 5); c.closePath(); break;
+    case 'mine':
+      c.moveTo(x - 15, y + 10); c.lineTo(x - 4, y - 12); c.lineTo(x + 4, y - 4); c.lineTo(x + 9, y - 10); c.lineTo(x + 16, y + 10); c.closePath(); break;
+    case 'tower':
+      c.rect(x - 7, y - 8, 14, 20); c.rect(x - 10, y - 15, 20, 8); break;
+  }
+  c.fill(); c.stroke();
+  if (n.type === 'mine') { c.fillStyle = '#2a1a08'; c.fillRect(x - 3, y + 2, 6, 8); }
+  if (n.type === 'castle' || n.type === 'tower') { c.fillStyle = '#2a1a08'; c.fillRect(x - 2, y + 2, 4, 8); }
+}
+
+function render() {
+  if (!G) return;
+  if (G.terrDirty) buildTerritory();
+  const c = ctx, k = cv._k;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(bg, 0, 0);
+  c.setTransform(k, 0, 0, k, 0, 0);
+  c.imageSmoothingEnabled = true;
+  c.drawImage(terr, 0, 0, W, H);
+  // Caminos
+  c.lineCap = 'round';
+  for (const [a, b] of G.edges) {
+    const A = G.nodes[a], B = G.nodes[b];
+    c.strokeStyle = '#8b6b3a'; c.lineWidth = 7; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke();
+    c.strokeStyle = '#d6bd85'; c.lineWidth = 4; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke();
+  }
+  // Línea de arrastre
+  if (G.drag) {
+    const from = G.nodes[G.drag.from];
+    c.strokeStyle = '#fff'; c.lineWidth = 3; c.setLineDash([8, 6]);
+    c.beginPath(); c.moveTo(from.x, from.y); c.lineTo(G.mouse.x, G.mouse.y); c.stroke(); c.setLineDash([]);
+  }
+  // Nodos
+  const hover = nodeAt(G.mouse.x, G.mouse.y);
+  for (const n of G.nodes) {
+    const r = 24 + n.lvl * 2;
+    if (G.selected.has(n.id)) { c.strokeStyle = '#ffe27a'; c.lineWidth = 4; c.beginPath(); c.arc(n.x, n.y, r + 6, 0, 7); c.stroke(); }
+    else if (hover === n) { c.strokeStyle = '#fff8'; c.lineWidth = 3; c.beginPath(); c.arc(n.x, n.y, r + 5, 0, 7); c.stroke(); }
+    drawIcon(c, n, r);
+    // nivel
+    c.fillStyle = '#ffd24a'; c.strokeStyle = '#2a1a08'; c.lineWidth = 1;
+    for (let i = 0; i < n.lvl; i++) { c.beginPath(); c.arc(n.x - (n.lvl - 1) * 5 + i * 10, n.y - r - 6, 3.5, 0, 7); c.fill(); c.stroke(); }
+    // tropas
+    const txt = String(Math.floor(n.troops));
+    c.font = 'bold 14px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const w = c.measureText(txt).width + 14;
+    c.fillStyle = OWNER_COLOR[n.owner]; c.strokeStyle = '#2a1a08'; c.lineWidth = 2;
+    c.beginPath(); c.roundRect(n.x - w / 2, n.y + r - 4, w, 20, 10); c.fill(); c.stroke();
+    c.fillStyle = n.owner ? '#fff' : '#2a1a08'; c.fillText(txt, n.x, n.y + r + 6);
+  }
+  // Ejércitos
+  for (const a of G.armies) {
+    c.fillStyle = OWNER_COLOR[a.owner]; c.strokeStyle = '#fff'; c.lineWidth = 2;
+    const r = 8 + Math.min(6, Math.log2(a.count + 1));
+    c.beginPath(); c.arc(a.x, a.y, r, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.font = 'bold 11px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(Math.round(a.count), a.x, a.y + 1);
+  }
+  // Efectos
+  for (const f of G.fx) {
+    c.globalAlpha = 1 - f.t; c.fillStyle = f.color; c.font = 'bold 24px Georgia'; c.textAlign = 'center';
+    c.fillText(f.text, f.x, f.y - f.t * 25); c.globalAlpha = 1;
+  }
+  if (G.paused && !G.over) {
+    c.fillStyle = '#0008'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#fff'; c.font = 'bold 48px Georgia'; c.textAlign = 'center'; c.fillText('PAUSA', W / 2, H / 2);
+  }
+}
+
+// ───────────────────────── Entrada ─────────────────────────
+function toWorld(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
+}
+function nodeAt(x, y) {
+  if (!G) return null;
+  let best = null, bd = 1e9;
+  for (const n of G.nodes) { const d = Math.hypot(n.x - x, n.y - y); if (d < 34 + n.lvl * 2 && d < bd) { bd = d; best = n; } }
+  return best;
+}
+function sendSelected(targetId) {
+  let sent = false;
+  for (const id of G.selected) {
+    const n = G.nodes[id];
+    if (n.owner === 1 && n.id !== targetId && sendArmy(n, targetId, G.pct)) sent = true;
+  }
+  if (sent) Sound.send();
+  return sent;
+}
+
+cv.addEventListener('pointerdown', (e) => {
+  if (!G || G.over || G.paused) return;
+  cv.setPointerCapture(e.pointerId);
+  const p = toWorld(e); G.mouse = p;
+  const n = nodeAt(p.x, p.y);
+  if (e.button === 2) return;
+  G.pdown = { x: p.x, y: p.y, node: n };
+  if (n && n.owner === 1) G.drag = { from: n.id };
+});
+cv.addEventListener('pointermove', (e) => { if (G) G.mouse = toWorld(e); });
+cv.addEventListener('pointerup', (e) => {
+  if (!G || G.over || G.paused || !G.pdown) return;
+  const p = toWorld(e), n = nodeAt(p.x, p.y), down = G.pdown;
+  G.pdown = null; const drag = G.drag; G.drag = null;
+  const moved = Math.hypot(p.x - down.x, p.y - down.y) > 12;
+  if (drag && moved) {
+    if (n && n.id !== drag.from) {
+      if (!G.selected.has(drag.from)) G.selected = new Set([drag.from]);
+      sendSelected(n.id);
+    }
+  } else if (n) {
+    if (n.owner === 1) { G.selected.has(n.id) ? G.selected.delete(n.id) : G.selected.add(n.id); }
+    else if (G.selected.size) sendSelected(n.id);
+  } else G.selected.clear();
+  updateInfo();
+});
+cv.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  if (!G || G.over) return;
+  const n = nodeAt(...Object.values(toWorld(e)));
+  if (n && G.selected.size) { sendSelected(n.id); updateInfo(); }
+});
+window.addEventListener('keydown', (e) => {
+  if (!G || $('#hud').classList.contains('hidden')) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); togglePause(); }
+  else if (k >= '1' && k <= '4') setPct([0.25, 0.5, 0.75, 1][+k - 1]);
+  else if (k === 'u') upgradeSelected();
+  else if (k === 'a') selectAll();
+  else if (k === 'f') cycleSpeed();
+  else if (k === 'escape') { G.selected.clear(); updateInfo(); }
+});
+
+// ───────────────────────── HUD ─────────────────────────
+function showHud(v) { $('#hud').classList.toggle('hidden', !v); }
+function setPct(p) {
+  G.pct = p;
+  document.querySelectorAll('#pctGrp button').forEach((b) => b.classList.toggle('on', +b.dataset.pct === p));
+}
+function togglePause() { if (G && !G.over) { G.paused = !G.paused; $('#btnPause').textContent = G.paused ? '▶' : '⏸'; } }
+function cycleSpeed() { if (!G) return; G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('#btnSpeed').textContent = 'x' + G.speed; }
+function selectAll() { G.selected = new Set(G.nodes.filter((n) => n.owner === 1).map((n) => n.id)); updateInfo(); }
+function upgradeSelected() {
+  let any = false;
+  for (const id of G.selected) { const n = G.nodes[id]; if (n.owner === 1 && upgradeNode(n)) any = true; }
+  if (any) { Sound.up(); G.terrDirty = true; } else toast('No hay oro suficiente o ya está al máximo');
+  updateInfo();
+}
+let toastT = 0;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800); }
+function updateInfo() {
+  if (!G) return;
+  const sel = [...G.selected].map((id) => G.nodes[id]).filter((n) => n.owner === 1);
+  const info = $('#info');
+  if (!sel.length) info.textContent = 'Toca tus edificios para seleccionarlos y luego un destino. También puedes arrastrar.';
+  else if (sel.length === 1) {
+    const n = sel[0];
+    info.textContent = `${TYPES[n.type].name} nv.${n.lvl} · ⚔ ${Math.floor(n.troops)}/${Math.floor(nodeCap(n))} · defensa x${nodeDef(n).toFixed(2)}` + (n.lvl < MAX_LVL ? ` · mejora: 🪙${upgradeCost(n)}` : ' · nivel máx.');
+  } else info.textContent = `${sel.length} edificios seleccionados`;
+  $('#btnUp').disabled = !sel.some((n) => n.lvl < MAX_LVL);
+}
+
+// ───────────────────────── Persistencia ─────────────────────────
+const SAVE_KEY = 'battlelands.save.v1';
+function loadSave() { try { return Object.assign({ unlocked: 1, stars: {} }, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { return { unlocked: 1, stars: {} }; } }
+function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* ignorar */ } }
+
+// ───────────────────────── Pantallas ─────────────────────────
+const scr = $('#screen');
+function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); scr.innerHTML = html; scr.classList.remove('hidden'); }
+function hideScreen() { scr.classList.add('hidden'); }
+
+function menuScreen() {
+  G = null; showHud(false);
+  screen(`<h1>BattleLands</h1><div class="sub">Conquista tierras. Funda tu reino.</div>
+    <button class="big" id="mCamp">⚔ Campaña</button>
+    <button class="big" id="mSkirm">🗺 Escaramuza</button>
+    <button class="big" id="mHelp">❓ Cómo jugar</button>
+    <p class="sub">Próximos modos: ${MODES.filter((m) => !m.ready).map((m) => m.name).join(' · ')}</p>`);
+  $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mHelp').onclick = helpScreen;
+}
+function helpScreen() {
+  screen(`<h2>Cómo jugar</h2>
+    <p><b>Objetivo:</b> elimina a todos los reinos rivales capturando sus edificios.</p>
+    <p>Tus edificios (azules) generan tropas solos. <b>Toca</b> uno o varios para seleccionarlos y toca un destino para enviar un % de sus tropas, o <b>arrastra</b> de uno a otro. <b>Click derecho</b> sobre un edificio tuyo para reforzarlo.</p>
+    <p>Para conquistar necesitas más tropas que la guarnición (las torres y castillos defienden mejor). Los ejércitos enemigos que se cruzan en el camino pelean entre sí.</p>
+    <p>El oro (aldeas, minas, castillos) sirve para <b>mejorar</b> edificios: más tropas, más producción, más defensa.</p>
+    <p><b>Atajos:</b> Espacio pausa · 1-4 % de envío · A seleccionar todo · U mejorar · F velocidad · Esc deseleccionar.</p>
+    <button class="big" id="back">Volver</button>`);
+  $('#back').onclick = menuScreen;
+}
+function campaignScreen() {
+  const s = loadSave();
+  screen(`<h2>Campaña</h2><div class="grid">${MISSIONS.map((m, i) => {
+    const locked = i >= s.unlocked, st = s.stars[i] || 0;
+    return `<div class="card ${locked ? 'locked' : ''}" data-i="${i}"><b>${i + 1}</b>${m.name}<small>${locked ? '🔒' : '★'.repeat(st) + '☆'.repeat(3 - st)}</small></div>`;
+  }).join('')}</div><button id="back">Volver</button>`);
+  scr.querySelectorAll('.card:not(.locked)').forEach((el) => el.onclick = () => missionBrief(+el.dataset.i));
+  $('#back').onclick = menuScreen;
+}
+function missionBrief(i) {
+  const m = MISSIONS[i];
+  screen(`<h2>Misión ${i + 1}: ${m.name}</h2><p>${m.desc}</p><p class="sub">Enemigos: ${m.enemies} · Dificultad: ${DIFFS[m.diff].name} · Tiempo para ★★★: ${fmtTime(m.par)}</p>
+    <button class="big" id="go">¡A la batalla!</button><button id="back">Volver</button>`);
+  $('#go').onclick = () => startMission(i); $('#back').onclick = campaignScreen;
+}
+function skirmishScreen() {
+  screen(`<h2>Escaramuza</h2><div class="row">
+    <label>Enemigos<select id="sEn"><option>1</option><option selected>2</option><option>3</option></select></label>
+    <label>Dificultad<select id="sDf"><option value="0">Fácil</option><option value="1" selected>Normal</option><option value="2">Difícil</option></select></label>
+    <label>Edificios<select id="sN"><option>10</option><option selected>14</option><option>18</option><option>22</option></select></label>
+    <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
+    <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
+  $('#go').onclick = () => {
+    const cfg = { mode: 'skirmish', n: +$('#sN').value, enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 400 };
+    hideScreen(); newGame(cfg);
+  };
+  $('#back').onclick = menuScreen;
+}
+function startMission(i) {
+  const m = MISSIONS[i];
+  hideScreen(); newGame({ ...m, mode: 'campaign', index: i });
+  $('#missionName').textContent = `Misión ${i + 1}: ${m.name}`;
+}
+function endGame(win) {
+  G.over = win ? 'win' : 'lose';
+  const c = G.cfg; let stars = 0, extra = '';
+  if (win) {
+    stars = G.time <= c.par ? 3 : G.time <= c.par * 1.6 ? 2 : 1;
+    if (c.mode === 'campaign') {
+      const s = loadSave();
+      s.stars[c.index] = Math.max(s.stars[c.index] || 0, stars);
+      s.unlocked = Math.max(s.unlocked, Math.min(MISSIONS.length, c.index + 2));
+      writeSave(s);
+    }
+    Sound.capture();
+  } else Sound.lose();
+  const hasNext = win && c.mode === 'campaign' && c.index + 1 < MISSIONS.length;
+  setTimeout(() => {
+    screen(`<h2>${win ? '¡Victoria!' : 'Derrota'}</h2>
+      ${win ? `<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : '<p>Tu reino ha caído...</p>'}
+      <p>Tiempo: ${fmtTime(G.time)}${extra}</p>
+      ${hasNext ? '<button class="big" id="next">Siguiente misión</button>' : ''}
+      <button class="big" id="retry">Reintentar</button><button class="big" id="menu">Menú</button>`, true);
+    if (hasNext) $('#next').onclick = () => startMission(c.index + 1);
+    $('#retry').onclick = () => (c.mode === 'campaign' ? startMission(c.index) : (hideScreen(), newGame(c)));
+    $('#menu').onclick = menuScreen;
+  }, 900);
+}
+
+$('#btnPause').onclick = togglePause;
+$('#btnSpeed').onclick = cycleSpeed;
+$('#btnMute').onclick = () => { Sound.muted = !Sound.muted; $('#btnMute').textContent = Sound.muted ? '🔇' : '🔊'; };
+$('#btnMenu').onclick = () => { if (G && !G.over && confirm('¿Abandonar la partida?')) menuScreen(); };
+$('#btnAll').onclick = selectAll;
+$('#btnUp').onclick = upgradeSelected;
+document.querySelectorAll('#pctGrp button').forEach((b) => b.onclick = () => setPct(+b.dataset.pct));
+
+// ───────────────────────── Loop ─────────────────────────
+let last = performance.now(), acc = 0, hudT = 0;
+const STEP = 1 / 30;
+function frame(now) {
+  const dt = Math.min(0.25, (now - last) / 1000); last = now;
+  if (G && !G.paused) {
+    acc += dt * G.speed;
+    while (acc >= STEP) { update(STEP); acc -= STEP; }
+  }
+  if (G) {
+    hudT += dt;
+    if (hudT > 0.2) { hudT = 0; const o = G.owners[1]; $('#gold').textContent = Math.floor(o.gold); $('#income').textContent = '+' + (o.income || 0).toFixed(1) + '/s'; $('#clock').textContent = fmtTime(G.time); updateInfo(); }
+    render();
+  }
+  requestAnimationFrame(frame);
+}
+resize();
+menuScreen();
+requestAnimationFrame(frame);
+
+// Exponer para pruebas automáticas
+window.BL = { get G() { return G; }, newGame, update, MISSIONS, startMission };

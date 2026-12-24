@@ -1,0 +1,87 @@
+# BattleLands — Roadmap
+
+Juego de estrategia casual en tiempo real, ambientado en la Edad Media: conquista de territorio, gestión ligera de recursos y batallas contra reyes rivales. **Web-based** (HTML5 Canvas + JavaScript puro): sin game engine, sin dependencias, sin paso de build. Corre en cualquier navegador, incluso en PCs y móviles modestos.
+
+> BattleLands es un juego original. Toma del género (conquista de territorio en tiempo real) la idea general, pero tiene su propio nombre, arte, reglas y contenido.
+
+## Principios técnicos
+
+- **Cero dependencias**: `index.html` + `style.css` + `game.js`. Se abre con doble clic o se sirve con cualquier servidor estático.
+- **Rendimiento primero**: Canvas 2D, ~20 nodos por mapa, territorio en baja resolución cacheado. Debe mantener 60 FPS en hardware viejo.
+- **Simulación separada del render**: la lógica (`update`) no depende del dibujo, así que luego se podrá hacer multijugador, replays y tests automáticos.
+- **Datos, no código**: tipos de edificio, misiones y modos se definen en tablas (`TYPES`, `MISSIONS`, `MODES`) para añadir contenido sin tocar el motor.
+- **Mobile friendly**: pointer events (mouse + touch), UI responsiva.
+
+---
+
+## Fase 0 — Fundamentos ✅
+- [x] Repositorio, estructura de archivos, loop de juego con timestep fijo.
+- [x] Canvas escalable (fit a la ventana, soporte HiDPI).
+- [x] Menú principal y navegación entre pantallas.
+
+## Fase 1 — Juego base (MVP) ✅
+Objetivo: una partida completa jugable de principio a fin.
+- [x] Mapas generados por semilla: nodos conectados por caminos (grafo de Gabriel, planar y conexo).
+- [x] 5 tipos de edificio: Castillo, Aldea, Granja, Mina, Torre (producción de tropas, oro y defensa distintos).
+- [x] Tropas que se generan solas y marchan por los caminos (con pathfinding multi-salto).
+- [x] Combate: ataque vs. guarnición con bonus defensivo, y choque de ejércitos en el camino.
+- [x] Territorio coloreado por dueño.
+- [x] Recursos: oro global + mejora de edificios (nivel 1–3).
+- [x] IA enemiga con 3 dificultades (coordina ataques desde varios nodos, mejora edificios).
+- [x] Controles: click/tap, arrastrar, multi-selección, % de tropas a enviar, click derecho para reforzar, atajos de teclado.
+- [x] Campaña de 8 misiones con progresión, estrellas y guardado en `localStorage`.
+- [x] Modo Escaramuza (mapa aleatorio configurable).
+- [x] Pausa, velocidad x1/x2/x3, sonidos sintetizados (WebAudio, sin archivos).
+
+## Fase 2 — Pulido del núcleo
+- [ ] Tutorial interactivo (misión 0 guiada paso a paso).
+- [ ] Animaciones: batallas con partículas, captura de edificios, números flotantes.
+- [ ] Arte propio: sprites/SVG para edificios por nivel y por facción, terreno con biomas.
+- [ ] Música ambiental y SFX mejorados (cargados bajo demanda).
+- [ ] Opciones: volumen, idioma (ES/EN), accesibilidad (daltonismo, tamaño de texto).
+- [ ] Balance: telemetría local de partidas para ajustar costos/producción/IA.
+- [ ] Ajustes de IA: reforzar frontera, retirada, defensa reactiva, personalidades (agresivo / económico / defensivo).
+
+## Fase 3 — Contenido extra y economía profunda
+- [ ] Nuevos edificios: Cuartel (unidades especiales), Muralla, Puerto, Mercado (comerciar recursos).
+- [ ] Recursos adicionales: madera/piedra/comida con cadenas de producción simples.
+- [ ] Unidades: arqueros, caballería, catapultas (piedra-papel-tijera suave).
+- [ ] Héroes con habilidades activas (bonus de ataque, curación, "Gritar a la carga").
+- [ ] Hechizos / eventos: peste, tormenta, bendición, mercenarios.
+- [ ] Facciones jugables con pasivas únicas (p. ej. Norte: defensa, Desierto: oro, Bosque: velocidad).
+
+## Fase 4 — Nuevos modos de juego (el contenido que el original nunca tuvo)
+| Modo | Descripción |
+|---|---|
+| **Supervivencia** | Oleadas infinitas de enemigos; aguanta lo más posible. Ranking local. |
+| **Conquista del Reino** | Meta-mapa estilo Risk: cada victoria conquista una región; las regiones dan bonus permanentes. |
+| **Rey de la Colina** | Mantén el castillo central X minutos mientras todos te atacan. |
+| **Modo Rogue-lite** | Runs con mejoras aleatorias (cartas/reliquias) y permadeath; meta-progresión entre runs. |
+| **Contrarreloj / Desafíos diarios** | Mapa y reglas fijadas por la fecha; puntaje comparable. |
+| **Escaramuza avanzada** | Equipos, aliados IA, handicaps, reglas personalizadas (sin torres, oro x2, niebla de guerra). |
+| **Niebla de guerra** | Solo ves lo que rodean tus edificios; exploración y emboscadas. |
+| **Editor de mapas** | Crear, guardar y compartir mapas (exportar/importar JSON o código). |
+| **Multijugador asíncrono** | Compartir semilla + resultado para competir por mejor tiempo. |
+
+## Fase 5 — Multijugador
+- [ ] Hot-seat 2 jugadores local (mismo dispositivo).
+- [ ] Multijugador online con WebSocket/WebRTC (simulación determinista + lockstep o servidor autoritativo).
+- [ ] Lobbies, códigos de sala, reconexión.
+- [ ] Ranking y partidas con amigos.
+
+## Fase 6 — Lanzamiento y comunidad
+- [ ] PWA (instalable, offline).
+- [ ] Empaquetado móvil (Capacitor/TWA) y escritorio (Tauri/Electron) opcional.
+- [ ] Hosting estático (GitHub Pages / itch.io).
+- [ ] Logros, estadísticas, guardado en la nube opcional.
+- [ ] Soporte de mods: misiones y mapas en JSON cargables.
+- [ ] Pruebas automáticas de simulación (IA vs IA) para CI y balance.
+
+---
+
+## Orden recomendado de trabajo
+1. Fase 1 (hecha) → jugarla y anotar qué se siente mal.
+2. Fase 2 (tutorial + pulido) antes de añadir más contenido.
+3. Fase 4: Supervivencia y Conquista del Reino primero (más impacto, poco código nuevo).
+4. Fase 3 en paralelo, a medida que los modos pidan nuevas mecánicas.
+5. Fases 5 y 6 al final.
