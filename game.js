@@ -64,8 +64,8 @@ const TUTORIAL = {
     { text: 'Ahora toca las <b>casas grises</b> (neutrales). Se envía la <b>mitad</b> de tus tropas. Si superan a las suyas, ¡son tuyas y empiezan a generar soldados!', hl: [1], done: (G) => G.nodes[1].owner === 1 },
     { text: 'Cambia el porcentaje de envío a <b>100%</b> (botón o tecla 4).', el: '#pctGrp button[data-pct="1"]', done: (G) => G.pct === 1 },
     { text: 'También puedes <b>arrastrar</b>: mantén pulsada tu fortaleza y suéltala sobre las otras casas. (Si falla, espera a tener más tropas.)', hl: [2], done: (G) => G.nodes[2].owner === 1 },
-    { text: 'Mejorar un edificio <b>cuesta la mitad de sus tropas</b>, pero sube su capacidad (10→20→30→40) y su producción. Tu fortaleza está seleccionada: pulsa <b>Mejorar</b>.', el: '#btnUp', hl: [0], onEnter: (G) => { G.nodes[0].troops = Math.max(G.nodes[0].troops, 20); G.selected = new Set([0]); updateInfo(); }, done: (G) => G.nodes[0].lvl >= 2 },
-    { text: 'El <b>establo</b>: las tropas que salen de él cabalgan al <b>doble de velocidad</b>. Pulsa <b>Todo</b> y toca el establo para tomarlo.', el: '#btnAll', hl: [3], done: (G) => G.nodes[3].owner === 1 },
+    { text: 'Mejorar un edificio <b>cuesta la mitad de sus tropas</b>, pero sube su capacidad (10→20→30→40) y su producción. Pulsa la <b>flecha roja</b> que hay sobre tu fortaleza.', hl: [0], onEnter: (G) => { G.nodes[0].troops = Math.max(G.nodes[0].troops, 20); G.selected = new Set([0]); updateInfo(); }, done: (G) => G.nodes[0].lvl >= 2 },
+    { text: 'El <b>establo</b>: las tropas que salen de él cabalgan al <b>doble de velocidad</b>. Selecciona tu fortaleza y toca el establo para tomarlo.', hl: [3], done: (G) => G.nodes[3].owner === 1 },
     { text: 'La <b>torre</b> no genera tropas, pero <b>dispara a los enemigos</b> dentro de su círculo. Tómala (lleva suficientes soldados).', hl: [4], done: (G) => G.nodes[4].owner === 1 },
     { text: 'Pulsa <b>Espacio</b> (o ⏸) para pausar. Úsalo para planear con calma; pulsa de nuevo para reanudar.', el: '#btnPause', done: (G) => G.paused },
     { text: '¡Ahora el <b>Reino Rojo</b> despierta! La <b>armería</b> da <b>doble de fuerza</b> a las tropas que salen de ella. Conquista su fortaleza para ganar.', hl: [5], onEnter: (G) => { if (G.paused) togglePause(); G.passive = false; }, done: () => false },
@@ -873,7 +873,7 @@ function updateInfo() {
     const n = sel[0];
     info.textContent = `${TYPES[n.type].name} nv.${n.lvl} · ⚔ ${Math.floor(n.troops)}/${nodeCap(n)} · ${TYPES[n.type].info}` + (n.lvl < MAX_LVL ? ` · mejora: −${upgradeCost(n)} tropas` : ' · nivel máx.');
   } else info.textContent = `${sel.length} edificios seleccionados`;
-  $('#btnUp').disabled = !sel.some((n) => n.lvl < MAX_LVL && n.troops >= 6);
+
 }
 
 function tutGo(i) {
@@ -1224,8 +1224,8 @@ $('#btnSpeed').onclick = cycleSpeed;
 $('#btnMute').onclick = () => { Sound.muted = !Sound.muted; $('#btnMute').textContent = Sound.muted ? '🔇' : '🔊'; };
 $('#btnMenu').onclick = () => { if (G && !G.over && confirm('¿Abandonar la partida?')) menuScreen(); };
 $('#tutSkip').onclick = () => { G.passive = false; G.tut = null; $('#tut').classList.add('hidden'); document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse')); toast('Tutorial omitido: ¡derrota al Reino Rojo!'); };
-$('#btnAll').onclick = selectAll;
-$('#btnUp').onclick = upgradeSelected;
+
+
 document.querySelectorAll('#pctGrp button').forEach((b) => b.onclick = () => setPct(+b.dataset.pct));
 
 // ───────────────────────── Loop ─────────────────────────
