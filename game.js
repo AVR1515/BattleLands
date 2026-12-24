@@ -756,7 +756,7 @@ function sendSelected(targetId) {
     const n = G.nodes[id];
     if (n.owner === 1 && n.id !== targetId && sendArmy(n, targetId, G.pct)) sent = true;
   }
-  if (sent) Sound.send();
+  if (sent) { Sound.send(); G.selected.clear(); } // como en el original: tras enviar, hay que volver a seleccionar
   return sent;
 }
 

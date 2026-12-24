@@ -126,3 +126,5 @@ Según la ayuda del original: reforzar = clic en tus edificios y doble clic en e
 - Probado por simulación: sin mejora con 9 de 10 necesarias, sí con 10; sigue en nivel 2 a los 2 s y sube a nivel 3 a los 3,2 s; con capacidad 30 no mejora a 14 pero sí a 15; capturar un nivel 3 lo deja en nivel 1.
 
 Radio de tiro de la torre: ahora 80 / 105 / 130 / 155 px por nivel (antes 92 + 10 por nivel). Cadencia y daño ya crecían con el nivel. ESTIMADO: el original no se midió en partida.
+
+Selección tras enviar: al mandar tropas (clic, arrastre, clic derecho o doble clic) se deselecciona todo; para enviar más hay que volver a seleccionar los edificios, como en el original. Probado: 2 edificios seleccionados → 2 ejércitos y selección vacía.
