@@ -266,7 +266,7 @@ function celebrate(x, y, col) {
 }
 const nodeScale = (n) => 0.66 + 0.06 * (n.lvl - 1);
 function chimney(n) { const sc = nodeScale(n); return { x: n.x + (64 - 55) * sc, y: n.y + 16 + (37 - 84) * sc }; }
-const towerRange = (n) => 92 + 10 * (n.lvl - 1);
+const towerRange = (n) => 80 + 25 * (n.lvl - 1); // 80 · 105 · 130 · 155 px: el círculo de tiro crece con cada mejora
 function addFx(x, y, text, color) { G.fx.push({ x, y, text, color, t: 0 }); }
 
 function stats() { return (G.stats = G.stats || { killed: 0, lost: 0, cap: 0, blost: 0 }); }

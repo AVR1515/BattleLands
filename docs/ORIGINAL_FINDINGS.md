@@ -124,3 +124,5 @@ Según la ayuda del original: reforzar = clic en tus edificios y doble clic en e
 - Al **conquistar** un edificio (neutral o enemigo) vuelve al nivel 1 y cancela cualquier mejora en curso; el conquistador debe mejorarlo de nuevo (regla medida en el original).
 - **Torres:** rediseñadas como atalaya esbelta de uno a tres cuerpos (con bandas del color del dueño y orbe luminoso arriba), sin torreones laterales ni muralla, para no confundirlas con un castillo.
 - Probado por simulación: sin mejora con 9 de 10 necesarias, sí con 10; sigue en nivel 2 a los 2 s y sube a nivel 3 a los 3,2 s; con capacidad 30 no mejora a 14 pero sí a 15; capturar un nivel 3 lo deja en nivel 1.
+
+Radio de tiro de la torre: ahora 80 / 105 / 130 / 155 px por nivel (antes 92 + 10 por nivel). Cadencia y daño ya crecían con el nivel. ESTIMADO: el original no se midió en partida.
