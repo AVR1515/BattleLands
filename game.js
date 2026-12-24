@@ -676,6 +676,13 @@ function render() {
       c.beginPath(); c.moveTo(kx - 14, ky + 12); c.lineTo(kx - 16, ky - 6); c.lineTo(kx - 7, ky + 2); c.lineTo(kx, ky - 10); c.lineTo(kx + 7, ky + 2); c.lineTo(kx + 16, ky - 6); c.lineTo(kx + 14, ky + 12); c.closePath(); c.fill(); c.stroke();
       c.fillStyle = '#e0463a'; c.beginPath(); c.arc(kx, ky + 5, 2.6, 0, 7); c.fill();
     }
+    if (upBtnOn(n) && !G.over) { // flecha de mejora, late suavemente
+      const b = upBtnPos(n), pu = 1 + 0.08 * Math.sin(performance.now() / 260), hv = Math.hypot(b.x - G.mouse.x, b.y - G.mouse.y) < 16;
+      c.save(); c.translate(b.x, b.y); c.scale(pu * (hv ? 1.15 : 1), pu * (hv ? 1.15 : 1));
+      c.fillStyle = hv ? '#ff7a4a' : '#e0463a'; c.strokeStyle = '#2a0e08'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 11, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = '#fff3d0'; c.beginPath(); c.moveTo(0, -7); c.lineTo(7, 1); c.lineTo(3, 1); c.lineTo(3, 7); c.lineTo(-3, 7); c.lineTo(-3, 1); c.lineTo(-7, 1); c.closePath(); c.fill(); c.stroke();
+      c.restore();
+    }
     drawGarrison(c, n, sc);
     drawLabel(c, n, n.x, n.y + 31);
   }
@@ -721,6 +728,15 @@ function nodeAt(x, y) {
   for (const n of G.nodes) { const d = Math.hypot(n.x - x, n.y - 2 - y); if (d < 50 && d < bd) { bd = d; best = n; } }
   return best;
 }
+// Botón de mejora flotante sobre el edificio (como el original): flecha que aparece si se puede mejorar
+function upBtnPos(n) { const sc = nodeScale(n), fp = Art.flagPos(n.type, n.lvl); return { x: n.x + (fp[0] - 55) * sc, y: n.y + 16 + (fp[1] - 84) * sc - 30 }; }
+const upBtnOn = (n) => n.owner === 1 && n.lvl < MAX_LVL && n.troops >= 6;
+function upBtnAt(x, y) {
+  if (!G) return null;
+  for (const n of G.nodes) if (upBtnOn(n)) { const b = upBtnPos(n); if (Math.hypot(b.x - x, b.y - y) < 16) return n; }
+  return null;
+}
+let lastTap = { id: -1, t: 0 };
 function sendSelected(targetId) {
   let sent = false;
   for (const id of G.selected) {
@@ -737,6 +753,8 @@ cv.addEventListener('pointerdown', (e) => {
   const p = toWorld(e); G.mouse = p;
   const n = nodeAt(p.x, p.y);
   if (e.button === 2) return;
+  const ub = G.casting ? null : upBtnAt(p.x, p.y);
+  if (ub) { if (upgradeNode(ub)) { Sound.up(); G.terrDirty = true; } updateInfo(); return; }
   if (G.casting) { G.pdown = { x: p.x, y: p.y, node: n }; return; }
   G.pdown = { x: p.x, y: p.y, node: n };
   if (n && n.owner === 1) G.drag = { from: n.id };
@@ -754,7 +772,12 @@ cv.addEventListener('pointerup', (e) => {
       sendSelected(n.id);
     }
   } else if (n) {
-    if (n.owner === 1) { G.selected.has(n.id) ? G.selected.delete(n.id) : G.selected.add(n.id); }
+    if (n.owner === 1) {
+      const now = performance.now(), dbl = lastTap.id === n.id && now - lastTap.t < 380; lastTap = { id: n.id, t: now };
+      if (dbl && [...G.selected].some((id) => id !== n.id && G.nodes[id].owner === 1)) { // doble clic: movilizar tropas hacia este edificio
+        G.selected.delete(n.id); sendSelected(n.id); G.selected.clear(); lastTap = { id: -1, t: 0 };
+      } else G.selected.has(n.id) ? G.selected.delete(n.id) : G.selected.add(n.id);
+    }
     else if (G.selected.size) sendSelected(n.id);
   } else G.selected.clear();
   updateInfo();
@@ -845,7 +868,7 @@ function updateInfo() {
   if (!G) return;
   const sel = [...G.selected].map((id) => G.nodes[id]).filter((n) => n.owner === 1);
   const info = $('#info');
-  if (!sel.length) info.textContent = 'Toca tus edificios para seleccionarlos y luego un destino. También puedes arrastrar.';
+  if (!sel.length) info.textContent = 'Toca tus edificios para seleccionarlos y luego un destino. También puedes arrastrar; doble clic sobre un edificio tuyo para reforzarlo.';
   else if (sel.length === 1) {
     const n = sel[0];
     info.textContent = `${TYPES[n.type].name} nv.${n.lvl} · ⚔ ${Math.floor(n.troops)}/${nodeCap(n)} · ${TYPES[n.type].info}` + (n.lvl < MAX_LVL ? ` · mejora: −${upgradeCost(n)} tropas` : ' · nivel máx.');
@@ -1054,6 +1077,7 @@ function helpScreen() {
   screen(`<h2>Cómo jugar</h2>
     <p><b>Objetivo:</b> conquista todos los edificios enemigos. Ganas más estrellas cuanto más rápido lo logres.</p>
     <p><b>Enviar tropas:</b> toca uno de tus edificios y luego el objetivo: sale la <b>mitad</b> de sus soldados (o el % elegido). También puedes arrastrar. Si superan a la guarnición, el edificio es tuyo.</p>
+    <p><b>Reforzar:</b> selecciona uno o varios edificios tuyos y haz <b>doble clic</b> sobre otro edificio tuyo para pasarle tropas (así mejoras más rápido, y las torres, que no generan soldados, también). La <b>flecha roja</b> sobre un edificio lo mejora al pulsarla.</p>
     <p><b>Edificios:</b> 🏰 <b>Fortaleza</b> (defiende mejor) · 🏠 <b>Casas</b> (generan soldados) · 🗼 <b>Torre</b> (no genera; dispara a los enemigos que pasan por su círculo) · 🐎 <b>Establo</b> (tropas al doble de velocidad) · ⚔ <b>Armería</b> (tropas con doble fuerza).</p>
     <p><b>Mejorar</b> cuesta la <b>mitad de las tropas</b> del edificio y sube su capacidad y producción. Lo que excede la capacidad se pierde.</p>
     <p><b>Oro:</b> se gana al ganar niveles (más en dificultades altas). Úsalo en la 🛒 <b>Tienda</b> (velocidad y fuerza de tropas) y en <b>hechizos</b> durante la partida: 👁 Ojo maligno (Q), ☄️ Meteorito (W), ⚡ Frenesí (E).</p>

@@ -114,3 +114,6 @@ Cinco recortes de partida del original, vistos solo como referencia (no se guard
 - **Armería (fragua):** tejado rojo, chimenea alta y arco de horno encendido al frente, con vigas de madera. Aplicado: brillo en la chimenea de la fragua.
 - **Casa en fases altas:** alas de tejado a ambos lados, una pila de monedas junto a la casa y capacidades 40 y 50 (16/50, 8/40).
 - **Capacidades:** aparecen 60/50 y 79/50 (exceso sobre la capacidad) y 50 como tope en casas y otros tipos. **Pregunta abierta:** ¿hay un quinto nivel o la capacidad sube por mejoras de la tienda? En Forest 2 el tope fue 40. No se cambió la capacidad.
+
+## 12. Reforzar con doble clic y botón de mejora (aplicado)
+Según la ayuda del original: reforzar = clic en tus edificios y doble clic en el edificio amigo; la mejora se hace con una flecha roja sobre el edificio. En BattleLands: doble clic (en menos de 380 ms) sobre un edificio propio manda el % elegido de tropas desde todos los seleccionados hacia él, y una flecha roja sobre cada edificio mejorable (propio, nivel < 4, 6+ tropas) lo mejora al pulsarla. Probado con clics simulados: castillo 40→20 tropas, la torre recibe y sube de nivel 1 a 2.
