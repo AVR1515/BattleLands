@@ -97,7 +97,7 @@ const Art = {
   },
 
   build(G, k, W, H) {
-    this.K = k; this.sprites = {};
+    this.K = k; this.sprites = {}; this.treeSp = {}; this.treeList = [];
     const w = Math.round(W * k), h = Math.round(H * k); this.mw = w; this.mh = h;
     const R = rng((G.cfg.seed || 1) * 7 + 3);
     this.biomeId = BIOMES[G.cfg.biome] ? G.cfg.biome : BIOME_LIST[(G.cfg.seed || 1) % 4];
@@ -219,16 +219,19 @@ const Art = {
       if (near(roadPts, p, 24)) return false;
       if (this.spring && Math.hypot(p.x - this.spring.x, p.y - this.spring.y) < 70) return false;
       const t = pick(mix), big = t === 'tree' || t === 'bigtree' || t === 'pine' || t === 'rockmass' || t === 'palm';
+      if (big && this.spring && Math.abs(p.x - this.spring.x) < 95 && p.y > this.spring.y - 30 && p.y < this.spring.y + 150) return false; // no tapar la cascada
       if (big) {
         const reach = t === 'bigtree' ? 92 : t === 'palm' ? 50 : t === 'rockmass' ? 40 : 60, half = t === 'bigtree' ? 44 : t === 'rockmass' ? 36 : 26;
         if (G.nodes.some((n) => Math.abs(n.x - p.x) < half + 62 && p.y > n.y - 100 && p.y - reach < n.y + 44)) return false;
         if (roadPts.some((q) => Math.abs(q.x - p.x) < half + 16 && q.y > p.y - reach && q.y < p.y + 16)) return false;
         if (near(trees, p, minSpace)) return false;
       }
-      const o = { ...p, t, snow: !!BI.snow, rk: BI.rock, fern: BI.fern, fruit: !!BI.fruit, s: (t === 'bigtree' ? 1.15 : 0.85) + R() * 0.65, pal: palette[(R() * palette.length) | 0] };
-      props.push(o); if (big) trees.push(o); return true;
+      const o = { ...p, t, snow: !!BI.snow, rk: BI.rock, fern: BI.fern, fruit: !!BI.fruit, s: Math.round(((t === 'bigtree' ? 1.0 : 0.85) + R() * 0.5) / 0.15) * 0.15, v: (R() * 2) | 0, pal: palette[(R() * palette.length) | 0] };
+      if (big) trees.push(o);
+      if (t === 'tree' || t === 'bigtree' || t === 'pine' || t === 'palm') { this.treeList.push(o); return true; } // se dibujan aparte, con balanceo
+      props.push(o); return true;
     };
-    for (let i = 0; i < 3400; i++) tryAdd({ x: 6 + R() * (W - 12), y: 14 + R() * (H - 14) }, BI.mix, 70);
+    for (let i = 0; i < 3400; i++) tryAdd({ x: 6 + R() * (W - 12), y: 14 + R() * (H - 14) }, BI.mix, 54);
     for (let i = 0; i < 900; i++) { // marco: bosque y rocas densos en los bordes
       const side = (R() * 4) | 0, d = R() * 70, p = side === 0 ? { x: R() * W, y: 18 + d * 0.8 } : side === 1 ? { x: R() * W, y: H - 6 - d * 0.7 } : side === 2 ? { x: 6 + d, y: R() * H } : { x: W - 6 - d, y: R() * H };
       tryAdd(p, BI.edge, 30);
@@ -239,7 +242,7 @@ const Art = {
       if (BI.snow || this.biomeId === 'desierto') { props.push({ ...p, t: 'rock', rk: BI.rock, s: 0.8 + R() * 0.6, pal: palette[0] }); continue; }
       props.push({ ...p, t: 'reed', fern: BI.fern, s: 0.8 + R() * 0.5, pal: palette[0] });
     }
-    props.sort((a, b) => a.y - b.y);
+    props.sort((a, b) => a.y - b.y); this.treeList.sort((a, b) => a.y - b.y);
     for (const p of props) Art.prop(c, p);
     c.restore();
     this.land = L;
@@ -286,6 +289,56 @@ const Art = {
     }
     c.restore();
     if (this.top) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.top, 0, 0); }
+    this.drawTrees(c, t, low);
+  },
+
+  // Árboles dinámicos: cada uno se pinta una vez en un sprite y se dibuja cada fotograma con un balanceo suave
+  treeSprite(p) {
+    const key = [p.t, p.pal[1], p.s, p.v, p.fruit ? 1 : 0, p.snow ? 1 : 0].join('|');
+    this.treeSp = this.treeSp || {};
+    if (this.treeSp[key]) return this.treeSp[key];
+    const s = p.s, k = this.K, big = p.t === 'bigtree';
+    const hw = (p.t === 'pine' ? 24 : p.t === 'palm' ? 44 : big ? 62 : 40) * s, up = (p.t === 'pine' ? 74 : p.t === 'palm' ? 64 : big ? 108 : 70) * s, dn = 12;
+    const cv2 = mkCanvas(Math.ceil(2 * hw * k), Math.ceil((up + dn) * k)), c = cv2.getContext('2d');
+    c.scale(k, k); c.translate(hw, up);
+    if (p.t === 'tree' || p.t === 'bigtree') this.drawLeafy(c, p, big);
+    else this.prop(c, { ...p, x: 0, y: 0 });
+    return (this.treeSp[key] = { cv: cv2, hw, up });
+  },
+  drawLeafy(c, p, big) {
+    const s = p.s * (big ? 0.82 : 1), rnd = rng(p.v * 977 + 31), pal = p.pal;
+    const R0 = (big ? 40 : 25) * s, th = (big ? 30 : 17) * s, cy = -th - R0 * 0.55, N = big ? 17 : 11;
+    c.fillStyle = '#0000003a'; c.beginPath(); c.ellipse(4 * s, 2, R0 * 0.95, R0 * 0.28, 0, 0, 7); c.fill();
+    // tronco con raíces, corteza y dos ramas hacia la copa
+    const tw = (big ? 7 : 4.2) * s;
+    c.fillStyle = lg(c, -tw, 0, tw, 0, '#8a5c2e', '#3e220e'); c.strokeStyle = '#25140a'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(-tw * 1.9, 3); c.quadraticCurveTo(-tw * 0.7, -2, -tw * 0.8, -th); c.lineTo(tw * 0.8, -th); c.quadraticCurveTo(tw * 0.7, -2, tw * 1.9, 3); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = '#25140a55'; c.lineWidth = 0.8; c.beginPath(); for (let i = -1; i <= 1; i++) { c.moveTo(i * tw * 0.45, -2); c.lineTo(i * tw * 0.35, -th * 0.9); } c.stroke();
+    c.strokeStyle = '#4a2c14'; c.lineWidth = tw * 0.45; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(0, -th * 0.7); c.lineTo(-R0 * 0.45, cy + R0 * 0.1); c.moveTo(0, -th * 0.8); c.lineTo(R0 * 0.4, cy + R0 * 0.2); c.stroke();
+    // copa: lóbulos irregulares en tres capas (sombra, color, luz)
+    const lobes = [];
+    for (let i = 0; i < N; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * R0 * 0.78; lobes.push({ x: Math.cos(a) * d * 1.2, y: cy + Math.sin(a) * d * 0.78, r: R0 * (0.3 + rnd() * 0.2) }); }
+    lobes.sort((a, b) => a.y - b.y);
+    c.fillStyle = shade(pal[0], -0.35); for (const l of lobes) { c.beginPath(); c.arc(l.x + 1, l.y + 1.5, l.r + 1.6, 0, 7); c.fill(); }
+    for (const l of lobes) { c.fillStyle = lg(c, l.x - l.r, l.y - l.r, l.x + l.r * 0.8, l.y + l.r, pal[1], pal[0]); c.beginPath(); c.arc(l.x, l.y, l.r, 0, 7); c.fill(); }
+    for (const l of lobes) if (l.y < cy + R0 * 0.25) { const gr = c.createRadialGradient(l.x - l.r * 0.35, l.y - l.r * 0.4, 1, l.x - l.r * 0.2, l.y - l.r * 0.25, l.r * 0.8); gr.addColorStop(0, pal[2]); gr.addColorStop(1, pal[2] + '00'); c.fillStyle = gr; c.beginPath(); c.arc(l.x, l.y, l.r * 0.92, 0, 7); c.fill(); }
+    for (let i = 0; i < (big ? 60 : 28); i++) { // hojas sueltas
+      const l = lobes[(rnd() * lobes.length) | 0], a = rnd() * 6.283, d = Math.sqrt(rnd()) * l.r * 0.85, hx = l.x + Math.cos(a) * d, hy = l.y + Math.sin(a) * d;
+      c.fillStyle = rnd() < 0.5 ? pal[2] + 'aa' : shade(pal[0], -0.2) + '88'; c.beginPath(); c.ellipse(hx, hy, 2.2 * s, 1.3 * s, a, 0, 7); c.fill();
+    }
+    if (p.fruit) for (let i = 0; i < (big ? 7 : 3); i++) { const l = lobes[(rnd() * lobes.length) | 0]; c.fillStyle = i % 2 ? '#ffb22e' : '#ff6b3a'; c.strokeStyle = '#5a2a08'; c.lineWidth = 0.7; c.beginPath(); c.arc(l.x + (rnd() - 0.5) * l.r, l.y + rnd() * l.r * 0.6, 2.6 * s, 0, 7); c.fill(); c.stroke(); }
+  },
+  drawTrees(c, t, low) {
+    const K = this.K, list = this.treeList || [];
+    for (const p of list) {
+      const sp = p._sp || (p._sp = this.treeSprite(p));
+      const amp = p.t === 'palm' ? 0.05 : p.t === 'pine' ? 0.022 : 0.032;
+      const sw = low ? 0 : (Math.sin(t * 1.15 + p.x * 0.011 + p.y * 0.017) * 0.6 + Math.sin(t * 2.4 + p.x * 0.031) * 0.25) * amp;
+      c.setTransform(K, 0, -sw * K, K, p.x * K, p.y * K);
+      c.drawImage(sp.cv, -sp.hw, -sp.up, sp.cv.width / K, sp.cv.height / K);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
   },
 
   riverPts(R, nodes, W, H, idx, start) {

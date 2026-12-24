@@ -152,3 +152,6 @@ Mantener pulsado un edificio propio y pasar el ratón sobre otros edificios prop
 - El ancho del mundo se adapta a la proporción de la ventana al empezar cada partida (840–1400 de ancho, alto fijo 640), así el mapa llena el navegador sin barras. Ancho mínimo 900 px y alto mínimo 560 px (por debajo aparece scroll).
 - Caminos: Bézier cúbica con curvas en S (`edgeBez` en art.js) en vez de una sola curva suave.
 - Menú de pausa (botón Menu o Esc sin selección): reanudar, reiniciar, opciones, cómo jugar, abandonar. Opciones (también en el menú principal): volumen, calidad gráfica, flechas de selección, velocidad inicial y pantalla completa; se guardan en localStorage.
+
+## 20. Árboles dinámicos
+Los árboles (frondoso, grande, pino y palmera) ya no van en la capa de fondo: cada uno se pinta una vez en un sprite (copa de lóbulos irregulares en tres capas, hojas sueltas, tronco con raíces y ramas) y se dibuja cada fotograma con un balanceo suave (`Art.drawTrees`, apagado en calidad baja). Los árboles grandes ya no se colocan delante de la cascada.
