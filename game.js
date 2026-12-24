@@ -657,7 +657,7 @@ function arrowHead(c, x, y, ang, sz, col) {
   c.beginPath(); c.moveTo(0, 0); c.lineTo(-sz, -sz * 0.62); c.lineTo(-sz * 0.7, 0); c.lineTo(-sz, sz * 0.62); c.closePath(); c.fill(); c.stroke(); c.restore();
 }
 function drawSelectionArrows(c) {
-  const srcs = new Set(G.selected); if (G.drag) srcs.add(G.drag.from);
+  const srcs = new Set(G.selected); if (G.drag) { srcs.add(G.drag.from); if (G.dragSel) G.dragSel.forEach((id) => srcs.add(id)); }
   if (!srcs.size) return;
   const t = performance.now() / 1000, bob = Math.sin(t * 6) * 3;
   for (const id of srcs) { // flechas laterales que apuntan al edificio seleccionado
@@ -826,20 +826,24 @@ cv.addEventListener('pointerdown', (e) => {
   if (ub) { if (upgradeNode(ub)) { Sound.up(); G.terrDirty = true; } updateInfo(); return; }
   if (G.casting) { G.pdown = { x: p.x, y: p.y, node: n }; return; }
   G.pdown = { x: p.x, y: p.y, node: n };
-  if (n && n.owner === 1) G.drag = { from: n.id };
+  if (n && n.owner === 1) { G.drag = { from: n.id }; G.dragSel = new Set([n.id]); }
 });
-cv.addEventListener('pointermove', (e) => { if (G) G.mouse = toWorld(e); });
+cv.addEventListener('pointermove', (e) => {
+  if (!G) return; G.mouse = toWorld(e);
+  if (G.drag && G.dragSel) { const h = nodeAt(G.mouse.x, G.mouse.y); if (h && h.owner === 1) G.dragSel.add(h.id); } // al arrastrar sobre tus edificios se van sumando
+});
 cv.addEventListener('pointerup', (e) => {
   if (!G || G.over || G.paused || !G.pdown) return;
   const p = toWorld(e), n = nodeAt(p.x, p.y), down = G.pdown;
   G.pdown = null; const drag = G.drag; G.drag = null;
   if (G.casting) { applySpellAt(p); return; }
   const moved = Math.hypot(p.x - down.x, p.y - down.y) > 12;
+  const passed = G.dragSel || new Set(); G.dragSel = null;
   if (drag && moved) {
-    if (n && n.id !== drag.from) {
-      if (!G.selected.has(drag.from)) G.selected = new Set([drag.from]);
-      sendSelected(n.id);
-    }
+    // los edificios tuyos por los que pasó el arrastre se seleccionan todos; si termina en otro edificio, atacan/refuerzan juntos
+    const base = G.selected.has(drag.from) ? [...G.selected] : [];
+    G.selected = new Set([...base, ...passed, drag.from].filter((id) => G.nodes[id].owner === 1));
+    if (n && n.id !== drag.from) sendSelected(n.id);
   } else if (n) {
     if (n.owner === 1) {
       const now = performance.now(), dbl = lastTap.id === n.id && now - lastTap.t < 380; lastTap = { id: n.id, t: now };
@@ -941,7 +945,7 @@ function updateInfo() {
   if (!G) return;
   const sel = [...G.selected].map((id) => G.nodes[id]).filter((n) => n.owner === 1);
   const info = $('#info');
-  if (!sel.length) info.textContent = 'Toca tus edificios para seleccionarlos y luego un destino. También puedes arrastrar; doble clic sobre un edificio tuyo para reforzarlo.';
+  if (!sel.length) info.textContent = 'Toca tus edificios para seleccionarlos y luego un destino. Arrastra sobre varios edificios tuyos y suelta en el objetivo para atacar con todos; doble clic sobre uno tuyo para reforzarlo.';
   else if (sel.length === 1) {
     const n = sel[0];
     info.textContent = `${TYPES[n.type].name} nv.${n.lvl} · ⚔ ${Math.floor(n.troops)}/${nodeCap(n)} · ${TYPES[n.type].info}` + (n.lvl >= MAX_LVL ? ' · nivel máx.' : n.up > 0 ? ' · mejorando…' : n.troops >= nodeCap(n) / 2 ? ` · mejora: −${upgradeCost(n)} tropas, ${UPGRADE_TIME} s` : ` · mejora al llegar a ${Math.ceil(nodeCap(n) / 2)} tropas`);
@@ -1150,6 +1154,7 @@ function helpScreen() {
   screen(`<h2>Cómo jugar</h2>
     <p><b>Objetivo:</b> conquista todos los edificios enemigos. Ganas más estrellas cuanto más rápido lo logres.</p>
     <p><b>Enviar tropas:</b> toca uno de tus edificios y luego el objetivo: sale la <b>mitad</b> de sus soldados (o el % elegido). También puedes arrastrar. Si superan a la guarnición, el edificio es tuyo.</p>
+    <p><b>Atacar con varios a la vez:</b> mantén pulsado uno de tus edificios y, sin soltar, pasa el ratón sobre los demás edificios tuyos que quieras sumar; suelta sobre el objetivo y todos atacan juntos.</p>
     <p><b>Reforzar:</b> selecciona uno o varios edificios tuyos y haz <b>doble clic</b> sobre otro edificio tuyo para pasarle tropas (así mejoras más rápido, y las torres, que no generan soldados, también). La <b>flecha roja</b> sobre un edificio lo mejora al pulsarla.</p>
     <p><b>Edificios:</b> 🏰 <b>Fortaleza</b> (defiende mejor) · 🏠 <b>Casas</b> (generan soldados) · 🗼 <b>Torre</b> (no genera; dispara a los enemigos que pasan por su círculo) · 🐎 <b>Establo</b> (tropas al doble de velocidad) · ⚔ <b>Armería</b> (tropas con doble fuerza).</p>
     <p><b>Mejorar</b> cuesta la <b>mitad de las tropas</b> del edificio y sube su capacidad y producción. Lo que excede la capacidad se pierde.</p>

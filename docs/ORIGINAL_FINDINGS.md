@@ -144,3 +144,6 @@ Todos los tipos suben ahora hasta el **nivel 5** (4 mejoras): capacidad 10/20/30
 La producción medida en el original (capacidad ÷ 20 por segundo) hacía casi imposible conquistar edificios de nivel alto en BattleLands (un castillo nivel 5 con defensa ×2 recuperaba 5 tropas/s). Se añadió `PROD_SCALE = 0.5`: toda la producción se reduce a la mitad (castillo nivel 5: 2,5/s; casa nivel 3: 0,75/s). Es una desviación consciente de lo medido; para volver al valor del original basta poner `PROD_SCALE = 1`. Las tablas `prod` de cada tipo siguen con los valores medidos.
 
 Formación: los soldados marchan en fila siguiendo el camino detrás del líder (1 de frente hasta 20 unidades, 2 hasta 60, 3 hasta 120, 4 por encima), y salen del edificio uno tras otro. Función `armyPointAt`.
+
+## 18. Selección por arrastre
+Mantener pulsado un edificio propio y pasar el ratón sobre otros edificios propios los suma a la selección; al soltar sobre un edificio, todos los seleccionados atacan (o refuerzan, si el destino es propio). Soltar en terreno vacío deja seleccionados los que se recorrieron. Probado: arrastre desde 1 edificio sobre 2 más hasta un neutral → 3 ejércitos.
