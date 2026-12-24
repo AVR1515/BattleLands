@@ -65,3 +65,17 @@ Comprobado: fortaleza +5 tropas en 5 s, casa nivel 2 +5 en 5 s, mejora cuesta 5 
 - **Mejora confirmada otra vez:** 10→20 paga 5, 20→30 paga 10 (la mitad), sube un nivel de capacidad. MEDIDO.
 - **IA:** ver filas E1–E3 del checklist. Mejora antes de atacar y su primer objetivo es un neutral, no el jugador. En BattleLands `aiThink` ya mejora cuando está lleno (`game.js` ~línea 434); queda por comprobar si ataca neutrales antes que al jugador.
 - Sin medir todavía: torre, establo, armería, tienda, hechizos, victoria/derrota y estrellas (no se terminó el nivel), velocidad de tropa, mundos Desierto/Iceberg/Islas, audio, vídeo.
+
+## 7. Cuarta sesión: ayuda del juego y partida completa de Forest 2
+- **Ayuda integrada (3 páginas), leída y resumida con mis palabras:**
+  - Atacar: clic en mis edificios y luego en el enemigo. Reforzar: clic en mis edificios y **doble clic** en el edificio amigo. Mejorar: flecha roja sobre el edificio. **Clic derecho deselecciona todo.** MEDIDO (texto).
+  - **Armería:** las tropas son el doble de fuertes; se envían tropas normales a la armería para fortalecerlas. **Establo:** caballería al doble de velocidad; se envían tropas normales al establo. **Castillo:** el doble de difícil de atacar y genera oro al doble de ritmo. **Torre:** dispara a enemigos y no genera soldados. MEDIDO (texto); sin probar en combate.
+  - Idea de diseño importante: armería y establo parecen ser *estaciones de conversión*: no se dice que produzcan soldados. BattleLands les da producción baja propia (0.35–0.8/s, estimada). Verificar si producen o no antes de cambiar.
+- **Oro:** aparecen etiquetas flotantes "+$N" sobre los edificios, así que el oro lo generan los edificios (castillo al doble). El ritmo total observado fue ≈1/s con la base inicial. Aplicación pendiente: BattleLands solo da oro al ganar.
+- **Atacar a distancia:** funciona cuando el camino hasta el objetivo pasa solo por edificios propios (cinco edificios enviaron a la vez a un neutral lejano). Corrige la nota de la sección 6: antes no salía nada porque entre medias había un neutral o enemigo. MEDIDO.
+- **Capturar a un enemigo (no solo a un neutral) también baja el edificio a capacidad 10** (casa de 30 recuperada pasó a 10/10). MEDIDO.
+- **Exceso de capacidad:** un edificio capturado mostró 16/10 y estaba en 10/10 unos 9 s después (decae al menos ~0.7/s). APROX.
+- **IA:** en la segunda partida, la IA despertó a los ~90 s, mejoró sus chozas a 20/30/40 y empezó a recapturar mis casas pequeñas mientras yo atacaba. Es agresiva con edificios de capacidad 10.
+- **Trofeos:** hay logros con nombre (p. ej. uno por pulsar Restart). Sala de 20 casillas. MEDIDO.
+- **No conseguí ganar Forest 2**, así que los niveles con torres, establos y armerías siguen bloqueados y **no se pudieron medir en partida** (alcance, daño y cadencia de torre; producción de establo y armería).
+- **Cambio aplicado:** `TYPES.castle.def = 2` (antes 1.5).

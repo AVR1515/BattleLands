@@ -13,11 +13,11 @@ Cómo medir: tiempos con cronómetro del sistema o contando en vídeo; píxeles 
 | A5 | Tropas mínimas para poder mejorar | 6 | |
 | A6 | Fracción enviada por clic (¿siempre mitad? ¿hay selector?) | 50 % + selector | Al enviar sale exactamente la mitad: 40/40 → 20/40 (dos veces). Selección: clic en el edificio propio y clic en el objetivo. Medido, ver 04_. |
 | A7 | Qué pasa con el exceso sobre la capacidad | decae 1/s | |
-| A8 | Bono de defensa de la fortaleza | ×1.5 | |
-| A9 | Torre: alcance (px y relativo al sprite), cadencia, daño, qué ve el jugador al disparar | 92 px, 0.95 s, 1 | |
+| A8 | Bono de defensa de la fortaleza | ×2 (antes ×1.5) | La ayuda del juego dice que el castillo es el doble de difícil de atacar. Aplicado en TYPES.castle.def = 2. Medido (texto de ayuda, no probado en combate). |
+| A9 | Torre: alcance (px y relativo al sprite), cadencia, daño, qué ve el jugador al disparar | 92 px, 0.95 s, 1 | La ayuda dice que la torre dispara a los combatientes enemigos y no genera soldados. Alcance, cadencia y daño: SIN VERIFICAR. |
 | A10 | Velocidad de una tropa a pie (px/s o tiempo para cruzar un camino de longitud conocida) | 75 px/s | |
-| A11 | Establo: factor de velocidad exacto; ¿son caballos visibles? | ×2 | |
-| A12 | Armería: factor de fuerza exacto; ¿cómo se distingue visualmente? | ×2 | |
+| A11 | Establo: factor de velocidad exacto; ¿son caballos visibles? | ×2 | La ayuda dice caballería ×2 de velocidad y que se envían tropas normales AL establo para convertirlas en caballería. Sin probar en partida. |
+| A12 | Armería: factor de fuerza exacto; ¿cómo se distingue visualmente? | ×2 | La ayuda dice soldados ×2 de fuerza y que se envían tropas normales A la armería para volverlas más fuertes. Sin probar en partida. |
 | A13 | Resolución de combate cuando atacan N contra M (haz 5–6 pruebas controladas y anota N, M, resultado) | atk−def | Pruebas: 19 vs 13 capturó con 6 restantes; 30 vs 30 dejó al neutral en 9/30 y no lo capturó (los grupos llegan por separado); 20 vs 20 no capturó; el contador del neutral pasó 20→9→14→20. No parece una simple resta atk-def. Resolución exacta SIN VERIFICAR (faltan pruebas con otras cantidades). Medido, parcial. |
 | A14 | Choque de ejércitos enemigos en el camino: ¿ocurre? ¿cómo se resuelve? | sí, por poder | |
 | A15 | Tropas que quedan al capturar | (atk−def)/poder | Caso medido: 19 atacantes contra 13 defensores dejaron 6/10 al capturar, y la captura dio "You pillaged 10 coins!". Medido (1 caso). |

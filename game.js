@@ -6,7 +6,7 @@ const W = 1000, H = 640;
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura'];
 const TYPES = {
-  castle:  { name: 'Fortaleza', prod: [1.0, 2.0, 3.0, 5.0],   cap: [20, 40, 60, 100], def: 1.5, info: 'defensa ×1.5' },
+  castle:  { name: 'Fortaleza', prod: [1.0, 2.0, 3.0, 5.0],   cap: [20, 40, 60, 100], def: 2.0, info: 'defensa ×2' },
   village: { name: 'Casas',     prod: [0.5, 1.0, 1.5, 2.0],   cap: [10, 20, 30, 40],  def: 1.0, info: 'genera soldados' },
   tower:   { name: 'Torre',     prod: [0, 0, 0, 0],            cap: [10, 20, 30, 40],  def: 1.0, info: 'no genera: aloja tropas y dispara a los enemigos' },
   stable:  { name: 'Establo',   prod: [0.35, 0.5, 0.65, 0.8], cap: [10, 20, 30, 40],  def: 1.0, info: 'tus tropas salen a caballo (doble de rápidas)' },

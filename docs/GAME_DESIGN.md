@@ -17,7 +17,7 @@ Los valores salen de `game.js` (tablas `TYPES`, `DIFFS`, `SHOP`, `SPELLS`, `WORL
 ## 2. Edificios (`TYPES`)
 | Tipo | Nombre | Produce (tropas/s por nivel 1–4) | Capacidad (nivel 1–4) | Defensa | Especial |
 |---|---|---|---|---|---|
-| castle | Fortaleza | 1.0 / 1.3 / 1.6 / 2.0 | 20 / 40 / 60 / 100 | ×1.5 | Mejor defensa **[CONFIRMADO]**; números **[ESTIMADO]** |
+| castle | Fortaleza | 1.0 / 2.0 / 3.0 / 5.0 | 20 / 40 / 60 / 100 | ×2 | Defensa ×2 **[CONFIRMADO: ayuda del original]**; producción = capacidad ÷ 20 **[CONFIRMADO]**; capacidades de castillo **[ESTIMADO]** |
 | village | Casas | 0.5 / 1.0 / 1.5 / 2.0 | 10 / 20 / 30 / 40 | ×1 | Genera soldados. Capacidades 10/20/30/40 y producción = capacidad ÷ 20 por segundo **[CONFIRMADO: medido en el original]** |
 | tower | Torre | 0 | 10 / 20 / 30 / 50 | ×1 | No genera. Aloja tropas y dispara a ejércitos enemigos en su radio **[CONFIRMADO]** |
 | stable | Establo | 0.35 / 0.5 / 0.65 / 0.8 | 10 / 20 / 30 / 50 | ×1 | Tropas enviadas desde aquí van al **doble de velocidad** **[CONFIRMADO]** |
