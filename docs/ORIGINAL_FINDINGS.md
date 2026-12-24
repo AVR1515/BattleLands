@@ -107,3 +107,10 @@ Fuentes: vídeos públicos de partidas en YouTube (canal "sipason": niveles de I
 - **Castillo (original):** edificio de piedra clara con 3 torretas puntiagudas del color del dueño y puerta en arco; en niveles altos, más torretas. Se vio con capacidad 40/40 y 50/50 en los mundos Forest 4 e Island. Hay que comprobar si el castillo llega a 50 (BattleLands usa 100 en nivel 4, estimado).
 - **Establo y armería:** en los vídeos solo se ven como cobertizos pequeños de tablas con pendón rojo y capacidades 10/10 y 20/20; la resolución no permite distinguir el aspecto por nivel ni cuál es cuál. **SIN VERIFICAR.** Se necesita una captura propia (usuario) de uno mejorado.
 - **Mapa de Island:** hay hasta 4 bandos a la vez (rojo, azul, verde, amarillo), puentes de madera entre islas y torres neutrales de nivel alto que paran refuerzos. Una guía de un vídeo menciona que los verdes no atacan hasta mejorar 3 edificios.
+
+## 11. Capturas aportadas por el usuario (edificios en fases altas)
+Cinco recortes de partida del original, vistos solo como referencia (no se guardan en el repositorio).
+- **Establo (lectura probable, no segura):** casita de tejados en capas del color del dueño, torreta pequeña de techo cónico y un pendón alto y puntiagudo con silueta de caballo, más placas con flechas. Aplicado: pendón con caballo (nivel 2+) y torreta (nivel 3+).
+- **Armería (fragua):** tejado rojo, chimenea alta y arco de horno encendido al frente, con vigas de madera. Aplicado: brillo en la chimenea de la fragua.
+- **Casa en fases altas:** alas de tejado a ambos lados, una pila de monedas junto a la casa y capacidades 40 y 50 (16/50, 8/40).
+- **Capacidades:** aparecen 60/50 y 79/50 (exceso sobre la capacidad) y 50 como tope en casas y otros tipos. **Pregunta abierta:** ¿hay un quinto nivel o la capacidad sube por mejoras de la tienda? En Forest 2 el tope fue 40. No se cambió la capacidad.

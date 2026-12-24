@@ -445,6 +445,12 @@
       c.fillStyle = '#d9b64a'; c.fillRect(85, wt - 7, 2, 3);
       c.strokeStyle = '#e9c54a'; c.lineWidth = 1.2; for (const sx of [30, 55, 80]) { arch(c, sx, bt - 4, sx === 55 ? 26 : 18, sx === 55 ? 25 : 19); c.stroke(); }
     }
+    if (lvl >= 3) roundTower(c, bx - 1, bt, 10, 24, roof, R, { cone: 13, slits: [[0.5, 0.4]] }); // torreta de techo cónico
+    if (lvl >= 2) { // pendón alto con silueta de caballo
+      const px = 98, pt = wt - 22; c.strokeStyle = '#4a3320'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(px, bt - 4); c.lineTo(px, pt - 3); c.stroke();
+      c.fillStyle = shade(roof, -0.25); c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.moveTo(px - 4.5, pt); c.lineTo(px + 4.5, pt); c.lineTo(px + 4.5, pt + 16); c.lineTo(px, pt + 25); c.lineTo(px - 4.5, pt + 16); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#f3ecdd'; c.beginPath(); c.moveTo(px - 2.6, pt + 15); c.lineTo(px - 2.2, pt + 8); c.lineTo(px - 0.6, pt + 4.5); c.lineTo(px + 1.4, pt + 5); c.lineTo(px + 1.2, pt + 7); c.lineTo(px + 2.8, pt + 9.5); c.lineTo(px + 1.6, pt + 10.5); c.lineTo(px + 0.4, pt + 9.6); c.lineTo(px + 0.2, pt + 15); c.closePath(); c.fill();
+    }
     // bebedero y heno
     c.fillStyle = lg(c, 0, bt - 4, 0, bt + 3, '#8d5e33', '#5b3a1c'); c.strokeStyle = INK; c.lineWidth = 0.9; c.fillRect(90, bt - 3, 14, 5); c.strokeRect(90, bt - 3, 14, 5); c.fillStyle = '#5aa9d8'; c.fillRect(91, bt - 3, 12, 1.6);
     hayBale(c, 12, bt + 3, 0.9); if (lvl >= 2) hayBale(c, 22, bt + 5, 0.8);
@@ -470,6 +476,7 @@
     arch(c, dx, bt, dw, dh); c.fillStyle = lg(c, dx - 8, 0, dx + 8, 0, '#7c512a', '#4b2f16'); c.fill();
     c.strokeStyle = 'rgba(30,16,6,.6)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(dx, bt - dh); c.lineTo(dx, bt); c.stroke();
     c.strokeStyle = '#2d2d33'; c.lineWidth = 1.5; for (const yy of [bt - 15, bt - 6]) { c.beginPath(); c.moveTo(dx - 8, yy); c.lineTo(dx + 8, yy); c.stroke(); }
+    { const g = c.createRadialGradient(chx + 4.5, wt - 31, 0, chx + 4.5, wt - 31, 11); g.addColorStop(0, 'rgba(255,170,60,.7)'); g.addColorStop(1, 'rgba(255,100,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(chx + 4.5, wt - 31, 11, 0, 7); c.fill(); } // brillo de la chimenea de la fragua
     // fragua encendida (ventana)
     const fx = bx + 8, fy = wt + 12; c.fillStyle = '#16100a'; c.fillRect(fx, fy, 13, 10); const fg = c.createRadialGradient(fx + 6.5, fy + 6, 0.5, fx + 6.5, fy + 6, 9); fg.addColorStop(0, 'rgba(255,220,100,1)'); fg.addColorStop(0.5, 'rgba(255,120,20,.85)'); fg.addColorStop(1, 'rgba(255,60,0,0)'); c.fillStyle = fg; c.fillRect(fx, fy, 13, 10); c.strokeStyle = INK; c.lineWidth = 1.1; c.strokeRect(fx, fy, 13, 10);
     // rótulo con espadas cruzadas
