@@ -68,7 +68,7 @@ Cómo medir: tiempos con cronómetro del sistema o contando en vídeo; píxeles 
 ## E. Comportamiento de la IA
 | # | Qué observar | Notas |
 |---|---|---|
-| E1 | ¿Cuándo ataca el rival por primera vez? (tiempo en cada dificultad) | |
-| E2 | ¿Ataca con la mitad igual que el jugador? ¿Mejora edificios? | |
-| E3 | ¿Prioriza algún tipo de edificio? ¿Defiende? ¿Se coordina entre varios reinos? | |
-| E4 | ¿Los rivales pelean entre sí? | |
+| E1 | ¿Cuándo ataca el rival por primera vez? (tiempo en cada dificultad) | Forest 2 (dificultad 1ª): la IA se mantuvo quieta durante el tutorial; al acabar, primero MEJORÓ sus 3 edificios a capacidad 40 en ~40 s y su primer ataque fue unos 90 s después. Otras dificultades: SIN VERIFICAR. Medido, 1 nivel. |
+| E2 | ¿Ataca con la mitad igual que el jugador? ¿Mejora edificios? | Sí mejora (10→20→30→40, pagando la mitad de sus tropas) y lo hace antes de atacar. Ataca con grupos de ~28–30 tropas. Medido. |
+| E3 | ¿Prioriza algún tipo de edificio? ¿Defiende? ¿Se coordina entre varios reinos? | Primer objetivo: el neutral más fuerte y cercano (el de 40), no al jugador; al capturarlo quedó en capacidad 10. Después atacó una casa mía. Defensa y coordinación: SIN VERIFICAR. Medido, 1 nivel. |
+| E4 | ¿Los rivales pelean entre sí? | SIN VERIFICAR (Forest 2 solo tiene 1 rival). |

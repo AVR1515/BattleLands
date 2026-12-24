@@ -56,3 +56,12 @@ Cambios aplicados en `game.js` (verificados con simulación en el navegador):
 2. Neutrales generados empiezan llenos (`TYPES[tipo].cap[0]`, ×1.3 en torres) en vez de 4–12 al azar.
 3. `drawLabel`: los neutrales también muestran `tropas / capacidad`.
 Comprobado: fortaleza +5 tropas en 5 s, casa nivel 2 +5 en 5 s, mejora cuesta 5 con 10 tropas, sin errores de consola.
+
+## 6. Tercera sesión: red de caminos, capturas e IA (Forest 2)
+- **Solo se envía a edificios conectados por camino.** Clics sobre un destino no vecino no envían nada; hay que encadenar capturas. MEDIDO. BattleLands ya usa `G.adj`; sin cambio.
+- **Capturar un neutral lo deja en capacidad 10 (nivel 1)**, sea cual fuera la capacidad original (20, 30 y 40 observados; también cuando lo captura la IA). Los neutrales del original tienen niveles distintos (en Forest 2: 20, 30, 30, 30 y 40). MEDIDO (4 casos). No aplicado: en BattleLands todos los neutrales son nivel 1 y habría que rediseñar generación y saqueo.
+- **Saqueo al capturar:** +~10 monedas con un neutral de 20. Con uno de 30 la cifra no se leyó. No aplicado.
+- **Combate:** tres casos más (30 contra 30 → quedan ≈2–3 al neutral; 35 contra 30 → quedan 3 al capturar; 26 contra 30 → quedan ~4) son compatibles con la resta simple con una pequeña ventaja del defensor (≤10 %) o con redondeos. APROX. Sin cambio en `arrive()`.
+- **Mejora confirmada otra vez:** 10→20 paga 5, 20→30 paga 10 (la mitad), sube un nivel de capacidad. MEDIDO.
+- **IA:** ver filas E1–E3 del checklist. Mejora antes de atacar y su primer objetivo es un neutral, no el jugador. En BattleLands `aiThink` ya mejora cuando está lleno (`game.js` ~línea 434); queda por comprobar si ataca neutrales antes que al jugador.
+- Sin medir todavía: torre, establo, armería, tienda, hechizos, victoria/derrota y estrellas (no se terminó el nivel), velocidad de tropa, mundos Desierto/Iceberg/Islas, audio, vídeo.
