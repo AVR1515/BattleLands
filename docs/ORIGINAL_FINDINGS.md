@@ -142,3 +142,5 @@ Todos los tipos suben ahora hasta el **nivel 5** (4 mejoras): capacidad 10/20/30
 
 ## 17. Regeneración más lenta (pedido del usuario)
 La producción medida en el original (capacidad ÷ 20 por segundo) hacía casi imposible conquistar edificios de nivel alto en BattleLands (un castillo nivel 5 con defensa ×2 recuperaba 5 tropas/s). Se añadió `PROD_SCALE = 0.5`: toda la producción se reduce a la mitad (castillo nivel 5: 2,5/s; casa nivel 3: 0,75/s). Es una desviación consciente de lo medido; para volver al valor del original basta poner `PROD_SCALE = 1`. Las tablas `prod` de cada tipo siguen con los valores medidos.
+
+Formación: los soldados marchan en fila siguiendo el camino detrás del líder (1 de frente hasta 20 unidades, 2 hasta 60, 3 hasta 120, 4 por encima), y salen del edificio uno tras otro. Función `armyPointAt`.

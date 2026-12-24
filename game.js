@@ -616,23 +616,39 @@ function drawKnight(c, x, y, col, f, ph, s, gold) {
   c.fillStyle = col; c.strokeStyle = gold ? '#ffd84a' : '#fff'; c.beginPath(); c.arc(-3.5, -3 - bob, 3, 0, 7); c.fill(); c.stroke();
   c.restore();
 }
+// Punto del camino a una distancia d detrás del líder (para marchar en fila siguiendo las curvas)
+function armyPointAt(a, d) {
+  let seg = a.seg, pos = a.pos - d;
+  while (pos < 0 && seg > 0) { seg--; pos += dist(G.nodes[a.path[seg]], G.nodes[a.path[seg + 1]]); }
+  if (pos < 0) return null; // todavía dentro del edificio de origen
+  const i = a.path[seg], j = a.path[seg + 1]; if (j === undefined) return null;
+  const t = pos / dist(G.nodes[i], G.nodes[j]), p = edgePoint(G.nodes, i, j, t), q = edgePoint(G.nodes, i, j, Math.min(1, t + 0.03));
+  return { x: p.x, y: p.y + 8, dx: q.x - p.x, dy: q.y - p.y };
+}
 function drawArmy(c, a) {
   const f = a.fx || 1, t = performance.now() / 1000, col = OWNER_COLOR[a.owner];
   if (a.boss) { c.strokeStyle = '#ff3a2a'; c.lineWidth = 3; c.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 120); c.beginPath(); c.ellipse(a.x - 10 * f, a.y + 4, 40, 24, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
   const knights = a.fast, n = Math.max(1, Math.min(a.boss ? 24 : 150, Math.round(a.count))); // un soldado por cada unidad
-  const s = knights ? Math.max(0.7, 1.05 - n * 0.012) : Math.max(0.78, 1.25 - n * 0.02);
-  const m = Math.max(1, Math.round(Math.sqrt(n * 0.9))), dx = (knights ? 21 : 13) * s, dy = (knights ? 13 : 11) * s;
+  const s = knights ? Math.max(0.75, 1.05 - n * 0.01) : Math.max(0.82, 1.25 - n * 0.015);
+  const abreast = n <= 20 ? 1 : n <= 60 ? 2 : n <= 120 ? 3 : 4, sp = (knights ? 17 : 9.5) * s, lat = (knights ? 13 : 9) * s;
   const slots = [];
-  for (let i = 0; i < n; i++) { const col2 = Math.floor(i / m), row = i % m, cnt = Math.min(m, n - col2 * m); slots.push([a.x - col2 * dx * f - (row % 2) * dx * 0.35 * f, a.y + (row - (cnt - 1) / 2) * dy, i]); }
+  for (let i = 0; i < n; i++) {
+    const rank = Math.floor(i / abreast), lane = i % abreast;
+    const p = a.path ? armyPointAt(a, rank * sp + (lane % 2) * sp * 0.5) : { x: a.x - rank * sp * f, y: a.y, dx: f, dy: 0 };
+    if (!p) continue;
+    const L = Math.hypot(p.dx, p.dy) || 1, nx = -p.dy / L, ny = p.dx / L, off = (lane - (abreast - 1) / 2) * lat;
+    slots.push([p.x + nx * off, p.y + ny * off * 0.8, i, p.dx >= 0 ? 1 : -1]);
+  }
+  if (!slots.length) slots.push([a.x, a.y, 0, f]);
   slots.sort((p, q) => p[1] - q[1]);
-  for (const [px2, py2, i] of slots) { if (knights) drawKnight(c, px2, py2, col, f, t * 10 + i * 1.7, s, a.gold); else drawSoldier(c, px2, py2, col, f, t * 10 + i * 1.7, s, true, a.gold); }
-  // estandarte del grupo (delante)
+  for (const [px2, py2, i, ff] of slots) { if (knights) drawKnight(c, px2, py2, col, ff, t * 10 + i * 1.7, s, a.gold); else drawSoldier(c, px2, py2, col, ff, t * 10 + i * 1.7, s, true, a.gold); }
+  // estandarte del grupo (al frente de la fila)
   const px = a.x + 4 * f, py = a.y - 10 * s; c.strokeStyle = '#5a3a1c'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(px, py + 4); c.lineTo(px, py - 24); c.stroke();
   const wv = Math.sin(t * 7) * 1.5; c.fillStyle = col; c.strokeStyle = '#1b1208'; c.lineWidth = 1;
   c.beginPath(); c.moveTo(px, py - 24); c.lineTo(px + 10 * f, py - 22 + wv); c.lineTo(px + 8.5 * f, py - 18.5 - wv * 0.5); c.lineTo(px + 10 * f, py - 15 + wv); c.lineTo(px, py - 14); c.closePath(); c.fill(); c.stroke();
-  const t2 = String(Math.round(a.count)), ly = a.y + (m * dy) / 2 + 14;
+  const t2 = String(Math.round(a.count));
   c.font = 'bold 14px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.lineWidth = 3.5; c.strokeStyle = '#1b1208'; c.strokeText(t2, a.x - 8 * f, ly); c.fillStyle = '#fff'; c.fillText(t2, a.x - 8 * f, ly);
+  c.lineWidth = 3.5; c.strokeStyle = '#1b1208'; c.strokeText(t2, a.x - 8 * f, a.y + 22); c.fillStyle = '#fff'; c.fillText(t2, a.x - 8 * f, a.y + 22);
 }
 
 // Flechas de selección y de ataque: qué tengo seleccionado y hacia dónde voy a enviar
