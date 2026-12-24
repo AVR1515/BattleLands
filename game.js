@@ -477,7 +477,7 @@ function resize() {
   cv.width = Math.round(W * kk); cv.height = Math.round(H * kk);
   cv._k = cv.width / W;
   const hud = $('#hud'); hud.style.width = W * scale + 'px'; hud.style.height = H * scale + 'px';
-  const fs = Math.max(11, Math.min(18, 16 * scale)); hud.style.fontSize = fs + 'px';
+  const fs = Math.max(11, Math.min(18, 16 * scale)); hud.style.fontSize = fs + 'px'; hud.classList.toggle('narrow', W * scale < 700);
   if (G) buildBackground();
 }
 let rsT = 0;
