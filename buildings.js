@@ -244,25 +244,26 @@
     return { apex: ay };
   }
 
-  const TOWER_APEX = { 1: 17, 2: 6, 3: 9, 4: 5 };
-  function tower(c, roof, lvl, owner, R) {
-    ground(c, R, lvl >= 4 ? 46 : 36, 13);
-    if (lvl >= 2 && lvl < 4) { // plinto escalonado
-      bricks(c, 33, BASE - 6, 44, 6, '#a39d8e', R, 3, 6); c.strokeStyle = INK; c.lineWidth = 1; c.strokeRect(33, BASE - 6, 44, 6);
+  const TOWER_APEX = { 1: 17, 2: 6, 3: 7, 4: 4 };
+  function tower(c, roof, lvl, owner, R) { // atalaya: siempre una sola torre esbelta (para no confundirla con un castillo)
+    ground(c, R, 34, 12);
+    if (lvl >= 2) { // peñasco / plinto de piedra
+      bricks(c, 36, BASE - 6, 38, 6, '#a39d8e', R, 3, 6); c.strokeStyle = INK; c.lineWidth = 1; c.strokeRect(36, BASE - 6, 38, 6);
     }
-    if (lvl >= 4) { // muralla baja con puerta y estandartes
-      const wl = 6, wr = 104, wt2 = BASE - 20;
-      c.save(); c.beginPath(); c.rect(wl, wt2, wr - wl, 19); c.clip(); bricks(c, wl, wt2, wr - wl, 19, '#a9a292', R, 4.2, 7); cyl(c, wl, wt2, wr - wl, 19, 0.2, 0.32); aoBottom(c, wl, BASE - 12, wr - wl, 12, 0.35); c.restore();
-      c.strokeStyle = INK; c.lineWidth = 1.3; c.strokeRect(wl, wt2, wr - wl, 19);
-      c.fillStyle = '#c4bdad'; c.lineWidth = 0.9; for (let x = wl; x < wr - 4; x += 8) { c.fillRect(x + 0.5, wt2 - 5, 5.4, 5.4); c.strokeRect(x + 0.5, wt2 - 5, 5.4, 5.4); }
-      for (const bx of [14, 96]) { c.fillStyle = roof; c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.moveTo(bx - 3.5, wt2 + 3); c.lineTo(bx + 3.5, wt2 + 3); c.lineTo(bx + 3.5, wt2 + 15); c.lineTo(bx, wt2 + 12); c.lineTo(bx - 3.5, wt2 + 15); c.closePath(); c.fill(); c.stroke(); }
-    }
-    if (lvl >= 3) {
-      const h4 = lvl >= 4;
-      for (const sx of [-1, 1]) roundTower(c, 55 + sx * (h4 ? 30 : 21), BASE - 3, h4 ? 14 : 12, h4 ? 32 : 24, roof, R, { cone: h4 ? 17 : 14, slits: [[0.5, 0.4]] });
-      roundTower(c, 55, BASE - 4, 32, 26, roof, R, { crenel: true, door: true, slits: [[0.28, 0.4], [0.72, 0.4]] });
-      roundTower(c, 55, BASE - 28, 24, h4 ? 26 : 26, roof, R, { orb: true, cone: h4 ? 22 : 18, slits: [[0.5, 0.35]], taper: 0.94 });
-      if (h4) { const g = c.createRadialGradient(55, BASE - 25, 0, 55, BASE - 25, 9); g.addColorStop(0, 'rgba(255,200,80,.85)'); g.addColorStop(1, 'rgba(255,120,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(55, BASE - 25, 9, 0, 7); c.fill(); }
+    const band = (cx, y, w) => { c.fillStyle = shade(roof, -0.05); c.strokeStyle = INK; c.lineWidth = 0.8; c.fillRect(cx - w / 2, y, w, 4.5); c.strokeRect(cx - w / 2, y, w, 4.5); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(cx - w / 2, y, w * 0.35, 4.5); };
+    if (lvl >= 3) { // torre de tres cuerpos: cuerpo ancho con almenas, cuerpo medio y linterna con tejado
+      roundTower(c, 55, BASE - 5, 26, lvl >= 4 ? 26 : 28, roof, R, { crenel: true, door: true, slits: [[0.5, 0.4]] });
+      const y1 = BASE - 5 - (lvl >= 4 ? 26 : 28) - 6; // cima del primer cuerpo
+      if (lvl >= 4) {
+        band(55, BASE - 5 - 14, 24);
+        roundTower(c, 55, y1 + 4, 20, 18, roof, R, { crenel: true, slits: [[0.5, 0.45]] });
+        band(55, y1 + 4 - 12, 18);
+        roundTower(c, 55, y1 - 16, 14, 12, roof, R, { orb: true, cone: 13, slits: [[0.5, 0.4]] });
+        const g = c.createRadialGradient(55, y1 - 20, 0, 55, y1 - 20, 8); g.addColorStop(0, 'rgba(255,214,110,.8)'); g.addColorStop(1, 'rgba(255,160,40,0)'); c.fillStyle = g; c.beginPath(); c.arc(55, y1 - 20, 8, 0, 7); c.fill();
+      } else {
+        roundTower(c, 55, y1 + 4, 19, 20, roof, R, { orb: true, cone: 18, slits: [[0.5, 0.4]] });
+        band(55, BASE - 5 - 12, 22);
+      }
     } else {
       roundTower(c, 55, BASE - (lvl >= 2 ? 5 : 0), lvl >= 2 ? 28 : 26, lvl >= 2 ? 46 : 40, roof, R, { orb: true, cone: 24, door: true, slits: lvl >= 2 ? [[0.5, 0.3], [0.5, 0.62]] : [[0.5, 0.3]] });
     }

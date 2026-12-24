@@ -117,3 +117,10 @@ Cinco recortes de partida del original, vistos solo como referencia (no se guard
 
 ## 12. Reforzar con doble clic y botón de mejora (aplicado)
 Según la ayuda del original: reforzar = clic en tus edificios y doble clic en el edificio amigo; la mejora se hace con una flecha roja sobre el edificio. En BattleLands: doble clic (en menos de 380 ms) sobre un edificio propio manda el % elegido de tropas desde todos los seleccionados hacia él, y una flecha roja sobre cada edificio mejorable (propio, nivel < 4, 6+ tropas) lo mejora al pulsarla. Probado con clics simulados: castillo 40→20 tropas, la torre recibe y sube de nivel 1 a 2.
+
+## 13. Reglas de mejora ajustadas (pedido del usuario)
+- Se puede mejorar un edificio cuando sus tropas llegan a la **mitad de su capacidad** (capacidad 30 → desde 15). El coste sigue siendo la mitad de las tropas actuales.
+- La mejora **tarda 3 s** (`UPGRADE_TIME`): el coste se paga al empezar, el edificio muestra un anillo de progreso con martillo y sube de nivel al terminar. No se puede mejorar dos veces a la vez.
+- Al **conquistar** un edificio (neutral o enemigo) vuelve al nivel 1 y cancela cualquier mejora en curso; el conquistador debe mejorarlo de nuevo (regla medida en el original).
+- **Torres:** rediseñadas como atalaya esbelta de uno a tres cuerpos (con bandas del color del dueño y orbe luminoso arriba), sin torreones laterales ni muralla, para no confundirlas con un castillo.
+- Probado por simulación: sin mejora con 9 de 10 necesarias, sí con 10; sigue en nivel 2 a los 2 s y sube a nivel 3 a los 3,2 s; con capacidad 30 no mejora a 14 pero sí a 15; capturar un nivel 3 lo deja en nivel 1.

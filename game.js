@@ -241,11 +241,17 @@ function sendArmy(from, toId, frac) {
   return true;
 }
 
+const UPGRADE_TIME = 3; // segundos que tarda una mejora
+const canUpgrade = (n) => n.lvl < MAX_LVL && !(n.up > 0) && n.troops >= nodeCap(n) / 2; // se puede mejorar al llegar a la mitad de la capacidad
 function upgradeNode(n) {
-  if (n.lvl >= MAX_LVL || n.troops < 6) return false;
-  n.troops -= upgradeCost(n); n.lvl++;
-  addFx(n.x, n.y, '⬆', '#ffe27a'); n.pop = 0.5; celebrate(n.x, n.y, '#ffd24a');
+  if (!canUpgrade(n)) return false;
+  n.troops -= upgradeCost(n); n.up = UPGRADE_TIME;
+  addFx(n.x, n.y, '🔨', '#ffe27a'); n.pop = 0.3;
   return true;
+}
+function finishUpgrade(n) {
+  n.up = 0; n.lvl++; n.pop = 0.5; G.terrDirty = true;
+  addFx(n.x, n.y, '⬆', '#ffe27a'); celebrate(n.x, n.y, '#ffd24a'); if (n.owner === 1) Sound.up();
 }
 
 function emit(k, x, y, o) { G.parts.push(Object.assign({ k, x, y, vx: 0, vy: 0, t: 0, life: 1, col: '#fff', size: 3, rot: 0 }, o)); }
@@ -278,7 +284,7 @@ function arrive(a, node) {
   }
   if (atk > defPow) {
     const prevOwner = node.owner;
-    node.owner = a.owner;
+    node.owner = a.owner; node.lvl = 1; node.up = 0; // al conquistar vuelve al nivel 1
     node.troops = Math.max(1, (atk - defPow) / pw);
     G.terrDirty = true; node.pop = 0.6;
     addFx(node.x + 24, node.y - 6, '-' + Math.round(prevTroops), '#ff6b5a');
@@ -357,6 +363,7 @@ function update(dt) {
   G.parts = G.parts.filter((p) => p.t < p.life);
   if (G.parts.length > 500) G.parts.splice(0, G.parts.length - 500);
   for (const n of G.nodes) {
+    if (n.up > 0) { n.up -= dt; if (n.up <= 0) { if (n.owner) finishUpgrade(n); else n.up = 0; } }
     if (n.pop > 0) n.pop = Math.max(0, n.pop - dt);
     if (n.hit > 0) n.hit = Math.max(0, n.hit - dt);
     if (n.owner && n.type === 'village') {
@@ -437,7 +444,7 @@ function aiThink(me, dt) {
   const ow = G.owners[me];
   // 1) Mejorar el edificio más rentable
   const calm = (n) => !G.adj[n.id].some((e) => { const o = G.nodes[e.to]; return o.owner !== me && o.owner !== 0 && o.troops > n.troops * 0.8; });
-  const ups = mine.filter((n) => n.lvl < MAX_LVL && n.troops >= nodeCap(n) * 0.9 && calm(n)).sort((a, b) => TYPES[b.type].prod[b.lvl - 1] - TYPES[a.type].prod[a.lvl - 1]);
+  const ups = mine.filter((n) => canUpgrade(n) && n.troops >= nodeCap(n) * 0.9 && calm(n)).sort((a, b) => TYPES[b.type].prod[b.lvl - 1] - TYPES[a.type].prod[a.lvl - 1]);
   if (ups.length && G.time > 8) upgradeNode(ups[0]);
   const hostile = (n) => n.owner !== me;
   const isFront = (n) => G.adj[n.id].some((e) => hostile(G.nodes[e.to]));
@@ -683,6 +690,12 @@ function render() {
       c.fillStyle = '#fff3d0'; c.beginPath(); c.moveTo(0, -7); c.lineTo(7, 1); c.lineTo(3, 1); c.lineTo(3, 7); c.lineTo(-3, 7); c.lineTo(-3, 1); c.lineTo(-7, 1); c.closePath(); c.fill(); c.stroke();
       c.restore();
     }
+    if (n.up > 0) { // mejora en curso: anillo de progreso con martillo
+      const b = upBtnPos(n), f = 1 - n.up / UPGRADE_TIME;
+      c.fillStyle = 'rgba(30,20,10,.82)'; c.strokeStyle = '#2a1a08'; c.lineWidth = 1.5; c.beginPath(); c.arc(b.x, b.y, 11, 0, 7); c.fill(); c.stroke();
+      c.strokeStyle = '#ffd24a'; c.lineWidth = 3.2; c.beginPath(); c.arc(b.x, b.y, 8.6, -Math.PI / 2, -Math.PI / 2 + f * 6.2832); c.stroke();
+      c.font = '11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff3d0'; c.fillText('🔨', b.x, b.y + 0.5);
+    }
     drawGarrison(c, n, sc);
     drawLabel(c, n, n.x, n.y + 31);
   }
@@ -730,7 +743,7 @@ function nodeAt(x, y) {
 }
 // Botón de mejora flotante sobre el edificio (como el original): flecha que aparece si se puede mejorar
 function upBtnPos(n) { const sc = nodeScale(n), fp = Art.flagPos(n.type, n.lvl); return { x: n.x + (fp[0] - 55) * sc, y: n.y + 16 + (fp[1] - 84) * sc - 30 }; }
-const upBtnOn = (n) => n.owner === 1 && n.lvl < MAX_LVL && n.troops >= 6;
+const upBtnOn = (n) => n.owner === 1 && canUpgrade(n);
 function upBtnAt(x, y) {
   if (!G) return null;
   for (const n of G.nodes) if (upBtnOn(n)) { const b = upBtnPos(n); if (Math.hypot(b.x - x, b.y - y) < 16) return n; }
@@ -853,7 +866,7 @@ function selectAll() { G.selected = new Set(G.nodes.filter((n) => n.owner === 1)
 function upgradeSelected() {
   let any = false;
   for (const id of G.selected) { const n = G.nodes[id]; if (n.owner === 1 && upgradeNode(n)) any = true; }
-  if (any) { Sound.up(); G.terrDirty = true; } else toast('Necesita al menos 6 tropas (y no estar al nivel máximo)');
+  if (any) { Sound.up(); G.terrDirty = true; } else toast('Necesita la mitad de su capacidad en tropas (y no estar mejorándose ni al nivel máximo)');
   updateInfo();
 }
 let toastT = 0;
@@ -871,7 +884,7 @@ function updateInfo() {
   if (!sel.length) info.textContent = 'Toca tus edificios para seleccionarlos y luego un destino. También puedes arrastrar; doble clic sobre un edificio tuyo para reforzarlo.';
   else if (sel.length === 1) {
     const n = sel[0];
-    info.textContent = `${TYPES[n.type].name} nv.${n.lvl} · ⚔ ${Math.floor(n.troops)}/${nodeCap(n)} · ${TYPES[n.type].info}` + (n.lvl < MAX_LVL ? ` · mejora: −${upgradeCost(n)} tropas` : ' · nivel máx.');
+    info.textContent = `${TYPES[n.type].name} nv.${n.lvl} · ⚔ ${Math.floor(n.troops)}/${nodeCap(n)} · ${TYPES[n.type].info}` + (n.lvl >= MAX_LVL ? ' · nivel máx.' : n.up > 0 ? ' · mejorando…' : n.troops >= nodeCap(n) / 2 ? ` · mejora: −${upgradeCost(n)} tropas, ${UPGRADE_TIME} s` : ` · mejora al llegar a ${Math.ceil(nodeCap(n) / 2)} tropas`);
   } else info.textContent = `${sel.length} edificios seleccionados`;
 
 }
