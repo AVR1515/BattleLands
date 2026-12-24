@@ -6,47 +6,47 @@ Cómo medir: tiempos con cronómetro del sistema o contando en vídeo; píxeles 
 ## A. Reglas y números
 | # | Qué medir | BattleLands hoy | Original |
 |---|---|---|---|
-| A1 | Tropas iniciales del jugador y de cada rival en nivel 1 | castillo 20 | |
-| A2 | Capacidad por nivel de cada edificio (casas, fortaleza, torre, establo, armería) | 10/20/30/50 y 20/40/60/100 | |
-| A3 | Producción por segundo por tipo y nivel (cuenta unidades en 30 s sin enviar nada) | ver `TYPES` | |
+| A1 | Tropas iniciales del jugador y de cada rival en nivel 1 | castillo 20 | Forest 2: jugador (rojo) 40/40; rival (verde) 40/40 + dos chozas 10/10; neutrales de 20, 30, 30, 30 y 40. Los edificios empiezan LLENOS (tropas = capacidad). Medido, ver 03_. |
+| A2 | Capacidad por nivel de cada edificio (casas, fortaleza, torre, establo, armería) | 10/20/30/50 y 20/40/60/100 | Capacidades vistas en pantalla: 10, 20, 30 y 40 (según el tamaño del edificio); no hay 50 en Forest 2. Niveles de mejora, torres, establos y armerías: SIN VERIFICAR. Medido parcial, ver 03_. |
+| A3 | Producción por segundo por tipo y nivel (cuenta unidades en 30 s sin enviar nada) | ver `TYPES` | Edificio de capacidad 40 del jugador: ~2 tropas/s (32,34,36,38,40 en muestras de 1 s; 20→24 en 2 s; 20→38 en 11 s ≈1.6/s). Otros tipos y niveles: SIN VERIFICAR. Medido, aprox. |
 | A4 | Nº de niveles de mejora por edificio y qué cuesta cada uno | 4 niveles, mitad de tropas | |
 | A5 | Tropas mínimas para poder mejorar | 6 | |
-| A6 | Fracción enviada por clic (¿siempre mitad? ¿hay selector?) | 50 % + selector | |
+| A6 | Fracción enviada por clic (¿siempre mitad? ¿hay selector?) | 50 % + selector | Al enviar sale exactamente la mitad: 40/40 → 20/40 (dos veces). Selección: clic en el edificio propio y clic en el objetivo. Medido, ver 04_. |
 | A7 | Qué pasa con el exceso sobre la capacidad | decae 1/s | |
 | A8 | Bono de defensa de la fortaleza | ×1.5 | |
 | A9 | Torre: alcance (px y relativo al sprite), cadencia, daño, qué ve el jugador al disparar | 92 px, 0.95 s, 1 | |
 | A10 | Velocidad de una tropa a pie (px/s o tiempo para cruzar un camino de longitud conocida) | 75 px/s | |
 | A11 | Establo: factor de velocidad exacto; ¿son caballos visibles? | ×2 | |
 | A12 | Armería: factor de fuerza exacto; ¿cómo se distingue visualmente? | ×2 | |
-| A13 | Resolución de combate cuando atacan N contra M (haz 5–6 pruebas controladas y anota N, M, resultado) | atk−def | |
+| A13 | Resolución de combate cuando atacan N contra M (haz 5–6 pruebas controladas y anota N, M, resultado) | atk−def | Una prueba: 20 atacantes contra neutral 20/20 NO lo capturó; el contador del neutral pasó 20→9→14→20. No parece una simple resta atk-def. Resolución exacta SIN VERIFICAR (faltan pruebas con otras cantidades). Medido, parcial. |
 | A14 | Choque de ejércitos enemigos en el camino: ¿ocurre? ¿cómo se resuelve? | sí, por poder | |
 | A15 | Tropas que quedan al capturar | (atk−def)/poder | |
 | A16 | Tiempo y condición exactos de victoria/derrota | sin edificios | |
-| A17 | Umbrales de 1/2/3 estrellas y si hay límite de tiempo por nivel | par×1/1.6 | |
+| A17 | Umbrales de 1/2/3 estrellas y si hay límite de tiempo por nivel | par×1/1.6 | Cada nivel guarda 3 récords de tiempo (uno por dificultad) y muestra "Time to beat" (Forest 2: 00:04:39 en la primera). Hay cronómetro en el HUD. Umbrales de estrellas: SIN VERIFICAR. Medido parcial, ver 02_. |
 
 ## B. Progresión y economía
 | # | Qué medir | BattleLands hoy | Original |
 |---|---|---|---|
-| B1 | Nº de mundos, niveles por mundo, nombres | 4×9 | |
-| B2 | Cómo se desbloquean mundos y niveles | por progreso | |
-| B3 | Oro por nivel según dificultad y estrellas | ver `rewardOf` | |
-| B4 | Lista completa de la tienda: nombre, efecto, niveles, precio | velocidad, fuerza | |
+| B1 | Nº de mundos, niveles por mundo, nombres | 4×9 | Mapa de Bosque con ruta de ~10 niveles ("Forest 2" visible). Resto de mundos y nombres: SIN VERIFICAR. Ver 02_. |
+| B2 | Cómo se desbloquean mundos y niveles | por progreso | Un nivel completado muestra estrella; los no jugados salen como "?". Desbloqueo de mundos: SIN VERIFICAR. Ver 02_. |
+| B3 | Oro por nivel según dificultad y estrellas | ver `rewardOf` | Oro en partida: +1 por segundo desde 0 mientras corre el reloj (5 a los 9 s, 15 a los 19 s, 115 a 1:57). Puntuación acumulada del perfil: 323. Oro por nivel y dificultad: SIN VERIFICAR. |
+| B4 | Lista completa de la tienda: nombre, efecto, niveles, precio | velocidad, fuerza | SIN VERIFICAR. El icono del cáliz del mapa NO es la tienda: abre una sala de trofeos con 20 casillas (1 desbloqueada). Ver 06_. |
 | B5 | Hechizos/artefactos: nombre, efecto exacto, precio, enfriamiento, cómo se lanzan | 3 hechizos | |
 | B6 | Moneda premium (diamantes), si existe | no | |
-| B7 | Dificultades: qué cambia exactamente (tropas del rival, IA, oro) | ver `DIFFS` | |
-| B8 | Nº de enemigos y colores de los reinos por nivel | 1–3 | |
+| B7 | Dificultades: qué cambia exactamente (tropas del rival, IA, oro) | ver `DIFFS` | Hay 3 dificultades por nivel (3 filas de récord). Qué cambia: SIN VERIFICAR. |
+| B8 | Nº de enemigos y colores de los reinos por nivel | 1–3 | Forest 2: 1 rival (verde) y neutrales grises. Colores: jugador ROJO, rival VERDE, neutral GRIS (en BattleLands el jugador es azul). Medido, ver 03_. |
 
 ## C. Mapa y arte
 | # | Qué medir | BattleLands hoy | Original |
 |---|---|---|---|
-| C1 | Resolución/proporción de la vista de juego | 1000×640 lógico (≈1.56:1) | |
+| C1 | Resolución/proporción de la vista de juego | 1000×640 lógico (≈1.56:1) | Pantalla completa 16:9 (capturas de 1456×819 escaladas); mapa a pantalla completa con HUD superpuesto. Medido, ver 03_. |
 | C2 | Nº de edificios por mapa (min/máx) por mundo | 8–20 | |
 | C3 | Tamaño en px de cada edificio en pantalla respecto al alto de pantalla | ~90–110 px a 800 px de alto | |
 | C4 | Tamaño de un soldado y de un grupo marchando | ver `drawSoldier` | |
 | C5 | Ancho del camino, color, textura; ¿hay bordes? | 32 px, tierra | |
 | C6 | Cómo se ve cada edificio por nivel (¿cambia el sprite al mejorar?) | cambia detalle/escala | |
-| C7 | Indicador de tropas: forma, posición, color por dueño, fuente | píldora bajo edificio | |
-| C8 | Colores exactos de los dueños (jugador, rojo, verde, morado…) | azul/rojo/verde/morado | |
+| C7 | Indicador de tropas: forma, posición, color por dueño, fuente | píldora bajo edificio | Etiqueta rectangular redondeada bajo el edificio con "tropas / capacidad"; fondo rojo (jugador), verde (rival) o gris (neutral); texto blanco. Medido, ver 03_. |
+| C8 | Colores exactos de los dueños (jugador, rojo, verde, morado…) | azul/rojo/verde/morado | Rojo = jugador, verde = rival, gris = neutral. Medido, ver 03_. |
 | C9 | Paletas por mundo (agua, hierba, arena, nieve) — muestras de color en hex | ver `BIOMES` | |
 | C10 | Elementos del escenario por mundo (árboles, rocas, cascadas, puentes, volcanes) | ver `BIOMES` | |
 | C11 | Efectos: captura, combate, torre disparando, mejora, hechizos | partículas propias | |
@@ -55,15 +55,15 @@ Cómo medir: tiempos con cronómetro del sistema o contando en vídeo; píxeles 
 ## D. Interfaz y flujo
 | # | Qué medir | BattleLands hoy | Original |
 |---|---|---|---|
-| D1 | Menú principal: botones, orden, fondo, logo | menú con demo IA | |
-| D2 | Mapa de campaña / selección de niveles: aspecto y flujo | tarjetas por mundo | |
-| D3 | Pantalla de briefing previa al nivel | sí | |
-| D4 | HUD en partida: elementos, posición, tamaño, iconos | barra superior e inferior | |
-| D5 | Cómo se selecciona y envía (clic, arrastre, selección múltiple, selector de %) | ver README | |
+| D1 | Menú principal: botones, orden, fondo, logo | menú con demo IA | Menú con carteles de madera, escudo con el nombre del perfil y "Change player", versión en la esquina. Ver 01_. |
+| D2 | Mapa de campaña / selección de niveles: aspecto y flujo | tarjetas por mundo | Mapa de pergamino con ruta punteada y nodos; panel inferior con nombre, Play y 3 récords; Exit abajo izq.; cáliz (trofeos) arriba dcha.; puntuación arriba izq. Ver 02_. |
+| D3 | Pantalla de briefing previa al nivel | sí | Al entrar al nivel se ve el mapa con "Click anywhere to continue" y el reloj en 00:00:00 hasta pulsar. Ver 03_. |
+| D4 | HUD en partida: elementos, posición, tamaño, iconos | barra superior e inferior | Arriba izq.: Menu + nombre del nivel; arriba dcha.: cronómetro y oro; abajo centro: barra de fuerza rojo/verde; abajo dcha.: pausa; abajo izq.: "?" ayuda. Ver 03_. |
+| D5 | Cómo se selecciona y envía (clic, arrastre, selección múltiple, selector de %) | ver README | Clic en edificio propio (aparece anillo) y clic en destino. Arrastrar no selecciona. Ver 04_. |
 | D6 | Pantallas de victoria/derrota, estrellas, recompensa | sí | |
-| D7 | Tutorial: pasos y textos | 9 pasos | |
-| D8 | Pausa, opciones, sonido, idioma | pausa/sonido | |
-| D9 | Música y efectos: cuándo suena cada uno, estilo (describir, no copiar) | sintetizados | |
+| D7 | Tutorial: pasos y textos | 9 pasos | Forest 2 tiene tutorial por pasos (clic en el cuadro avanza): seleccionar edificio, enviar al enemigo, volver a seleccionar rápido para enviar más. Ver 04_. |
+| D8 | Pausa, opciones, sonido, idioma | pausa/sonido | Menú de partida: Options, Help, Restart, Map, Main Menu, Back. Ver 05_. |
+| D9 | Música y efectos: cuándo suena cada uno, estilo (describir, no copiar) | sintetizados | SIN VERIFICAR: no se evaluó el audio en esta sesión. |
 
 ## E. Comportamiento de la IA
 | # | Qué observar | Notas |
