@@ -155,3 +155,5 @@ Mantener pulsado un edificio propio y pasar el ratón sobre otros edificios prop
 
 ## 20. Árboles dinámicos
 Los árboles (frondoso, grande, pino y palmera) ya no van en la capa de fondo: cada uno se pinta una vez en un sprite (copa de lóbulos irregulares en tres capas, hojas sueltas, tronco con raíces y ramas) y se dibuja cada fotograma con un balanceo suave (`Art.drawTrees`, apagado en calidad baja). Los árboles grandes ya no se colocan delante de la cascada.
+
+Cruces de caminos: el dibujo pasó de "camino por camino" a una pasada por capa (borde, relleno ×2, centro) para todos los caminos a la vez, con un solo trazo por capa, así el borde oscuro de un camino ya no queda sobre el relleno de otro.

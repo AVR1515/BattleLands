@@ -180,13 +180,15 @@ const Art = {
     // Caminos anchos de tierra con bordes irregulares, piedrecillas y hierba en los lados
     const Rc = mkCanvas(w, h), rc = Rc.getContext('2d'); rc.scale(k, k); rc.lineCap = 'round'; rc.lineJoin = 'round';
     const roadPts = [];
+    // Una pasada por capa para TODOS los caminos (un solo trazo por capa): los cruces se funden sin bordes encima del relleno
+    for (const [lw, col, j] of [[32, BI.road[0], 2.5], [27, BI.road[1], 2], [27, BI.road[1], -2], [15, BI.road[2], 0]]) {
+      rc.strokeStyle = col; rc.lineWidth = lw; rc.globalAlpha = lw === 15 ? 0.55 : 1; rc.beginPath();
+      for (const [a, b] of G.edges) { const e = edgeBez(G.nodes, a, b, 8 + j); rc.moveTo(e.p0.x + j * 0.5, e.p0.y); rc.bezierCurveTo(e.c1.x, e.c1.y, e.c2.x, e.c2.y, e.p3.x, e.p3.y); }
+      rc.stroke();
+    }
+    rc.globalAlpha = 1;
     for (const [a, b] of G.edges) {
       const A = G.nodes[a], B = G.nodes[b];
-      for (const [lw, col, j] of [[32, BI.road[0], 2.5], [27, BI.road[1], 2], [27, BI.road[1], -2], [15, BI.road[2], 0]]) {
-        rc.strokeStyle = col; rc.lineWidth = lw; rc.globalAlpha = lw === 15 ? 0.55 : 1;
-        const e = edgeBez(G.nodes, a, b, 8 + j); rc.beginPath(); rc.moveTo(e.p0.x + j * 0.5, e.p0.y); rc.bezierCurveTo(e.c1.x, e.c1.y, e.c2.x, e.c2.y, e.p3.x, e.p3.y); rc.stroke();
-      }
-      rc.globalAlpha = 1;
       const len = Math.hypot(B.x - A.x, B.y - A.y), steps = Math.max(8, Math.round(len / 5));
       let prev = null;
       for (let i = 0; i <= steps; i++) {
