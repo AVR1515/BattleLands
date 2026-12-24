@@ -5,3 +5,4 @@ docs/original-reference/*
 !docs/original-reference/README.md
 node_modules/
 *.png.tmp
+tests/*.png
