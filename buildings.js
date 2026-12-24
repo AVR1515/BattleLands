@@ -339,11 +339,98 @@
     fringe(c, R, 46, 16, 55);
   }
 
+
+  // ── establo ──
+  function horseHead(c, x, y, s, col = '#8a5a30') {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 1; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(-6, 0); c.lineTo(-4, -13); c.lineTo(2, -18); c.lineTo(9, -16); c.lineTo(11, -11); c.lineTo(7, -9); c.lineTo(4, -10); c.lineTo(5, 0); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#2a1a0c'; c.beginPath(); c.moveTo(-4, -13); c.lineTo(-1, -19); c.lineTo(2, -18); c.lineTo(-1, -12); c.lineTo(-5, 0); c.lineTo(-7, 0); c.closePath(); c.fill();
+    c.fillStyle = col; c.beginPath(); c.moveTo(1, -18); c.lineTo(2, -23); c.lineTo(4.5, -17); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(5, -14, 1, 0, 7); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(5.3, -14, 0.55, 0, 7); c.fill();
+    c.fillStyle = '#d9a888'; c.beginPath(); c.ellipse(10, -11.5, 1.8, 2.2, 0.4, 0, 7); c.fill();
+    c.restore();
+  }
+  function stable(c, roof, lvl, owner, R) {
+    ground(c, R, 52, 15);
+    const bx = 18, bw = 76, wt = 56, bt = BASE - 2;
+    c.fillStyle = lg(c, bx, 0, bx + bw, 0, '#aa794a', '#6c4626'); c.fillRect(bx, wt, bw, bt - wt);
+    c.strokeStyle = 'rgba(40,22,8,.55)'; c.lineWidth = 0.8; for (let x = bx + 3.2; x < bx + bw; x += 3.4) { c.beginPath(); c.moveTo(x, wt); c.lineTo(x, bt); c.stroke(); }
+    bricks(c, bx - 0.5, bt - 4.5, bw + 1, 4.5, '#8f887b', R, 2.4, 5);
+    aoBottom(c, bx, bt - 16, bw, 16, 0.3); c.strokeStyle = INK; c.lineWidth = 1.3; c.strokeRect(bx, wt, bw, bt - wt);
+    c.fillStyle = '#4a2f18'; c.fillRect(bx, wt, 3, bt - wt); c.fillRect(bx + bw - 3, wt, 3, bt - wt);
+    const stall = (sx, sw, sh, horse) => {
+      arch(c, sx, bt - 4, sw + 4, sh + 2); c.fillStyle = '#4a2f18'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1; c.stroke();
+      arch(c, sx, bt - 4, sw, sh); c.fillStyle = lg(c, 0, bt - sh, 0, bt, '#1a0f07', '#3d2814'); c.fill();
+      if (horse) horseHead(c, sx - 1, bt - 5, 1.15, horse);
+      c.fillStyle = '#7a5226'; c.fillRect(sx - sw / 2, bt - 12, sw, 2.2); c.strokeRect(sx - sw / 2, bt - 12, sw, 2.2); // media puerta
+    };
+    stall(55, 22, 23, '#8a5a30');
+    if (lvl >= 2) stall(30, 14, 17, '#e9e1d2'); if (lvl >= 3) stall(80, 14, 17, '#3a2a22');
+    // herradura
+    c.strokeStyle = '#d7dbe0'; c.lineWidth = 1.8; c.beginPath(); c.arc(55, wt + 7, 3.4, 0.7, Math.PI - 0.7, true); c.stroke();
+    const rp = () => { c.beginPath(); c.moveTo(bx - 6, wt + 3); c.lineTo(bx + 10, wt - 17); c.lineTo(bx + bw - 10, wt - 17); c.lineTo(bx + bw + 6, wt + 3); c.closePath(); };
+    tiles(c, rp, [bx - 6, wt - 17, bx + bw + 6, wt + 3], roof, R, 3.6, 5.4); roofShade(c, rp, bx + bw / 2, bx - 6, bx + bw + 6); outline(c, rp, 1.4);
+    const eg = c.createLinearGradient(0, wt + 3, 0, wt + 8); eg.addColorStop(0, 'rgba(0,0,0,.4)'); eg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = eg; c.fillRect(bx, wt + 3, bw, 5);
+    if (lvl >= 3) { c.fillStyle = '#7a5226'; c.fillRect(52, wt - 27, 6, 10); c.strokeStyle = INK; c.lineWidth = 0.9; c.strokeRect(52, wt - 27, 6, 10); c.fillStyle = '#e9c54a'; c.beginPath(); c.arc(55, wt - 22, 2, 0, 7); c.fill(); }
+    // bebedero y heno
+    c.fillStyle = lg(c, 0, bt - 4, 0, bt + 3, '#8d5e33', '#5b3a1c'); c.strokeStyle = INK; c.lineWidth = 0.9; c.fillRect(90, bt - 3, 14, 5); c.strokeRect(90, bt - 3, 14, 5); c.fillStyle = '#5aa9d8'; c.fillRect(91, bt - 3, 12, 1.6);
+    hayBale(c, 12, bt + 3, 0.9); if (lvl >= 2) hayBale(c, 22, bt + 5, 0.8);
+    fence(c, 28, bt + 6, 84, bt + 8, 8, R);
+    fringe(c, R, 50, 18, 55);
+  }
+
+  // ── armería / herrería ──
+  function shield(c, x, y, r, col) {
+    c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 1; c.beginPath(); c.moveTo(x - r, y - r); c.lineTo(x + r, y - r); c.lineTo(x + r, y); c.quadraticCurveTo(x + r, y + r, x, y + r * 1.5); c.quadraticCurveTo(x - r, y + r, x - r, y); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x - r, y - r, r, r * 1.5); c.fillStyle = '#e8ecef'; c.beginPath(); c.arc(x, y - r * 0.2, r * 0.32, 0, 7); c.fill(); c.stroke();
+  }
+  function armory(c, roof, lvl, owner, R) {
+    ground(c, R, 48, 14);
+    const bx = 24, bw = 60, wt = 54, bt = BASE - 2;
+    const body = () => { c.beginPath(); c.rect(bx, wt, bw, bt - wt); };
+    c.save(); body(); c.clip(); bricks(c, bx, wt, bw, bt - wt, '#a79f8e', R, 4.4, 7.2); cyl(c, bx, wt, bw, bt - wt, 0.22, 0.34); aoBottom(c, bx, bt - 12, bw, 12, 0.35); c.restore(); outline(c, body, 1.4);
+    c.fillStyle = '#58381c'; c.fillRect(bx, wt, 3, bt - wt); c.fillRect(bx + bw - 3, wt, 3, bt - wt); c.fillRect(bx, wt, bw, 3);
+    // chimenea de fragua
+    const chx = bx + bw - 16; bricks(c, chx, wt - 26, 9, 28, '#8f887b', R, 3, 4.5); c.strokeStyle = INK; c.lineWidth = 1; c.strokeRect(chx, wt - 26, 9, 28); c.fillStyle = '#6e665b'; c.fillRect(chx - 1.5, wt - 29, 12, 4); c.strokeRect(chx - 1.5, wt - 29, 12, 4);
+    // puerta doble con herrajes
+    const dx = 46, dw = 16, dh = 21; arch(c, dx, bt, dw + 3, dh + 2); c.fillStyle = '#3a2a1a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1; c.stroke();
+    arch(c, dx, bt, dw, dh); c.fillStyle = lg(c, dx - 8, 0, dx + 8, 0, '#7c512a', '#4b2f16'); c.fill();
+    c.strokeStyle = 'rgba(30,16,6,.6)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(dx, bt - dh); c.lineTo(dx, bt); c.stroke();
+    c.strokeStyle = '#2d2d33'; c.lineWidth = 1.5; for (const yy of [bt - 15, bt - 6]) { c.beginPath(); c.moveTo(dx - 8, yy); c.lineTo(dx + 8, yy); c.stroke(); }
+    // fragua encendida (ventana)
+    const fx = bx + 8, fy = wt + 12; c.fillStyle = '#16100a'; c.fillRect(fx, fy, 13, 10); const fg = c.createRadialGradient(fx + 6.5, fy + 6, 0.5, fx + 6.5, fy + 6, 9); fg.addColorStop(0, 'rgba(255,220,100,1)'); fg.addColorStop(0.5, 'rgba(255,120,20,.85)'); fg.addColorStop(1, 'rgba(255,60,0,0)'); c.fillStyle = fg; c.fillRect(fx, fy, 13, 10); c.strokeStyle = INK; c.lineWidth = 1.1; c.strokeRect(fx, fy, 13, 10);
+    // rótulo con espadas cruzadas
+    c.strokeStyle = '#2d2d33'; c.lineWidth = 1; c.beginPath(); c.moveTo(dx - 9, wt + 5); c.lineTo(dx - 9, wt + 8); c.moveTo(dx + 9, wt + 5); c.lineTo(dx + 9, wt + 8); c.stroke();
+    c.fillStyle = '#6b4423'; c.fillRect(dx - 10, wt + 8, 20, 9); c.strokeRect(dx - 10, wt + 8, 20, 9);
+    c.strokeStyle = '#e4e8ec'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(dx - 6, wt + 10); c.lineTo(dx + 6, wt + 15.5); c.moveTo(dx + 6, wt + 10); c.lineTo(dx - 6, wt + 15.5); c.stroke();
+    // tejado
+    const rp = () => { c.beginPath(); c.moveTo(bx - 6, wt + 2); c.lineTo(55, wt - 24); c.lineTo(bx + bw + 6, wt + 2); c.closePath(); };
+    c.save(); c.globalCompositeOperation = 'source-over'; c.restore();
+    tiles(c, rp, [bx - 6, wt - 24, bx + bw + 6, wt + 2], roof, R, 3.6, 5.4); roofShade(c, rp, 55, bx - 6, bx + bw + 6); outline(c, rp, 1.4);
+    c.strokeStyle = shade(roof, -0.45); c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx - 6, wt + 2); c.lineTo(55, wt - 24); c.lineTo(bx + bw + 6, wt + 2); c.stroke();
+    const eg = c.createLinearGradient(0, wt + 2, 0, wt + 7); eg.addColorStop(0, 'rgba(0,0,0,.4)'); eg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = eg; c.fillRect(bx, wt + 2, bw, 5);
+    // yunque sobre tocón
+    c.fillStyle = lg(c, 0, bt - 6, 0, bt + 2, '#9a6a3a', '#5e3d1c'); c.strokeStyle = INK; c.lineWidth = 0.9; c.fillRect(11, bt - 5, 10, 8); c.strokeRect(11, bt - 5, 10, 8);
+    c.fillStyle = '#4b4f58'; c.beginPath(); c.moveTo(7, bt - 9); c.lineTo(24, bt - 9); c.lineTo(21, bt - 6); c.lineTo(19, bt - 5); c.lineTo(13, bt - 5); c.lineTo(11, bt - 7); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(9, bt - 9, 12, 1.4);
+    // soporte de armas
+    c.strokeStyle = '#6b4a28'; c.lineWidth = 2; c.beginPath(); c.moveTo(90, bt + 2); c.lineTo(90, bt - 20); c.moveTo(103, bt + 2); c.lineTo(103, bt - 20); c.moveTo(88, bt - 17); c.lineTo(105, bt - 17); c.stroke();
+    c.strokeStyle = '#6b4423'; c.lineWidth = 1.4; for (const x of [93, 97, 100.5]) { c.beginPath(); c.moveTo(x, bt - 17); c.lineTo(x + 1, bt - 36); c.stroke(); c.fillStyle = '#e4e8ec'; c.beginPath(); c.moveTo(x + 1, bt - 40); c.lineTo(x - 1, bt - 35); c.lineTo(x + 3, bt - 35); c.fill(); }
+    shield(c, 96.5, bt - 6, 5.5, roof);
+    if (lvl >= 2) { shield(c, 14, bt - 22, 5, roof); }
+    if (lvl >= 3) { shield(c, 78, wt + 18, 5, roof); shield(c, 30, wt + 28, 4.2, roof); }
+    barrel(c, 108, bt + 3, 0.8);
+    fringe(c, R, 48, 16, 55);
+  }
+
   Art.flagPos = function (type, lvl) {
     if (type === 'village') return [56, 82 - 19 * 1.12 - 22 * 1.12 - 2];
     if (type === 'tower') return [55, TOWER_APEX[lvl] - 2];
     if (type === 'castle') return [55, CASTLE_APEX[lvl] - 2];
     if (type === 'farm') return [74, 34];
+    if (type === 'stable') return [55, 40];
+    if (type === 'armory') return [55, 31];
     return [54, 20];
   };
 
@@ -353,7 +440,7 @@
     const SZ = 110, SS = 1.5, o = mkCanvas(Math.ceil(SZ * this.K * SS), Math.ceil(SZ * this.K * SS)), c = o.getContext('2d');
     c.scale(this.K * SS, this.K * SS);
     const R = rngf(hash(key) || 1);
-    ({ village, farm, mine, tower, castle })[type].call(Art, c, ROOF[owner], lvl, owner, R);
+    ({ village, farm, mine, tower, castle, stable, armory })[type].call(Art, c, ROOF[owner], lvl, owner, R);
     return (this.sprites[key] = o);
   };
 })();

@@ -6,33 +6,36 @@ const W = 1000, H = 640;
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura'];
 const TYPES = {
-  castle:  { name: 'Castillo', prod: 1.0,  cap: 60, gold: 0.5, def: 1.3, up: 60 },
-  village: { name: 'Aldea',    prod: 0.55, cap: 30, gold: 0.7, def: 1.0, up: 40 },
-  farm:    { name: 'Granja',   prod: 0.95, cap: 35, gold: 0.1, def: 1.0, up: 45 },
-  mine:    { name: 'Mina',     prod: 0.25, cap: 25, gold: 1.6, def: 1.0, up: 50 },
-  tower:   { name: 'Torre',    prod: 0.2,  cap: 40, gold: 0,   def: 1.8, up: 55 },
+  castle:  { name: 'Fortaleza', prod: [1.0, 1.3, 1.6, 2.0],   cap: [20, 40, 60, 100], def: 1.5, info: 'defensa ×1.5' },
+  village: { name: 'Casas',     prod: [0.5, 0.7, 0.9, 1.2],   cap: [10, 20, 30, 50],  def: 1.0, info: 'genera soldados' },
+  tower:   { name: 'Torre',     prod: [0, 0, 0, 0],            cap: [10, 20, 30, 50],  def: 1.0, info: 'no genera: aloja tropas y dispara a los enemigos' },
+  stable:  { name: 'Establo',   prod: [0.35, 0.5, 0.65, 0.8], cap: [10, 20, 30, 50],  def: 1.0, info: 'tus tropas salen a caballo (doble de rápidas)' },
+  armory:  { name: 'Armería',   prod: [0.35, 0.5, 0.65, 0.8], cap: [10, 20, 30, 50],  def: 1.0, info: 'tus tropas salen con doble de fuerza' },
 };
-const MAX_LVL = 3;
+const MAX_LVL = 4;
 const ARMY_SPEED = 75; // px/s
 const DIFFS = [
-  { name: 'Fácil',   think: 4.0, margin: 1.8,  goldMul: 0.7, stage: 1.1,  keep: 0.4,  grace: 75 },
-  { name: 'Normal',  think: 2.2, margin: 1.3,  goldMul: 1.0, stage: 0.8,  keep: 0.22, grace: 40 },
-  { name: 'Difícil', think: 1.3, margin: 1.1,  goldMul: 1.25, stage: 0.62, keep: 0.12, grace: 20 },
+  { name: 'Teniente', think: 4.0, margin: 1.8,  goldMul: 1.0, reward: 1.0, stage: 1.1,  keep: 0.4,  grace: 75 },
+  { name: 'Coronel',  think: 2.2, margin: 1.3,  goldMul: 1.0, reward: 1.6, stage: 0.8,  keep: 0.22, grace: 40 },
+  { name: 'General',  think: 1.3, margin: 1.1,  goldMul: 1.0, reward: 2.4, stage: 0.62, keep: 0.12, grace: 20 },
 ];
-// Cada misión es un dato: añadir contenido no requiere tocar el motor.
-const MISSIONS = [
-  { name: 'Primeros pasos', biome: 'verde',   desc: 'Toma las aldeas vecinas y derrota al Reino Rojo.', n: 9,  enemies: 1, diff: 0, neutral: 0.6, par: 150, seed: 11 },
-  { name: 'El valle', biome: 'verde',         desc: 'Un rival más astuto defiende el valle.',            n: 11, enemies: 1, diff: 1, neutral: 0.8, par: 200, seed: 23 },
-  { name: 'Dos reinos', biome: 'otono',       desc: 'Rojo y Verde también se pelean entre sí.',          n: 13, enemies: 2, diff: 0, neutral: 0.8, par: 260, seed: 37 },
-  { name: 'Fortaleza', biome: 'nieve',        desc: 'Muchas torres: ataca con ejércitos grandes.',       n: 14, enemies: 1, diff: 1, neutral: 1.0, par: 260, seed: 41, towers: 0.4 },
-  { name: 'Minas de oro', biome: 'desierto',     desc: 'El oro decide: mejora tus edificios.',              n: 15, enemies: 2, diff: 1, neutral: 1.0, par: 320, seed: 58, mines: 0.4, gold: 60 },
-  { name: 'La horda', biome: 'otono',         desc: 'Tres reinos te rodean.',                            n: 16, enemies: 3, diff: 1, neutral: 1.0, par: 380, seed: 66 },
-  { name: 'Asedio', biome: 'nieve',           desc: 'Un enemigo experto. No lo subestimes.',             n: 17, enemies: 1, diff: 2, neutral: 1.2, par: 360, seed: 73 },
-  { name: 'El Gran Duque', biome: 'desierto',    desc: 'Prueba final: dos reyes difíciles.',                n: 20, enemies: 2, diff: 2, neutral: 1.3, par: 480, seed: 91, gold: 40 },
+// Campaña como en el original: 4 regiones de 9 niveles. La dificultad se elige al jugar.
+const WORLDS = [
+  { id: 'bosque',   name: 'Bosque',   biome: 'verde',    icon: '🌲', names: ['Claro del bosque', 'Sendero verde', 'El roble viejo', 'Arroyo claro', 'Colinas altas', 'Cruce de caminos', 'Fortaleza del bosque', 'Noche de lobos', 'El trono verde'] },
+  { id: 'desierto', name: 'Desierto', biome: 'desierto', icon: '🏜️', names: ['Primer oasis', 'Dunas ardientes', 'Ruinas de arena', 'Caravana perdida', 'Cañón rojo', 'Tormenta de arena', 'Ciudad dorada', 'Sol de plomo', 'El sultán'] },
+  { id: 'iceberg',  name: 'Iceberg',  biome: 'nieve',    icon: '🧊', names: ['Banquisa', 'Viento blanco', 'Pico helado', 'Cueva de hielo', 'Ventisca', 'Paso congelado', 'Fortín de escarcha', 'Noche polar', 'Rey del hielo'] },
+  { id: 'islas',    name: 'Islas',    biome: 'isla',     icon: '🏝️', names: ['Playa tranquila', 'Archipiélago', 'Laguna azul', 'Bahía de piratas', 'Arrecife', 'Isla volcánica', 'Puerto fortificado', 'Marea alta', 'Señor de las islas'] },
 ];
+const MISSIONS = [];
+WORLDS.forEach((w, wi) => w.names.forEach((name, j) => {
+  const n = 8 + j + wi * 3, enemies = wi === 0 ? (j < 4 ? 1 : 2) : wi === 1 ? (j < 3 ? 1 : j < 6 ? 2 : 3) : (j < 2 ? 2 : 3);
+  MISSIONS.push({ name, world: wi, level: j, biome: w.biome, n, enemies, neutral: +(0.7 + 0.04 * j + 0.05 * wi).toFixed(2), towers: +(0.12 + 0.02 * wi + (j > 5 ? 0.04 : 0)).toFixed(2),
+    par: 90 + n * 12 + enemies * 45, seed: 100 * wi + 7 * j + 13, diff: 0,
+    desc: `${enemies} ${enemies > 1 ? 'ejércitos enemigos' : 'ejército enemigo'} · ${n} edificios.` });
+}));
 // Registro de modos: aquí se enchufarán los modos futuros (ver ROADMAP, Fase 4).
 const MODES = [
-  { id: 'campaign', name: 'Campaña', desc: '8 misiones', ready: true },
+  { id: 'campaign', name: 'Campaña', desc: '36 niveles', ready: true },
   { id: 'skirmish', name: 'Escaramuza', desc: 'Mapa aleatorio', ready: true },
   { id: 'survival', name: 'Supervivencia', desc: 'Oleadas infinitas', ready: true },
   { id: 'koth', name: 'Rey de la Colina', desc: 'Domina el trono', ready: true },
@@ -43,29 +46,29 @@ const MODES = [
 
 // Tutorial: mapa fijo y pasos guiados. Cada paso detecta por sí solo que lo hiciste.
 const TUTORIAL = {
-  name: 'Tutorial', mode: 'tutorial', enemies: 1, diff: 0, gold: 40, passive: true, par: 9999, seed: 5, biome: 'verde',
+  name: 'Tutorial', mode: 'tutorial', enemies: 1, diff: 0, passive: true, par: 9999, seed: 5, biome: 'verde',
   map: {
     nodes: [
-      { x: 140, y: 320, type: 'castle', owner: 1, troops: 25 },
+      { x: 140, y: 320, type: 'castle',  owner: 1, troops: 20 },
       { x: 330, y: 190, type: 'village', owner: 0, troops: 4 },
-      { x: 330, y: 450, type: 'farm', owner: 0, troops: 4 },
-      { x: 540, y: 320, type: 'mine', owner: 0, troops: 8 },
-      { x: 730, y: 190, type: 'tower', owner: 0, troops: 10 },
-      { x: 860, y: 400, type: 'castle', owner: 2, troops: 14 },
-      { x: 700, y: 470, type: 'village', owner: 0, troops: 6 },
+      { x: 330, y: 450, type: 'village', owner: 0, troops: 4 },
+      { x: 540, y: 320, type: 'stable',  owner: 0, troops: 6 },
+      { x: 730, y: 190, type: 'tower',   owner: 0, troops: 7 },
+      { x: 860, y: 400, type: 'castle',  owner: 2, troops: 14 },
+      { x: 700, y: 470, type: 'armory',  owner: 0, troops: 6 },
     ],
     edges: [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 6], [4, 5], [6, 5]],
   },
   steps: [
-    { text: '¡Bienvenido! Este es tu <b>castillo</b> (azul). Genera tropas solo: el número es su guarnición. <b>Tócalo</b> para seleccionarlo.', hl: [0], done: (G) => G.selected.has(0) },
-    { text: 'Ahora toca la <b>aldea gris</b> (neutral). Se enviará el 50% de tus tropas. Si superan a las suyas, ¡es tuya!', hl: [1], done: (G) => G.nodes[1].owner === 1 },
+    { text: '¡Bienvenido! Esta es tu <b>fortaleza</b> (azul). Genera soldados sola: el número es su guarnición. <b>Tócala</b> para seleccionarla.', hl: [0], done: (G) => G.selected.has(0) },
+    { text: 'Ahora toca las <b>casas grises</b> (neutrales). Se envía la <b>mitad</b> de tus tropas. Si superan a las suyas, ¡son tuyas y empiezan a generar soldados!', hl: [1], done: (G) => G.nodes[1].owner === 1 },
     { text: 'Cambia el porcentaje de envío a <b>100%</b> (botón o tecla 4).', el: '#pctGrp button[data-pct="1"]', done: (G) => G.pct === 1 },
-    { text: 'También puedes <b>arrastrar</b>: mantén pulsado tu castillo y suéltalo sobre la <b>granja</b>. (Si falla, espera a tener más tropas.)', hl: [2], done: (G) => G.nodes[2].owner === 1 },
-    { text: 'Con <b>oro</b> mejoras edificios (más tropas, producción y defensa). Tu castillo ya está seleccionado: pulsa <b>Mejorar</b>.', el: '#btnUp', hl: [0], onEnter: (G) => { G.selected = new Set([0]); updateInfo(); }, done: (G) => G.nodes[0].lvl >= 2 },
-    { text: 'La <b>mina</b> da mucho oro. Pulsa <b>Todo</b> para seleccionar todos tus edificios y luego toca la mina: atacarán juntos.', el: '#btnAll', hl: [3], done: (G) => G.nodes[3].owner === 1 },
-    { text: 'Pulsa <b>Espacio</b> (o ⏸) para pausar. Úsalo para planear con calma.', el: '#btnPause', done: (G) => G.paused },
-    { text: 'Reanuda la partida con <b>Espacio</b>.', el: '#btnPause', done: (G) => !G.paused },
-    { text: '¡Ahora el <b>Reino Rojo</b> despierta! Las <b>torres</b> y <b>castillos</b> defienden mejor: lleva ejércitos grandes y conquista su castillo para ganar.', hl: [5], onEnter: (G) => { G.passive = false; }, done: () => false },
+    { text: 'También puedes <b>arrastrar</b>: mantén pulsada tu fortaleza y suéltala sobre las otras casas. (Si falla, espera a tener más tropas.)', hl: [2], done: (G) => G.nodes[2].owner === 1 },
+    { text: 'Mejorar un edificio <b>cuesta la mitad de sus tropas</b>, pero sube su capacidad (10→20→30→50) y su producción. Tu fortaleza está seleccionada: pulsa <b>Mejorar</b>.', el: '#btnUp', hl: [0], onEnter: (G) => { G.nodes[0].troops = Math.max(G.nodes[0].troops, 20); G.selected = new Set([0]); updateInfo(); }, done: (G) => G.nodes[0].lvl >= 2 },
+    { text: 'El <b>establo</b>: las tropas que salen de él cabalgan al <b>doble de velocidad</b>. Pulsa <b>Todo</b> y toca el establo para tomarlo.', el: '#btnAll', hl: [3], done: (G) => G.nodes[3].owner === 1 },
+    { text: 'La <b>torre</b> no genera tropas, pero <b>dispara a los enemigos</b> dentro de su círculo. Tómala (lleva suficientes soldados).', hl: [4], done: (G) => G.nodes[4].owner === 1 },
+    { text: 'Pulsa <b>Espacio</b> (o ⏸) para pausar. Úsalo para planear con calma; pulsa de nuevo para reanudar.', el: '#btnPause', done: (G) => G.paused },
+    { text: '¡Ahora el <b>Reino Rojo</b> despierta! La <b>armería</b> da <b>doble de fuerza</b> a las tropas que salen de ella. Conquista su fortaleza para ganar.', hl: [5], onEnter: (G) => { if (G.paused) togglePause(); G.passive = false; }, done: () => false },
   ],
 };
 
@@ -108,8 +111,8 @@ function generateMap(opts) {
   const nodes = pts.map((p, i) => ({ id: i, x: p.x, y: p.y, type: 'village', lvl: 1, owner: 0, troops: 0 }));
   // Tipos
   for (const nd of nodes) {
-    const r = R(), t = opts.towers || 0.15, m = opts.mines || 0.2;
-    nd.type = r < t ? 'tower' : r < t + m ? 'mine' : r < t + m + 0.2 ? 'farm' : 'village';
+    const r = R(), t = opts.towers || 0.14;
+    nd.type = r < t ? 'tower' : r < t + 0.09 ? 'stable' : r < t + 0.18 ? 'armory' : 'village';
   }
   // Aristas: grafo de Gabriel (planar y conexo)
   const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -149,7 +152,7 @@ function generateMap(opts) {
     starts.push(best);
   }
   starts.forEach((s, i) => { s.type = 'castle'; s.owner = i + 1; s.troops = 20; });
-  for (const nd of nodes) if (!nd.owner) nd.troops = Math.round((6 + R() * 12) * (opts.neutral || 1) * (nd.type === 'tower' ? 1.4 : 1));
+  for (const nd of nodes) if (!nd.owner) nd.troops = Math.round((4 + R() * 8) * (opts.neutral || 1) * (nd.type === 'tower' ? 1.3 : 1));
   // Garantizar al menos una granja o aldea cerca de cada castillo
   return { nodes, edges, adj, decor: Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, s: 0.7 + R() * 0.8, k: R() < 0.8 ? 0 : 1 })) };
 }
@@ -176,6 +179,9 @@ function newGame(cfg) {
     G.owners[o] = { gold: (cfg.gold || 0) + 30, ai: o !== 1, alive: true, diff: cfg.diffs && cfg.diffs[o] !== undefined ? cfg.diffs[o] : cfg.diff };
     G.aiTimers[o] = Math.random() * 2;
   }
+  const sv = loadSave();
+  G.mods = { speed: 1 + 0.12 * (sv.speedLv || 0), str: 1 + 0.1 * (sv.strLv || 0) };
+  G.haste = 0; G.spCd = {}; G.casting = null;
   G.bonus = cfg.bonus || null;
   if (G.bonus) { // bonos permanentes de las regiones conquistadas
     G.owners[1].gold += G.bonus.gold || 0;
@@ -195,6 +201,7 @@ function newGame(cfg) {
   buildBackground();
   showHud(true);
   setPct(0.5);
+  renderSpells();
   updateInfo(); updateModeInfo();
   if (G.tut) tutGo(0); else $('#tut').classList.add('hidden');
 }
@@ -215,10 +222,10 @@ function shortestPath(from, to) {
   return { path, len: d[to] };
 }
 
-function nodeCap(n) { return TYPES[n.type].cap * (1 + 0.5 * (n.lvl - 1)); }
-function nodeProd(n) { return TYPES[n.type].prod * (1 + 0.4 * (n.lvl - 1)) * (G.bonus && n.owner === 1 ? 1 + G.bonus.prod : 1); }
-function nodeDef(n) { return TYPES[n.type].def * (1 + 0.15 * (n.lvl - 1)) * (G.bonus && n.owner === 1 ? 1 + G.bonus.def : 1); }
-function upgradeCost(n) { return TYPES[n.type].up * n.lvl; }
+function nodeCap(n) { return TYPES[n.type].cap[n.lvl - 1]; }
+function nodeProd(n) { return TYPES[n.type].prod[n.lvl - 1] * (G.bonus && n.owner === 1 ? 1 + G.bonus.prod : 1); }
+function nodeDef(n) { return TYPES[n.type].def * (G.bonus && n.owner === 1 ? 1 + G.bonus.def : 1); }
+function upgradeCost(n) { return Math.floor(n.troops / 2); } // como en el original: cuesta la mitad de las tropas
 
 function sendArmy(from, toId, frac) {
   const src = G.nodes[from.id ?? from], dst = G.nodes[toId];
@@ -228,15 +235,15 @@ function sendArmy(from, toId, frac) {
   const count = Math.floor(src.troops * frac);
   if (count < 1) return false;
   src.troops -= count;
-  G.armies.push({ owner: src.owner, count, path: sp.path, seg: 0, pos: 0, x: src.x, y: src.y });
+  const mine = src.owner === 1;
+  G.armies.push({ owner: src.owner, count, path: sp.path, seg: 0, pos: 0, x: src.x, y: src.y,
+    spd: (src.type === 'stable' ? 2 : 1) * (mine ? G.mods.speed : 1), pow: (src.type === 'armory' ? 2 : 1) * (mine ? G.mods.str : 1), fast: src.type === 'stable', gold: src.type === 'armory' });
   return true;
 }
 
 function upgradeNode(n) {
-  if (n.lvl >= MAX_LVL) return false;
-  const o = G.owners[n.owner], c = upgradeCost(n);
-  if (!o || o.gold < c) return false;
-  o.gold -= c; n.lvl++; n.troops += 6;
+  if (n.lvl >= MAX_LVL || n.troops < 6) return false;
+  n.troops -= upgradeCost(n); n.lvl++;
   addFx(n.x, n.y, '⬆', '#ffe27a'); n.pop = 0.5; celebrate(n.x, n.y, '#ffd24a');
   return true;
 }
@@ -262,19 +269,19 @@ function arrive(a, node) {
     if (last) { node.troops += a.count; node.pop = 0.3; return true; }
     return false; // sigue de paso
   }
-  const def = nodeDef(node), defPow = node.troops * def, prevTroops = node.troops;
+  const def = nodeDef(node), defPow = node.troops * def, prevTroops = node.troops, pw = a.pow || 1, atk = a.count * pw;
   node.hit = 0.4; burst(node.x, node.y + 4, true);
-  if (a.count > defPow) {
+  if (atk > defPow) {
     const prevOwner = node.owner;
     node.owner = a.owner;
-    node.troops = Math.max(1, a.count - defPow);
+    node.troops = Math.max(1, (atk - defPow) / pw);
     G.terrDirty = true; node.pop = 0.6;
     addFx(node.x + 24, node.y - 6, '-' + Math.round(prevTroops), '#ff6b5a');
     celebrate(node.x, node.y, OWNER_COLOR[a.owner]);
     if (a.owner === 1) Sound.capture(); else if (prevOwner === 1) Sound.lose();
   } else {
-    node.troops = Math.max(0, (defPow - a.count) / def);
-    addFx(node.x + 24, node.y - 6, '-' + Math.round(a.count / def), '#ff6b5a');
+    node.troops = Math.max(0, (defPow - atk) / def);
+    addFx(node.x + 24, node.y - 6, '-' + Math.round(atk / def), '#ff6b5a');
     addFx(node.x - 26, node.y + 10, '☠' + Math.round(a.count), OWNER_COLOR[a.owner]);
   }
   return true;
@@ -285,23 +292,18 @@ function update(dt) {
   G.time += dt;
   if (G.surv) survTick(dt);
   if (G.hillTime) hillTick(dt);
-  const income = {};
+  if (G.haste > 0) G.haste -= dt;
+  for (const k in G.spCd) if (G.spCd[k] > 0) G.spCd[k] -= dt;
   for (const nd of G.nodes) {
     if (!nd.owner || (G.surv && nd.owner === 2)) continue;
-    const T = TYPES[nd.type];
-    if (nd.troops < nodeCap(nd)) nd.troops = Math.min(nodeCap(nd), nd.troops + nodeProd(nd) * dt);
-    else nd.troops = Math.max(nodeCap(nd), nd.troops - 0.8 * dt);
-    income[nd.owner] = (income[nd.owner] || 0) + T.gold * nd.lvl;
+    const cap = nodeCap(nd), pr = nodeProd(nd) * (nd.owner === 1 && G.haste > 0 ? 2 : 1);
+    if (nd.troops < cap) nd.troops = Math.min(cap, nd.troops + pr * dt);
+    else nd.troops = Math.max(cap, nd.troops - 1.0 * dt); // lo que excede la capacidad se desperdicia
   }
-  for (const o in G.owners) {
-    const ow = G.owners[o];
-    const mul = ow.ai ? DIFFS[ow.diff].goldMul : 1;
-    ow.income = (income[o] || 0) * mul;
-    ow.gold += ow.income * dt;
-  }
+  for (const o in G.owners) G.owners[o].income = 0;
   // Ejércitos
   for (const a of G.armies) {
-    let move = ARMY_SPEED * dt;
+    let move = ARMY_SPEED * dt * (a.spd || 1);
     while (move > 0 && a.count > 0) {
       const A = G.nodes[a.path[a.seg]], B = G.nodes[a.path[a.seg + 1]];
       const len = dist(A, B), left = len - a.pos;
@@ -334,8 +336,8 @@ function update(dt) {
     const a = G.armies[i], b = G.armies[j];
     if (a.count <= 0 || b.count <= 0 || a.owner === b.owner) continue;
     if (Math.hypot(a.x - b.x, a.y - b.y) < 9) {
-      const d = Math.min(a.count, b.count);
-      a.count -= d; b.count -= d;
+      const pa = a.count * (a.pow || 1), pb = b.count * (b.pow || 1), d = Math.min(pa, pb);
+      a.count -= d / (a.pow || 1); b.count -= d / (b.pow || 1);
       addFx((a.x + b.x) / 2, (a.y + b.y) / 2 - 12, '⚔', '#fff'); burst((a.x + b.x) / 2, (a.y + b.y) / 2, false);
     }
   }
@@ -380,8 +382,8 @@ function survTick(dt) {
     G.armies.push({ owner: 2, count: Math.round(total / groups), path: sh.path, seg: 0, pos: 0, x: sp.x, y: sp.y, boss });
     burst(sp.x, sp.y, true);
   }
-  G.owners[1].gold += 15 + S.wave * 3;
-  toast(boss ? `👹 ¡Oleada ${S.wave}: JEFE! (+${15 + S.wave * 3} 🪙)` : `🌊 Oleada ${S.wave} (+${15 + S.wave * 3} 🪙)`);
+  for (const n of G.nodes) if (n.owner === 1) n.troops = Math.min(nodeCap(n), n.troops + 3);
+  toast(boss ? `👹 ¡Oleada ${S.wave}: JEFE! (+3 tropas)` : `🌊 Oleada ${S.wave} (+3 tropas)`);
   Sound.lose();
 }
 function hillTick(dt) {
@@ -428,8 +430,9 @@ function aiThink(me, dt) {
   if (!mine.length) return;
   const ow = G.owners[me];
   // 1) Mejorar el edificio más rentable
-  const ups = mine.filter((n) => n.lvl < MAX_LVL && ow.gold >= upgradeCost(n)).sort((a, b) => TYPES[b.type].gold + TYPES[b.type].prod - TYPES[a.type].gold - TYPES[a.type].prod);
-  if (ups.length && (G.time > 15 || ow.gold > 90)) upgradeNode(ups[0]);
+  const calm = (n) => !G.adj[n.id].some((e) => { const o = G.nodes[e.to]; return o.owner !== me && o.owner !== 0 && o.troops > n.troops * 0.8; });
+  const ups = mine.filter((n) => n.lvl < MAX_LVL && n.troops >= nodeCap(n) * 0.9 && calm(n)).sort((a, b) => TYPES[b.type].prod[b.lvl - 1] - TYPES[a.type].prod[a.lvl - 1]);
+  if (ups.length && G.time > 8) upgradeNode(ups[0]);
   const hostile = (n) => n.owner !== me;
   const isFront = (n) => G.adj[n.id].some((e) => hostile(G.nodes[e.to]));
   const front = mine.filter(isFront);
@@ -459,7 +462,7 @@ function aiThink(me, dt) {
       if (a >= 3) { srcs.push({ n, a, len: sp.len }); avail += a; }
     }
     if (avail < need) continue;
-    const val = { castle: 3, mine: 2.4, village: 1.6, farm: 1.8, tower: 1.1 }[t.type] * (t.hill ? 4 : 1) * (t.owner === 1 ? 1.15 : 1);
+    const val = { castle: 3, stable: 2.1, armory: 2.1, village: 1.6, tower: 1.4 }[t.type] * (t.hill ? 4 : 1) * (t.owner === 1 ? 1.15 : 1);
     const score = val / (need + 5) * 30 / (1 + srcs.reduce((s, x) => s + x.len, 0) / srcs.length / 250);
     if (!best || score > best.score) best = { id, need, srcs, score };
   }
@@ -553,7 +556,7 @@ function drawParticles(c) {
   c.globalAlpha = 1;
 }
 
-function drawSoldier(c, x, y, col, f, ph, s, walk) {
+function drawSoldier(c, x, y, col, f, ph, s, walk, gold) {
   const bob = walk ? Math.abs(Math.sin(ph)) * 1.8 : 0, sw = walk ? Math.sin(ph) * 3.5 : 0;
   c.save(); c.translate(x, y); c.scale(s, s); c.translate(-x, -y);
   c.fillStyle = '#0003'; c.beginPath(); c.ellipse(x, y + 8, 5.5, 2.2, 0, 0, 7); c.fill();
@@ -563,8 +566,8 @@ function drawSoldier(c, x, y, col, f, ph, s, walk) {
   c.fillStyle = '#d8dde2'; c.beginPath(); c.moveTo(x + f * 7, y - 18 - bob); c.lineTo(x + f * 5.4, y - 14 - bob); c.lineTo(x + f * 8.6, y - 14.5 - bob); c.fill();
   c.fillStyle = col; c.strokeStyle = '#1b1208'; c.lineWidth = 1; c.beginPath(); c.roundRect(x - 3.6, y - 4 - bob, 7.2, 8, 2); c.fill(); c.stroke();
   c.fillStyle = '#f2c9a0'; c.beginPath(); c.arc(x, y - 7.2 - bob, 3.3, 0, 7); c.fill(); c.stroke();
-  c.fillStyle = '#aeb4bc'; c.beginPath(); c.arc(x, y - 8 - bob, 3.4, Math.PI, 0); c.fill(); c.stroke();
-  c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.arc(x - f * 4, y - 0.5 - bob, 3.3, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = gold ? '#f0c63e' : '#aeb4bc'; c.beginPath(); c.arc(x, y - 8 - bob, 3.4, Math.PI, 0); c.fill(); c.stroke();
+  c.fillStyle = col; c.strokeStyle = gold ? '#ffd84a' : '#fff'; c.lineWidth = 1; c.beginPath(); c.arc(x - f * 4, y - 0.5 - bob, 3.3, 0, 7); c.fill(); c.stroke();
   c.restore();
 }
 // Guardias parados junto al edificio: se ve cuántas tropas hay dentro
@@ -579,12 +582,31 @@ function drawGarrison(c, n, sc) {
   }
 }
 
+function drawKnight(c, x, y, col, f, ph, s, gold) {
+  const sw = Math.sin(ph * 1.25) * 3.2, bob = Math.abs(Math.sin(ph * 1.25)) * 1.2;
+  c.save(); c.translate(x, y); c.scale(f * s, s); c.lineJoin = 'round'; c.lineCap = 'round';
+  c.fillStyle = '#0003'; c.beginPath(); c.ellipse(0, 9, 11, 2.6, 0, 0, 7); c.fill();
+  c.strokeStyle = '#3a2412'; c.lineWidth = 2.2; c.beginPath();
+  c.moveTo(-6, 5 - bob); c.lineTo(-6 + sw, 10); c.moveTo(-3, 5 - bob); c.lineTo(-3 - sw, 10); c.moveTo(5, 5 - bob); c.lineTo(5 + sw, 10); c.moveTo(8, 5 - bob); c.lineTo(8 - sw, 10); c.stroke();
+  c.fillStyle = '#8a5a30'; c.strokeStyle = '#1b1208'; c.lineWidth = 1;
+  c.beginPath(); c.ellipse(0, 3 - bob, 10, 4.8, 0, 0, 7); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(6, 0 - bob); c.lineTo(10, -8 - bob); c.lineTo(15, -9 - bob); c.lineTo(17, -5 - bob); c.lineTo(13, -3 - bob); c.lineTo(10, 1 - bob); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#2a1a0c'; c.beginPath(); c.moveTo(-9, 1 - bob); c.quadraticCurveTo(-14, 4 - bob, -12, 9); c.lineTo(-9, 5 - bob); c.fill();
+  c.fillStyle = col; c.beginPath(); c.rect(-3, -1 - bob, 7, 3.2); c.fill(); c.stroke(); // manta
+  c.fillStyle = col; c.beginPath(); c.roundRect(-3.2, -9 - bob, 6.4, 8, 2); c.fill(); c.stroke();
+  c.fillStyle = '#f2c9a0'; c.beginPath(); c.arc(0, -11.5 - bob, 3, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = gold ? '#f0c63e' : '#aeb4bc'; c.beginPath(); c.arc(0, -12.3 - bob, 3.1, Math.PI, 0); c.fill(); c.stroke();
+  c.strokeStyle = '#6b4a22'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(2, -4 - bob); c.lineTo(19, -14 - bob); c.stroke();
+  c.fillStyle = col; c.beginPath(); c.moveTo(17, -13 - bob); c.lineTo(22, -11 - bob + Math.sin(ph) * 1); c.lineTo(17, -9.5 - bob); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = col; c.strokeStyle = gold ? '#ffd84a' : '#fff'; c.beginPath(); c.arc(-3.5, -3 - bob, 3, 0, 7); c.fill(); c.stroke();
+  c.restore();
+}
 function drawArmy(c, a) {
   const f = a.fx || 1, t = performance.now() / 1000, col = OWNER_COLOR[a.owner];
   if (a.boss) { c.strokeStyle = '#ff3a2a'; c.lineWidth = 3; c.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 120); c.beginPath(); c.ellipse(a.x - 10 * f, a.y + 4, 40, 24, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
-  const k = a.boss ? 8 : Math.min(8, 1 + Math.floor(Math.sqrt(a.count) * 0.85));
-  const form = [[0, 0], [-11, -8], [-11, 8], [-22, -13], [-22, 13], [-22, 0], [-33, -8], [-33, 8]];
-  for (let i = k - 1; i >= 0; i--) drawSoldier(c, a.x + form[i][0] * f, a.y + form[i][1] * 0.8, col, f, t * 10 + i * 1.7, 1.3, true);
+  const knights = a.fast, k = a.boss ? 8 : Math.min(knights ? 6 : 8, 1 + Math.floor(Math.sqrt(a.count) * 0.85));
+  const form = knights ? [[0, 0], [-17, -8], [-17, 8], [-34, -13], [-34, 13], [-34, 0]] : [[0, 0], [-11, -8], [-11, 8], [-22, -13], [-22, 13], [-22, 0], [-33, -8], [-33, 8]];
+  for (let i = k - 1; i >= 0; i--) { const px2 = a.x + form[i][0] * f, py2 = a.y + form[i][1] * 0.8; if (knights) drawKnight(c, px2, py2, col, f, t * 10 + i * 1.7, 1.15, a.gold); else drawSoldier(c, px2, py2, col, f, t * 10 + i * 1.7, 1.3, true, a.gold); }
   // estandarte del grupo
   const px = a.x + 2 * f, py = a.y - 8; c.strokeStyle = '#5a3a1c'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(px, py + 4); c.lineTo(px, py - 24); c.stroke();
   const wv = Math.sin(t * 7) * 1.5; c.fillStyle = col; c.strokeStyle = '#1b1208'; c.lineWidth = 1;
@@ -672,6 +694,9 @@ function render() {
     c.globalAlpha = 1 - f.t; c.fillStyle = f.color; c.strokeStyle = '#1b1208'; c.lineWidth = 5; c.lineJoin = 'round'; c.font = 'bold 26px Georgia'; c.textAlign = 'center';
     c.strokeText(f.text, f.x, f.y - f.t * 25); c.fillText(f.text, f.x, f.y - f.t * 25); c.globalAlpha = 1;
   }
+  if (G.casting === 'meteor') { c.strokeStyle = '#ff9f3a'; c.fillStyle = '#ff9f3a22'; c.lineWidth = 3; c.setLineDash([8, 6]); c.beginPath(); c.arc(G.mouse.x, G.mouse.y, 85, 0, 7); c.fill(); c.stroke(); c.setLineDash([]); }
+  if (G.casting === 'eye') { const hn = nodeAt(G.mouse.x, G.mouse.y); if (hn && hn.owner !== 1) { c.strokeStyle = '#c58bff'; c.lineWidth = 4; c.beginPath(); c.ellipse(hn.x, hn.y + 16, 52, 28, 0, 0, 7); c.stroke(); } }
+  if (G.flash && performance.now() - G.flash < 350) { c.fillStyle = `rgba(255,240,200,${0.55 * (1 - (performance.now() - G.flash) / 350)})`; c.fillRect(0, 0, W, H); }
   if (G.paused && !G.over) {
     c.fillStyle = '#0008'; c.fillRect(0, 0, W, H);
     c.fillStyle = '#fff'; c.font = 'bold 48px Georgia'; c.textAlign = 'center'; c.fillText('PAUSA', W / 2, H / 2);
@@ -705,6 +730,7 @@ cv.addEventListener('pointerdown', (e) => {
   const p = toWorld(e); G.mouse = p;
   const n = nodeAt(p.x, p.y);
   if (e.button === 2) return;
+  if (G.casting) { G.pdown = { x: p.x, y: p.y, node: n }; return; }
   G.pdown = { x: p.x, y: p.y, node: n };
   if (n && n.owner === 1) G.drag = { from: n.id };
 });
@@ -713,6 +739,7 @@ cv.addEventListener('pointerup', (e) => {
   if (!G || G.over || G.paused || !G.pdown) return;
   const p = toWorld(e), n = nodeAt(p.x, p.y), down = G.pdown;
   G.pdown = null; const drag = G.drag; G.drag = null;
+  if (G.casting) { applySpellAt(p); return; }
   const moved = Math.hypot(p.x - down.x, p.y - down.y) > 12;
   if (drag && moved) {
     if (n && n.id !== drag.from) {
@@ -739,8 +766,50 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'u') upgradeSelected();
   else if (k === 'a') selectAll();
   else if (k === 'f') cycleSpeed();
-  else if (k === 'escape') { G.selected.clear(); updateInfo(); }
+  else if (k === 'escape') { G.casting = null; spellMarks(); G.selected.clear(); updateInfo(); }
+  else if (k === 'q') castSpell('eye'); else if (k === 'w') castSpell('meteor'); else if (k === 'e') castSpell('haste');
 });
+
+// ───────────────────────── Hechizos (artefactos de los antiguos) ─────────────────────────
+const SPELLS = [
+  { id: 'eye',    icon: '👁', name: 'Ojo maligno', cost: 60,  key: 'q', desc: 'Elige un edificio enemigo: pierde la mitad de sus tropas.' },
+  { id: 'meteor', icon: '☄️', name: 'Meteorito',   cost: 100, key: 'w', desc: 'Elige una zona: destruye ejércitos y daña edificios enemigos.' },
+  { id: 'haste',  icon: '⚡', name: 'Frenesí',     cost: 50,  key: 'e', desc: 'Tus edificios producen el doble durante 20 s.' },
+];
+function renderSpells() {
+  const box = $('#spells');
+  if (!G || G.cfg.mode === 'tutorial' || G.cfg.mode === 'daily') { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  box.innerHTML = SPELLS.map((s) => `<button data-id="${s.id}" title="${s.name} (${s.key.toUpperCase()}): ${s.desc}"><span>${s.icon}</span><small>🪙${s.cost}</small></button>`).join('');
+  box.querySelectorAll('button').forEach((b) => b.onclick = () => castSpell(b.dataset.id));
+}
+function spellMarks() { document.querySelectorAll('#spells button').forEach((b) => b.classList.toggle('on', G && G.casting === b.dataset.id)); cv.style.cursor = G && G.casting ? 'crosshair' : ''; }
+function castSpell(id) {
+  if (!G || G.over || G.paused || $('#spells').classList.contains('hidden')) return;
+  const sp = SPELLS.find((s) => s.id === id);
+  if (G.casting === id) { G.casting = null; spellMarks(); return; }
+  if ((G.spCd[id] || 0) > 0) { toast(`${sp.name}: recarga ${Math.ceil(G.spCd[id])} s`); return; }
+  if (wallet() < sp.cost) { toast(`Necesitas 🪙${sp.cost} (tienes ${wallet()}). Gana oro completando niveles.`); return; }
+  if (id === 'haste') { spendSpell(sp, () => { G.haste = 20; toast('⚡ ¡Frenesí! Producción x2 durante 20 s'); for (const n of G.nodes) if (n.owner === 1) { n.pop = 0.5; emit('ring', n.x, n.y + 16, { life: 0.8, col: '#ffe27a', size: 14 }); } }); return; }
+  G.casting = id; G.selected.clear(); updateInfo(); toast(id === 'eye' ? '👁 Toca un edificio enemigo (Esc cancela)' : '☄️ Toca la zona del impacto (Esc cancela)'); spellMarks();
+}
+function spendSpell(sp, fn) { const s = loadSave(); s.gold -= sp.cost; writeSave(s); G.spCd[sp.id] = 15; fn(); Sound.up(); }
+function applySpellAt(p) {
+  const id = G.casting, sp = SPELLS.find((s) => s.id === id);
+  if (id === 'eye') {
+    const n = nodeAt(p.x, p.y);
+    if (!n || n.owner === 1) { toast('Elige un edificio enemigo o neutral'); return; }
+    spendSpell(sp, () => { const loss = Math.max(4, Math.floor(n.troops / 2)); n.troops = Math.max(0, n.troops - loss); n.hit = 0.5; addFx(n.x, n.y - 14, '👁 −' + loss, '#d9a8ff'); for (let i = 0; i < 3; i++) emit('ring', n.x, n.y + 14, { life: 0.9, col: '#c58bff', size: 8 + i * 8 }); burst(n.x, n.y, true); });
+  } else if (id === 'meteor') {
+    spendSpell(sp, () => {
+      const R = 85; G.flash = performance.now();
+      for (const a of G.armies) if (a.owner !== 1 && Math.hypot(a.x - p.x, a.y - p.y) < R) { addFx(a.x, a.y - 10, '☠', '#fff'); burst(a.x, a.y, false); a.count = 0; }
+      for (const n of G.nodes) if (n.owner !== 1 && Math.hypot(n.x - p.x, n.y - p.y) < R) { const loss = Math.floor(n.troops * 0.4); n.troops -= loss; n.hit = 0.5; addFx(n.x, n.y - 14, '−' + loss, '#ffb04a'); }
+      for (let i = 0; i < 3; i++) { emit('ring', p.x, p.y, { life: 0.9, col: '#ff9f3a', size: 14 + i * 14 }); burst(p.x + (Math.random() - 0.5) * 50, p.y + (Math.random() - 0.5) * 30, true); }
+    });
+  }
+  G.casting = null; spellMarks();
+}
 
 // ───────────────────────── HUD ─────────────────────────
 function showHud(v) { $('#hud').classList.toggle('hidden', !v); if (!v) document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse')); }
@@ -754,7 +823,7 @@ function selectAll() { G.selected = new Set(G.nodes.filter((n) => n.owner === 1)
 function upgradeSelected() {
   let any = false;
   for (const id of G.selected) { const n = G.nodes[id]; if (n.owner === 1 && upgradeNode(n)) any = true; }
-  if (any) { Sound.up(); G.terrDirty = true; } else toast('No hay oro suficiente o ya está al máximo');
+  if (any) { Sound.up(); G.terrDirty = true; } else toast('Necesita al menos 6 tropas (y no estar al nivel máximo)');
   updateInfo();
 }
 let toastT = 0;
@@ -772,9 +841,9 @@ function updateInfo() {
   if (!sel.length) info.textContent = 'Toca tus edificios para seleccionarlos y luego un destino. También puedes arrastrar.';
   else if (sel.length === 1) {
     const n = sel[0];
-    info.textContent = `${TYPES[n.type].name} nv.${n.lvl} · ⚔ ${Math.floor(n.troops)}/${Math.floor(nodeCap(n))} · defensa x${nodeDef(n).toFixed(2)}` + (n.lvl < MAX_LVL ? ` · mejora: 🪙${upgradeCost(n)}` : ' · nivel máx.');
+    info.textContent = `${TYPES[n.type].name} nv.${n.lvl} · ⚔ ${Math.floor(n.troops)}/${nodeCap(n)} · ${TYPES[n.type].info}` + (n.lvl < MAX_LVL ? ` · mejora: −${upgradeCost(n)} tropas` : ' · nivel máx.');
   } else info.textContent = `${sel.length} edificios seleccionados`;
-  $('#btnUp').disabled = !sel.some((n) => n.lvl < MAX_LVL);
+  $('#btnUp').disabled = !sel.some((n) => n.lvl < MAX_LVL && n.troops >= 6);
 }
 
 function tutGo(i) {
@@ -795,7 +864,9 @@ function tutCheck() {
 
 // ───────────────────────── Persistencia ─────────────────────────
 const SAVE_KEY = 'battlelands.save.v1';
-function loadSave() { try { return Object.assign({ unlocked: 1, stars: {} }, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { return { unlocked: 1, stars: {} }; } }
+const SAVE_DEF = { unlocked: 1, stars: {}, gold: 150, speedLv: 0, strLv: 0, cUnlocked: 1, cStars: {} };
+function loadSave() { try { return Object.assign({}, SAVE_DEF, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { return Object.assign({}, SAVE_DEF); } }
+const wallet = () => loadSave().gold;
 function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* ignorar */ } }
 
 // ───────────────────────── Pantallas ─────────────────────────
@@ -810,25 +881,27 @@ function menuScreen() {
     <button class="big" id="mCamp">⚔ Campaña</button>
     <button class="big" id="mSkirm">🗺 Escaramuza</button>
     <button class="big" id="mModes">🎮 Modos de juego</button>
+    <button class="big" id="mShop">🛒 Tienda · 🪙${wallet()}</button>
     <button class="big" id="mHelp">❓ Cómo jugar</button>
     <p class="sub">Próximos modos: ${MODES.filter((m) => !m.ready).map((m) => m.name).join(' · ')}</p>`);
+  $('#mShop').onclick = () => shopScreen(menuScreen);
   $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mModes').onclick = modesScreen; $('#mHelp').onclick = helpScreen;
 }
 // ───────────────────────── Conquista del Reino ─────────────────────────
 const CQ_KEY = 'battlelands.conquest.v1';
 const CQ_REGIONS = [
-  { name: 'Valle Real',        x: 120, y: 330, biome: 'verde',    perk: { gold: 30 },    desc: '+30 de oro inicial' },
+  { name: 'Valle Real',        x: 120, y: 330, biome: 'verde',    perk: { troops: 12 },  desc: '+12 tropas en tu fortaleza' },
   { name: 'Bosque Susurrante', x: 250, y: 140, biome: 'verde',    perk: { prod: 0.1 },   desc: '+10% producción de tropas' },
-  { name: 'Colinas Doradas',   x: 260, y: 510, biome: 'otono',    perk: { troops: 10 },  desc: '+10 tropas en tu castillo' },
+  { name: 'Colinas Doradas',   x: 260, y: 510, biome: 'otono',    perk: { troops: 10 },  desc: '+10 tropas en tu fortaleza' },
   { name: 'Cruce del Rey',     x: 410, y: 320, biome: 'verde',    perk: { def: 0.1 },    desc: '+10% defensa' },
-  { name: 'Picos del Norte',   x: 470, y: 110, biome: 'nieve',    perk: { gold: 40 },    desc: '+40 de oro inicial' },
+  { name: 'Picos del Norte',   x: 470, y: 110, biome: 'nieve',    perk: { troops: 14 },  desc: '+14 tropas en tu fortaleza' },
   { name: 'Mar de Dunas',      x: 480, y: 530, biome: 'desierto', perk: { prod: 0.15 },  desc: '+15% producción de tropas' },
   { name: 'Bosque Carmesí',    x: 620, y: 230, biome: 'otono',    perk: { def: 0.1 },    desc: '+10% defensa' },
-  { name: 'Ruinas Antiguas',   x: 630, y: 410, biome: 'desierto', perk: { troops: 15 },  desc: '+15 tropas en tu castillo' },
-  { name: 'Tierras Heladas',   x: 770, y: 100, biome: 'nieve',    perk: { gold: 30 },    desc: '+30 de oro inicial' },
+  { name: 'Ruinas Antiguas',   x: 630, y: 410, biome: 'desierto', perk: { troops: 15 },  desc: '+15 tropas en tu fortaleza' },
+  { name: 'Tierras Heladas',   x: 770, y: 100, biome: 'nieve',    perk: { troops: 12 },  desc: '+12 tropas en tu fortaleza' },
   { name: 'Fortaleza Roja',    x: 890, y: 250, biome: 'otono',    perk: { prod: 0.1 },   desc: '+10% producción de tropas' },
   { name: 'Oasis Verde',       x: 790, y: 510, biome: 'desierto', perk: { def: 0.12 },   desc: '+12% defensa' },
-  { name: 'Cumbres Blancas',   x: 910, y: 540, biome: 'nieve',    perk: { troops: 10 },  desc: '+10 tropas en tu castillo' },
+  { name: 'Cumbres Blancas',   x: 910, y: 540, biome: 'nieve',    perk: { troops: 10 },  desc: '+10 tropas en tu fortaleza' },
 ];
 const CQ_ADJ = [[0, 1], [0, 2], [0, 3], [1, 3], [1, 4], [2, 3], [2, 5], [3, 4], [3, 5], [3, 6], [3, 7], [4, 6], [4, 8], [5, 7], [5, 10], [6, 7], [6, 8], [6, 9], [7, 9], [7, 10], [8, 9], [9, 10], [9, 11], [10, 11]];
 const CQ_HOMES = [9, 10]; // capitales rivales
@@ -884,7 +957,7 @@ function cqMapScreen() {
       const o = st.owners[i], sel = i === cqSel, can = o !== 1 && adjToMe(i);
       return `<g class="cqreg ${can ? 'can' : ''} ${sel ? 'sel' : ''}" data-i="${i}"><circle cx="${r.x}" cy="${r.y}" r="46" fill="${OWNER_COLOR[o]}" stroke="${sel ? '#fff' : can ? '#ffe27a' : '#3a2410'}" stroke-width="${sel || can ? 5 : 3}"/>
         <text x="${r.x}" y="${r.y - 4}" class="cqg" text-anchor="middle">${CQ_HOMES.includes(i) ? '🏰' : '⚔'} ${st.g[i]}</text>
-        <text x="${r.x}" y="${r.y + 22}" text-anchor="middle" font-size="18">${{ verde: '🌿', otono: '🍂', desierto: '🏜️', nieve: '❄️' }[r.biome]}</text>
+        <text x="${r.x}" y="${r.y + 22}" text-anchor="middle" font-size="18">${{ verde: '🌿', otono: '🍂', desierto: '🏜️', nieve: '❄️', isla: '🏝️' }[r.biome]}</text>
         <text x="${r.x}" y="${r.y + 72}" class="cqname" text-anchor="middle">${r.name}</text></g>`;
     }).join('')}</svg>`;
   const log = st.log.slice(-4).map((l) => `<div>• ${l}</div>`).join('');
@@ -953,7 +1026,7 @@ function survivalScreen() {
 function kothScreen() {
   screen(`<h2>👑 Rey de la Colina</h2><p>El <b>trono</b> está en el centro del mapa. Quien lo mantenga el tiempo indicado gana. ¡Todos lo querrán!</p>
     <div class="row"><label>Rivales<select id="kEn"><option>1</option><option selected>2</option><option>3</option></select></label>
-    <label>Dificultad<select id="kDf"><option value="0">Fácil</option><option value="1" selected>Normal</option><option value="2">Difícil</option></select></label>
+    <label>Dificultad<select id="kDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
     <label>Tiempo en el trono<select id="kGl"><option value="60">60 s</option><option value="100" selected>100 s</option><option value="150">150 s</option></select></label></div>
     <button class="big" id="go">¡A por el trono!</button><button id="back">Volver</button>`);
   $('#go').onclick = () => { hideScreen(); newGame({ mode: 'koth', label: 'Rey de la Colina', n: 15, enemies: +$('#kEn').value, diff: +$('#kDf').value, neutral: 1, seed: 1 + Math.floor(Math.random() * 99999), par: 420, goal: +$('#kGl').value }); };
@@ -972,35 +1045,67 @@ function dailyScreen() {
 }
 function helpScreen() {
   screen(`<h2>Cómo jugar</h2>
-    <p><b>Objetivo:</b> elimina a todos los reinos rivales capturando sus edificios.</p>
-    <p>Tus edificios (azules) generan tropas solos. <b>Toca</b> uno o varios para seleccionarlos y toca un destino para enviar un % de sus tropas, o <b>arrastra</b> de uno a otro. <b>Click derecho</b> sobre un edificio tuyo para reforzarlo.</p>
-    <p>Para conquistar necesitas más tropas que la guarnición (las torres y castillos defienden mejor). Los ejércitos enemigos que se cruzan en el camino pelean entre sí.</p>
-    <p>El oro (aldeas, minas, castillos) sirve para <b>mejorar</b> edificios: más tropas, más producción, más defensa.</p>
-    <p><b>Atajos:</b> Espacio pausa · 1-4 % de envío · A seleccionar todo · U mejorar · F velocidad · Esc deseleccionar.</p>
+    <p><b>Objetivo:</b> conquista todos los edificios enemigos. Ganas más estrellas cuanto más rápido lo logres.</p>
+    <p><b>Enviar tropas:</b> toca uno de tus edificios y luego el objetivo: sale la <b>mitad</b> de sus soldados (o el % elegido). También puedes arrastrar. Si superan a la guarnición, el edificio es tuyo.</p>
+    <p><b>Edificios:</b> 🏰 <b>Fortaleza</b> (defiende mejor) · 🏠 <b>Casas</b> (generan soldados) · 🗼 <b>Torre</b> (no genera; dispara a los enemigos que pasan por su círculo) · 🐎 <b>Establo</b> (tropas al doble de velocidad) · ⚔ <b>Armería</b> (tropas con doble fuerza).</p>
+    <p><b>Mejorar</b> cuesta la <b>mitad de las tropas</b> del edificio y sube su capacidad y producción. Lo que excede la capacidad se pierde.</p>
+    <p><b>Oro:</b> se gana al ganar niveles (más en dificultades altas). Úsalo en la 🛒 <b>Tienda</b> (velocidad y fuerza de tropas) y en <b>hechizos</b> durante la partida: 👁 Ojo maligno (Q), ☄️ Meteorito (W), ⚡ Frenesí (E).</p>
+    <p><b>Atajos:</b> Espacio pausa · 1-4 % de envío · A seleccionar todo · U mejorar · F velocidad · Esc cancelar.</p>
     <button class="big" id="back">Volver</button>`);
   $('#back').onclick = menuScreen;
 }
-function campaignScreen() {
+const SHOP = [
+  { key: 'speedLv', icon: '🏃', name: 'Velocidad de tropas', desc: '+12% de velocidad por nivel', costs: [120, 260, 520] },
+  { key: 'strLv',   icon: '🗡', name: 'Fuerza de tropas',    desc: '+10% de fuerza por nivel',   costs: [150, 320, 640] },
+];
+function shopScreen(back) {
   const s = loadSave();
-  screen(`<h2>Campaña</h2><div class="grid">${MISSIONS.map((m, i) => {
-    const locked = i >= s.unlocked, st = s.stars[i] || 0;
-    return `<div class="card ${locked ? 'locked' : ''}" data-i="${i}"><span class="bi">${{ verde: '🌿', otono: '🍂', desierto: '🏜️', nieve: '❄️' }[m.biome]}</span><b>${i + 1}</b>${m.name}<small>${locked ? '🔒' : '★'.repeat(st) + '☆'.repeat(3 - st)}</small></div>`;
-  }).join('')}</div><button id="back">Volver</button>`);
+  screen(`<h2>🛒 Tienda</h2><p class="sub">Tu oro: <b>🪙${s.gold}</b></p><div class="shop">${SHOP.map((it) => {
+    const lv = s[it.key] || 0, max = lv >= it.costs.length;
+    return `<div class="shopitem"><span class="si">${it.icon}</span><div><b>${it.name}</b><small>${it.desc}</small><div class="pips">${it.costs.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div></div>
+      <button data-k="${it.key}" ${max || s.gold < it.costs[lv] ? 'disabled' : ''}>${max ? 'Máx.' : '🪙' + it.costs[lv]}</button></div>`;
+  }).join('')}</div>
+    <p class="sub">Los hechizos (👁 ☄️ ⚡) se pagan con oro al usarlos durante la partida.</p><button class="big" id="back">Volver</button>`);
+  scr.querySelectorAll('.shopitem button').forEach((b) => b.onclick = () => {
+    const it = SHOP.find((x) => x.key === b.dataset.k), st = loadSave(), lv = st[it.key] || 0;
+    if (lv < it.costs.length && st.gold >= it.costs[lv]) { st.gold -= it.costs[lv]; st[it.key] = lv + 1; writeSave(st); Sound.up(); shopScreen(back); }
+  });
+  $('#back').onclick = back;
+}
+let campWorld = 0;
+const rewardOf = (i, d) => Math.round((20 + 4 * i) * DIFFS[d].reward);
+function campaignScreen(w) {
+  const s = loadSave(), cu = s.cUnlocked;
+  if (typeof w !== 'number') w = Math.min(WORLDS.length - 1, Math.floor((cu - 1) / 9));
+  campWorld = w;
+  screen(`<h2>Campaña</h2><div class="tabs">${WORLDS.map((wd, i) => `<button class="tab ${i === w ? 'on' : ''}" data-w="${i}" ${i * 9 >= cu ? 'disabled' : ''}>${i * 9 >= cu ? '🔒' : wd.icon} ${wd.name}</button>`).join('')}</div>
+    <div class="grid">${WORLDS[w].names.map((nm, j) => {
+      const idx = w * 9 + j, locked = idx >= cu, st = s.cStars[idx] || 0;
+      return `<div class="card ${locked ? 'locked' : ''}" data-i="${idx}"><b>${j + 1}</b>${nm}<small>${locked ? '🔒' : '★'.repeat(st) + '☆'.repeat(3 - st)}</small></div>`;
+    }).join('')}</div><p class="sub">Oro: 🪙${s.gold}</p><button id="shop">🛒 Tienda</button><button id="back">Volver</button>`);
+  scr.querySelectorAll('.tab:not([disabled])').forEach((el) => el.onclick = () => campaignScreen(+el.dataset.w));
   scr.querySelectorAll('.card:not(.locked)').forEach((el) => el.onclick = () => missionBrief(+el.dataset.i));
-  $('#back').onclick = menuScreen;
+  $('#shop').onclick = () => shopScreen(() => campaignScreen(w)); $('#back').onclick = menuScreen;
 }
 function missionBrief(i) {
-  const m = MISSIONS[i];
-  screen(`<h2>Misión ${i + 1}: ${m.name}</h2><p>${m.desc}</p><p class="sub">Bioma: ${BIOMES[m.biome].name} · Enemigos: ${m.enemies} · Dificultad: ${DIFFS[m.diff].name} · Tiempo para ★★★: ${fmtTime(m.par)}</p>
-    <button class="big" id="go">¡A la batalla!</button><button id="back">Volver</button>`);
-  $('#go').onclick = () => startMission(i); $('#back').onclick = campaignScreen;
+  const m = MISSIONS[i], wd = WORLDS[m.world]; let d = loadSave().lastDiff || 0;
+  const draw = () => {
+    screen(`<h2>${wd.icon} ${wd.name} ${m.level + 1}: ${m.name}</h2><p>${m.desc}</p>
+      <div class="row">${DIFFS.map((D, k) => `<button class="dsel ${k === d ? 'on' : ''}" data-d="${k}">${D.name}<small>🪙 ×${D.reward}</small></button>`).join('')}</div>
+      <p class="sub">Tiempo para ★★★: ${fmtTime(m.par)} · Recompensa: 🪙${rewardOf(i, d)}+</p>
+      <button class="big" id="go">¡A la batalla!</button><button id="back">Volver</button>`);
+    scr.querySelectorAll('.dsel').forEach((b) => b.onclick = () => { d = +b.dataset.d; draw(); });
+    $('#go').onclick = () => { const s = loadSave(); s.lastDiff = d; writeSave(s); startMission(i, d); };
+    $('#back').onclick = () => campaignScreen(m.world);
+  };
+  draw();
 }
 function skirmishScreen() {
   screen(`<h2>Escaramuza</h2><div class="row">
     <label>Enemigos<select id="sEn"><option>1</option><option selected>2</option><option>3</option></select></label>
-    <label>Dificultad<select id="sDf"><option value="0">Fácil</option><option value="1" selected>Normal</option><option value="2">Difícil</option></select></label>
+    <label>Dificultad<select id="sDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
     <label>Edificios<select id="sN"><option>10</option><option selected>14</option><option>18</option><option>22</option></select></label>
-    <label>Bioma<select id="sBi"><option value="">Aleatorio</option><option value="verde">Praderas</option><option value="otono">Bosque otoñal</option><option value="desierto">Desierto</option><option value="nieve">Nieve</option></select></label>
+    <label>Bioma<select id="sBi"><option value="">Aleatorio</option><option value="verde">Praderas</option><option value="otono">Bosque otoñal</option><option value="desierto">Desierto</option><option value="nieve">Nieve</option><option value="isla">Islas</option></select></label>
     <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
     <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
   $('#go').onclick = () => {
@@ -1013,10 +1118,10 @@ function startTutorial() {
   hideScreen(); newGame(TUTORIAL);
   $('#missionName').textContent = 'Tutorial';
 }
-function startMission(i) {
-  const m = MISSIONS[i];
-  hideScreen(); newGame({ ...m, mode: 'campaign', index: i });
-  $('#missionName').textContent = `Misión ${i + 1}: ${m.name}`;
+function startMission(i, diff) {
+  const m = MISSIONS[i], d = diff === undefined ? (loadSave().lastDiff || 0) : diff;
+  hideScreen(); newGame({ ...m, diff: d, mode: 'campaign', index: i });
+  $('#missionName').textContent = `${WORLDS[m.world].name} ${m.level + 1}: ${m.name}`;
 }
 function endGame(win) {
   if (G.over) return;
@@ -1051,11 +1156,13 @@ function endGame(win) {
   if (win) {
     stars = G.time <= c.par ? 3 : G.time <= c.par * 1.6 ? 2 : 1;
     if (c.mode === 'campaign') {
-      const s = loadSave();
-      s.stars[c.index] = Math.max(s.stars[c.index] || 0, stars);
-      s.unlocked = Math.max(s.unlocked, Math.min(MISSIONS.length, c.index + 2));
-      writeSave(s);
+      const s = loadSave(), first = !s.cStars[c.index];
+      s.cStars[c.index] = Math.max(s.cStars[c.index] || 0, stars);
+      s.cUnlocked = Math.max(s.cUnlocked, Math.min(MISSIONS.length, c.index + 2));
+      const gain = Math.round(rewardOf(c.index, c.diff) * (0.75 + 0.25 * stars) * (first ? 1 : 0.4));
+      s.gold += gain; writeSave(s); extra += ` · +🪙${gain}`;
     }
+    if (c.mode === 'skirmish') { const s = loadSave(), gain = Math.round(12 * DIFFS[c.diff].reward); s.gold += gain; writeSave(s); extra += ` · +🪙${gain}`; }
     if (c.mode === 'daily') {
       const s = loadSave(); s.daily = s.daily || {};
       if (!s.daily[c.daily] || G.time < s.daily[c.daily]) s.daily[c.daily] = Math.round(G.time);
@@ -1073,9 +1180,9 @@ function endGame(win) {
       ${shareText ? '<button id="share">📋 Copiar resultado</button>' : ''}
       ${hasNext ? '<button class="big" id="next">Siguiente misión</button>' : ''}
       <button class="big" id="retry">Reintentar</button><button class="big" id="menu">Menú</button>`, true);
-    if (hasNext) $('#next').onclick = () => startMission(c.index + 1);
+    if (hasNext) $('#next').onclick = () => startMission(c.index + 1, c.diff);
     if (shareText) $('#share').onclick = () => { try { navigator.clipboard.writeText(shareText); } catch (e) { /* sin portapapeles */ } $('#share').textContent = '¡Copiado!'; };
-    $('#retry').onclick = () => (c.mode === 'campaign' ? startMission(c.index) : (hideScreen(), newGame(c)));
+    $('#retry').onclick = () => (c.mode === 'campaign' ? startMission(c.index, c.diff) : (hideScreen(), newGame(c)));
     $('#menu').onclick = menuScreen;
   }, 900);
 }
@@ -1107,7 +1214,7 @@ function frame(now) {
   }
   if (G) {
     hudT += dt;
-    if (hudT > 0.2) { hudT = 0; const o = G.owners[1]; $('#gold').textContent = Math.floor(o.gold); $('#income').textContent = '+' + (o.income || 0).toFixed(1) + '/s'; $('#clock').textContent = fmtTime(G.time); updatePower(); updateModeInfo(); updateInfo(); }
+    if (hudT > 0.2) { hudT = 0; $('#gold').textContent = wallet(); $('#income').textContent = ''; $('#clock').textContent = fmtTime(G.time); updatePower(); updateModeInfo(); updateInfo(); }
     tutCheck(); render();
   }
   requestAnimationFrame(frame);
@@ -1117,4 +1224,4 @@ menuScreen();
 requestAnimationFrame(frame);
 
 // Exponer para pruebas automáticas
-window.BL = { Q, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
+window.BL = { Q, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };

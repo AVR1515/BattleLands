@@ -1,6 +1,6 @@
 # BattleLands
 
-Estrategia casual en tiempo real: conquista territorio, gestiona oro y tropas, y derrota a los reinos rivales. Juego web original en JavaScript puro (Canvas 2D), sin dependencias.
+Estrategia casual en tiempo real inspirada en LandGrabbers: conquista edificios, gestiona tropas y derrota a los reinos rivales. Juego web original en JavaScript puro (Canvas 2D), sin dependencias.
 
 ## Jugar
 Abre `index.html` en el navegador, o sirve la carpeta:

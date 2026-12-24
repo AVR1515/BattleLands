@@ -96,3 +96,6 @@ Objetivo: una partida completa jugable de principio a fin.
 **Pulido y rendimiento:** ✅ capa base fusionada (agua+tierra+viñeta en un solo blit), agua animada recortada a ríos/lagos, costas a media resolución, tope de resolución interna y calidad automática (baja clima/nubes si los fps caen).
 
 **Rediseño de edificios y tropas:** ✅ sprites detallados (ladrillo, tejas, entramado, postigos, antorchas, vagoneta) integrados al terreno con parche de tierra y vegetación · ✅ edificios más pequeños · ✅ torres con círculo de alcance real y disparo de flechas (único círculo del mapa; se quitó el tinte de territorio) · ✅ tropas más grandes con estandarte y guardias visibles junto a cada edificio.
+
+**Modo Clásico fiel al original (reglas):** ✅ 5 tipos de edificio (fortaleza, casas, torre, establo ×2 velocidad, armería ×2 fuerza) · ✅ mejorar cuesta la mitad de las tropas (capacidades 10/20/30/50, 4 niveles) · ✅ exceso sobre la capacidad se pierde · ✅ oro solo al ganar niveles (×1 / ×1.6 / ×2.4 según Teniente / Coronel / General) · ✅ tienda (velocidad y fuerza de tropas) · ✅ hechizos (Ojo maligno, Meteorito, Frenesí) · ✅ campaña de 36 niveles en 4 regiones (Bosque, Desierto, Iceberg, Islas) · ✅ estrellas por tiempo.
+**Pendiente de fidelidad:** islas reales (agua alrededor) y bioma volcán, más artefactos, ajuste fino de números con el original, música/sonidos.

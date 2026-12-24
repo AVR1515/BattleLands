@@ -109,3 +109,17 @@ svg.cqmap{width:min(1000px,96vw);max-height:62vh;background:radial-gradient(elli
 .narrow #info{order:-1;flex:1 1 100%;font-size:11px;padding:3px 8px;min-height:0;border-radius:8px}
 .narrow #bottom button{padding:3px 9px;font-size:12px;min-width:0}
 .narrow #top button,.narrow #top .plate,.narrow #gold{font-size:12px}
+
+/* hechizos, tienda y campaña por regiones */
+#spells{position:absolute;right:8px;top:58px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+#spells button{display:flex;flex-direction:column;align-items:center;width:54px;padding:4px 2px;font-size:20px;line-height:1.1;background:linear-gradient(#7b5a8f,#4a2f63);border:2px solid #e2c06a;border-radius:10px;color:#fff;cursor:pointer}
+#spells button small{font-size:11px;color:#ffe9a8}
+#spells button.on{background:linear-gradient(#ffe27a,#d99a1c);color:#2a1a08;box-shadow:0 0 12px #ffe27a}
+.narrow #spells{top:auto;bottom:96px}.narrow #spells button{width:44px;font-size:16px}
+.tabs{display:flex;gap:6px;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
+.tab{padding:6px 12px;font-size:14px}.tab.on{background:linear-gradient(#ffe27a,#d99a1c);color:#2a1a08}.tab[disabled]{opacity:.45}
+.dsel{display:inline-flex;flex-direction:column;min-width:96px}.dsel small{font-size:11px;opacity:.85}.dsel.on{background:linear-gradient(#ffe27a,#d99a1c);color:#2a1a08}
+.shop{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.shopitem{display:flex;align-items:center;gap:12px;background:#0006;border:1px solid #e2c06a66;border-radius:10px;padding:8px 12px;text-align:left}
+.shopitem .si{font-size:28px}.shopitem small{display:block;opacity:.8}.shopitem button{margin-left:auto;min-width:78px}.shopitem button[disabled]{opacity:.45}
+.pips{display:flex;gap:4px;margin-top:4px}.pips i{width:14px;height:8px;border-radius:3px;background:#0008;border:1px solid #e2c06a88}.pips i.on{background:#ffd24a}
