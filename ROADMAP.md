@@ -92,3 +92,5 @@ Objetivo: una partida completa jugable de principio a fin.
 3. Fase 4: Supervivencia y Conquista del Reino primero (más impacto, poco código nuevo).
 4. Fase 3 en paralelo, a medida que los modos pidan nuevas mecánicas.
 5. Fases 5 y 6 al final.
+
+**Pulido y rendimiento:** ✅ capa base fusionada (agua+tierra+viñeta en un solo blit), agua animada recortada a ríos/lagos, costas a media resolución, tope de resolución interna y calidad automática (baja clima/nubes si los fps caen).

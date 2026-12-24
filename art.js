@@ -113,7 +113,7 @@ const Art = {
         const x = 90 + R() * (W - 180), y = 90 + R() * (H - 180);
         if (dn(x, y) < 120 || (this.spring && Math.hypot(x - this.spring.x, y - this.spring.y) < 130)) continue;
         if (this.rivers.some((r) => r.some((p) => Math.hypot(p.x - x, p.y - y) < 110))) continue;
-        this.ponds.push({ x, y }); blob(m, x, y, 34 + R() * 20, R); break;
+        const pr = 34 + R() * 20; this.ponds.push({ x, y, r: pr }); blob(m, x, y, pr, R); break;
       }
     }
     m.globalCompositeOperation = 'source-over';
@@ -122,10 +122,10 @@ const Art = {
 
     // Orillas de ríos y lagos
     const L = mkCanvas(w, h), c = L.getContext('2d');
-    [[24, 0.14], [16, 0.22], [9, 0.3]].forEach(([r, a]) => { c.globalAlpha = a; c.drawImage(tint(dilate(M, r * k), '#9ff0ee'), 0, 0); });
-    c.globalAlpha = 0.75; c.drawImage(tint(dilate(M, 6 * k), '#ffffff'), 0, 0); c.globalAlpha = 1;
-    c.drawImage(tint(dilate(M, 7 * k, 16, 0, 7 * k), BI.cliff), 0, 0);
-    c.drawImage(tint(dilate(M, 5 * k), BI.sand), 0, 0);
+    const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), M2 = mkCanvas(hw, hh); M2.getContext('2d').drawImage(M, 0, 0, hw, hh);
+    const coast = (r, color, alpha, dy = 0) => { c.globalAlpha = alpha; c.drawImage(tint(dilate(M2, (r * k) / 2, 10, 0, (dy * k) / 2), color), 0, 0, w, h); c.globalAlpha = 1; };
+    coast(24, '#9ff0ee', 0.14); coast(16, '#9ff0ee', 0.22); coast(9, '#9ff0ee', 0.3);
+    coast(6, '#ffffff', 0.75); coast(7, BI.cliff, 1, 7); coast(5, BI.sand, 1);
 
     // Suelo: césped con manchas de color, matas densas y claros de tierra
     const g = tint(M, BI.grass), gc = g.getContext('2d');
@@ -135,7 +135,7 @@ const Art = {
       const d = gc.createRadialGradient(x, y, 4, x, y, r); d.addColorStop(0, col + '66'); d.addColorStop(1, col + '00'); gc.fillStyle = d; gc.fillRect(x - r, y - r, r * 2, r * 2);
     }
     gc.lineCap = 'round';
-    for (let i = 0; i < 7000; i++) {
+    for (let i = 0; i < 4200; i++) {
       const x = R() * W, y = R() * H; gc.strokeStyle = R() < 0.5 ? BI.tuft[0] : BI.tuft[1]; gc.lineWidth = 1.1 + R() * 0.6;
       for (let j = 0; j < 3; j++) { gc.beginPath(); gc.moveTo(x + j * 2, y); gc.quadraticCurveTo(x + j * 2 + (j - 1) * 2, y - 4, x + j * 3 - 3, y - 6 - R() * 5); gc.stroke(); }
     }
@@ -212,6 +212,36 @@ const Art = {
     for (const p of props) Art.prop(c, p);
     c.restore();
     this.land = L;
+    // Capa base fusionada (agua + tierra + viñeta): un solo blit por fotograma
+    const base = mkCanvas(w, h), bc = base.getContext('2d');
+    bc.drawImage(wa, 0, 0); bc.drawImage(L, 0, 0);
+    bc.scale(k, k); const vg = bc.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,10,30,0.32)');
+    bc.fillStyle = vg; bc.fillRect(0, 0, W, H);
+    this.base = base; this.riverClip = this.makeRiverClip();
+  },
+  makeRiverClip() { // región del agua: la animación solo se dibuja ahí
+    const P = new Path2D(), hw = 26;
+    for (const r of this.rivers) {
+      const A = [], B = [];
+      for (let i = 0; i < r.length; i++) {
+        const p = r[Math.max(0, i - 1)], q = r[Math.min(r.length - 1, i + 1)]; let dx = q.x - p.x, dy = q.y - p.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+        A.push([r[i].x - dy * hw, r[i].y + dx * hw]); B.push([r[i].x + dy * hw, r[i].y - dx * hw]);
+      }
+      P.moveTo(A[0][0], A[0][1]); for (const p of A) P.lineTo(p[0], p[1]); for (let i = B.length - 1; i >= 0; i--) P.lineTo(B[i][0], B[i][1]); P.closePath();
+    }
+    for (const p of this.ponds) { P.moveTo(p.x + p.r * 0.75, p.y); P.arc(p.x, p.y, p.r * 0.75, 0, 6.2832); }
+    return P;
+  },
+  drawBase(c, t, W, H, low) {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.base, 0, 0);
+    c.setTransform(this.K, 0, 0, this.K, 0, 0); c.save(); c.clip(this.riverClip);
+    c.lineWidth = 2; c.lineCap = 'round';
+    const nw = low ? 10 : 30;
+    for (let i = 0; i < nw; i++) {
+      const bx = (i * 173.7) % W, by = (i * 97.3) % H, x = (bx + t * (8 + (i % 5) * 2)) % (W + 80) - 40, a = 0.12 + 0.12 * Math.sin(t * 1.3 + i);
+      c.strokeStyle = `rgba(255,255,255,${a})`; c.beginPath(); c.moveTo(x, by); c.quadraticCurveTo(x + 10, by - 4, x + 20, by); c.quadraticCurveTo(x + 30, by + 4, x + 40, by); c.stroke();
+    }
+    this.drawFlow(c, t); c.restore();
   },
 
   riverPts(R, nodes, W, H, idx, start) {

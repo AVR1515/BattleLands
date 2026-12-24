@@ -465,12 +465,16 @@ function aiThink(me, dt) {
 const cv = $('#cv'), ctx = cv.getContext('2d');
 let scale = 1, terr = null, terrCtx = null;
 
+// Calidad adaptable: tope de resolución interna y bajada automática si los fps son bajos
+const Q = { cap: +(localStorage.getItem('battlelands.qcap') || 1.3), low: false, fixed: false };
+Q.low = Q.cap < 1.05;
 function resize() {
   const vw = window.innerWidth, vh = window.innerHeight;
   scale = Math.min(vw / W, vh / H);
   const dpr = window.devicePixelRatio || 1;
   cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
-  cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr);
+  const kk = Math.min(scale * dpr, Q.cap);
+  cv.width = Math.round(W * kk); cv.height = Math.round(H * kk);
   cv._k = cv.width / W;
   const hud = $('#hud'); hud.style.width = W * scale + 'px'; hud.style.height = H * scale + 'px';
   const fs = Math.max(11, Math.min(18, 16 * scale)); hud.style.fontSize = fs + 'px';
@@ -568,9 +572,7 @@ function render() {
   if (!G) return;
   if (G.terrDirty) buildTerritory();
   const c = ctx, k = cv._k, t = performance.now() / 1000;
-  Art.drawWater(c, t, W, H); Art.drawFlow(c, t);
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.drawImage(Art.land, 0, 0); Art.drawFalls(c, t);
+  Art.drawBase(c, t, W, H, Q.low); Art.drawFalls(c, t);
   c.setTransform(k, 0, 0, k, 0, 0);
   c.imageSmoothingEnabled = true;
   c.drawImage(terr, 0, 0, W, H);
@@ -608,13 +610,11 @@ function render() {
     }
     drawLabel(c, n, n.x, n.y + 36);
   }
-  Art.drawAmbient(c, performance.now() / 1000, W, H); c.setTransform(k, 0, 0, k, 0, 0);
-  // Sombras de nubes
-  const tt = performance.now() / 1000;
-  c.fillStyle = 'rgba(0,25,50,0.09)';
-  for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(((tt * 7 + i * 420) % (W + 500)) - 250, 130 + i * 190, 150, 52, 0, 0, 7); c.fill(); }
-  const vg = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,10,30,0.32)');
-  c.fillStyle = vg; c.fillRect(0, 0, W, H);
+  if (!Q.low) { // clima y nubes: se desactivan en calidad baja
+    Art.drawAmbient(c, performance.now() / 1000, W, H); c.setTransform(k, 0, 0, k, 0, 0);
+    const tt = performance.now() / 1000; c.fillStyle = 'rgba(0,25,50,0.09)';
+    for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(((tt * 7 + i * 420) % (W + 500)) - 250, 130 + i * 190, 150, 52, 0, 0, 7); c.fill(); }
+  }
   // Ejércitos y partículas
   for (const a of G.armies) drawArmy(c, a);
   drawParticles(c);
@@ -1050,10 +1050,17 @@ $('#btnUp').onclick = upgradeSelected;
 document.querySelectorAll('#pctGrp button').forEach((b) => b.onclick = () => setPct(+b.dataset.pct));
 
 // ───────────────────────── Loop ─────────────────────────
-let last = performance.now(), acc = 0, hudT = 0;
+let last = performance.now(), acc = 0, hudT = 0, qAcc = 0, qN = 0, qSkip = 0;
 const STEP = 1 / 30;
 function frame(now) {
-  const dt = Math.min(0.25, (now - last) / 1000); last = now;
+  const raw = (now - last) / 1000, dt = Math.min(0.25, raw); last = now;
+  if (G && !G.paused && !$('#hud').classList.contains('hidden') && !Q.fixed) { // ¿va fluido? si no, bajar calidad
+    if (qSkip > 0) qSkip--; else if (raw < 0.5) { qAcc += raw; qN++; }
+    if (qN >= 100) {
+      if (qAcc / qN > 0.036 && Q.cap > 0.8) { Q.cap = Math.max(0.75, Q.cap * 0.8); Q.low = true; try { localStorage.setItem('battlelands.qcap', Q.cap); } catch (e) { /* ignorar */ } resize(); qSkip = 20; }
+      qAcc = 0; qN = 0;
+    }
+  }
   if (G && !G.paused) {
     acc += dt * G.speed;
     while (acc >= STEP) { update(STEP); acc -= STEP; }
@@ -1070,4 +1077,4 @@ menuScreen();
 requestAnimationFrame(frame);
 
 // Exponer para pruebas automáticas
-window.BL = { TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
+window.BL = { Q, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
