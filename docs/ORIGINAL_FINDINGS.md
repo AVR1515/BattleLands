@@ -135,3 +135,7 @@ Selección tras enviar: al mandar tropas (clic, arrastre, clic derecho o doble c
 
 ## 15. Cinco niveles por edificio (pedido del usuario)
 Todos los tipos suben ahora hasta el **nivel 5** (4 mejoras): capacidad 10/20/30/40/50 (castillo 20/40/60/80/100) y producción = capacidad ÷ 20 (casa 0,5…2,5/s; establo y armería 0,35…0,95/s; castillo 1…5/s). Coincide con los topes de 50 vistos en el original (Island, Forest 4). El nivel 5 tiene dibujo propio: casa con dos cobertizos y tejado dorado, torre con remates dorados y braseros, establo con borde dorado y segundo pendón, armería con espadas doradas y segunda chimenea, castillo con almenas doradas y estandartes. Radio de tiro de la torre de nivel 5: 180 px. Probado: todos suben 1→5 y se detienen en 5.
+
+## 16. Ejércitos con un soldado por unidad y flechas de selección
+- **Ejércitos:** cada ejército dibuja ahora un soldado (o jinete) por cada unidad, en formación de filas y columnas (hasta 150 dibujados; los jefes de oleada, 24). 49 unidades = 49 figuras; el número sigue debajo. Antes se dibujaban como máximo 8.
+- **Flechas de selección:** dos flechas doradas que botan a los lados de cada edificio seleccionado (o del que se arrastra); al pasar el ratón sobre otro edificio se dibuja la ruta punteada animada desde cada edificio seleccionado, con punta de flecha, anillo y flecha bajando sobre el objetivo (verde si es tuyo, roja si es enemigo o neutral).

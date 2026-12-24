@@ -618,16 +618,54 @@ function drawKnight(c, x, y, col, f, ph, s, gold) {
 function drawArmy(c, a) {
   const f = a.fx || 1, t = performance.now() / 1000, col = OWNER_COLOR[a.owner];
   if (a.boss) { c.strokeStyle = '#ff3a2a'; c.lineWidth = 3; c.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 120); c.beginPath(); c.ellipse(a.x - 10 * f, a.y + 4, 40, 24, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
-  const knights = a.fast, k = a.boss ? 8 : Math.min(knights ? 6 : 8, 1 + Math.floor(Math.sqrt(a.count) * 0.85));
-  const form = knights ? [[0, 0], [-17, -8], [-17, 8], [-34, -13], [-34, 13], [-34, 0]] : [[0, 0], [-11, -8], [-11, 8], [-22, -13], [-22, 13], [-22, 0], [-33, -8], [-33, 8]];
-  for (let i = k - 1; i >= 0; i--) { const px2 = a.x + form[i][0] * f, py2 = a.y + form[i][1] * 0.8; if (knights) drawKnight(c, px2, py2, col, f, t * 10 + i * 1.7, 1.15, a.gold); else drawSoldier(c, px2, py2, col, f, t * 10 + i * 1.7, 1.3, true, a.gold); }
-  // estandarte del grupo
-  const px = a.x + 2 * f, py = a.y - 8; c.strokeStyle = '#5a3a1c'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(px, py + 4); c.lineTo(px, py - 24); c.stroke();
+  const knights = a.fast, n = Math.max(1, Math.min(a.boss ? 24 : 150, Math.round(a.count))); // un soldado por cada unidad
+  const s = knights ? Math.max(0.7, 1.05 - n * 0.012) : Math.max(0.78, 1.25 - n * 0.02);
+  const m = Math.max(1, Math.round(Math.sqrt(n * 0.9))), dx = (knights ? 21 : 13) * s, dy = (knights ? 13 : 11) * s;
+  const slots = [];
+  for (let i = 0; i < n; i++) { const col2 = Math.floor(i / m), row = i % m, cnt = Math.min(m, n - col2 * m); slots.push([a.x - col2 * dx * f - (row % 2) * dx * 0.35 * f, a.y + (row - (cnt - 1) / 2) * dy, i]); }
+  slots.sort((p, q) => p[1] - q[1]);
+  for (const [px2, py2, i] of slots) { if (knights) drawKnight(c, px2, py2, col, f, t * 10 + i * 1.7, s, a.gold); else drawSoldier(c, px2, py2, col, f, t * 10 + i * 1.7, s, true, a.gold); }
+  // estandarte del grupo (delante)
+  const px = a.x + 4 * f, py = a.y - 10 * s; c.strokeStyle = '#5a3a1c'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(px, py + 4); c.lineTo(px, py - 24); c.stroke();
   const wv = Math.sin(t * 7) * 1.5; c.fillStyle = col; c.strokeStyle = '#1b1208'; c.lineWidth = 1;
   c.beginPath(); c.moveTo(px, py - 24); c.lineTo(px + 10 * f, py - 22 + wv); c.lineTo(px + 8.5 * f, py - 18.5 - wv * 0.5); c.lineTo(px + 10 * f, py - 15 + wv); c.lineTo(px, py - 14); c.closePath(); c.fill(); c.stroke();
-  const t2 = String(Math.round(a.count));
+  const t2 = String(Math.round(a.count)), ly = a.y + (m * dy) / 2 + 14;
   c.font = 'bold 14px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.lineWidth = 3.5; c.strokeStyle = '#1b1208'; c.strokeText(t2, a.x - 8 * f, a.y + 21); c.fillStyle = '#fff'; c.fillText(t2, a.x - 8 * f, a.y + 21);
+  c.lineWidth = 3.5; c.strokeStyle = '#1b1208'; c.strokeText(t2, a.x - 8 * f, ly); c.fillStyle = '#fff'; c.fillText(t2, a.x - 8 * f, ly);
+}
+
+// Flechas de selección y de ataque: qué tengo seleccionado y hacia dónde voy a enviar
+function arrowHead(c, x, y, ang, sz, col) {
+  c.save(); c.translate(x, y); c.rotate(ang); c.fillStyle = col; c.strokeStyle = '#1b1208'; c.lineWidth = 1.6; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(-sz, -sz * 0.62); c.lineTo(-sz * 0.7, 0); c.lineTo(-sz, sz * 0.62); c.closePath(); c.fill(); c.stroke(); c.restore();
+}
+function drawSelectionArrows(c) {
+  const srcs = new Set(G.selected); if (G.drag) srcs.add(G.drag.from);
+  if (!srcs.size) return;
+  const t = performance.now() / 1000, bob = Math.sin(t * 6) * 3;
+  for (const id of srcs) { // flechas laterales que apuntan al edificio seleccionado
+    const n = G.nodes[id]; if (!n || n.owner !== 1) continue; const sc = nodeScale(n), off = 46 * sc + 8 + bob, y = n.y + 8;
+    arrowHead(c, n.x - off, y, 0, 11, '#ffe27a'); arrowHead(c, n.x + off, y, Math.PI, 11, '#ffe27a');
+  }
+  const tgt = nodeAt(G.mouse.x, G.mouse.y);
+  if (!tgt) return;
+  const mine = tgt.owner === 1, col = mine ? '#7dff8a' : '#ff6b5a';
+  let any = false;
+  for (const id of srcs) {
+    const n = G.nodes[id]; if (!n || n.owner !== 1 || n.id === tgt.id) continue;
+    const sp = shortestPath(n.id, tgt.id); if (!sp) continue; any = true;
+    const pts = sp.path.map((i) => [G.nodes[i].x, G.nodes[i].y + 10]);
+    c.save(); c.setLineDash([9, 7]); c.lineDashOffset = -t * 30; c.lineWidth = 4; c.strokeStyle = '#1b1208cc'; c.lineJoin = 'round';
+    c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke();
+    c.lineWidth = 2.4; c.strokeStyle = col; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); c.restore();
+    const [x1, y1] = pts[pts.length - 2], [x2, y2] = pts[pts.length - 1], ang = Math.atan2(y2 - y1, x2 - x1), r = 30;
+    arrowHead(c, x2 - Math.cos(ang) * r, y2 - Math.sin(ang) * r, ang, 14, col);
+  }
+  if (any) { // marca del objetivo: flecha que baja sobre él y anillo
+    const sc = nodeScale(tgt), fp = Art.flagPos(tgt.type, tgt.lvl), ty = tgt.y + 16 + (fp[1] - 84) * sc - 26 + bob;
+    c.strokeStyle = col; c.lineWidth = 3; c.globalAlpha = 0.9; c.beginPath(); c.ellipse(tgt.x, tgt.y + 16, 46 * sc + 8, 23 * sc + 4, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
+    arrowHead(c, tgt.x, ty + 14, Math.PI / 2, 14, col);
+  }
 }
 
 function drawLabel(c, n, x, y) {
@@ -705,6 +743,7 @@ function render() {
     for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(((tt * 7 + i * 420) % (W + 500)) - 250, 130 + i * 190, 150, 52, 0, 0, 7); c.fill(); }
   }
   // Ejércitos y partículas
+  drawSelectionArrows(c);
   for (const a of G.armies) drawArmy(c, a);
   drawParticles(c);
   // Resaltado del tutorial
