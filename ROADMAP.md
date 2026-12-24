@@ -38,7 +38,8 @@ Objetivo: una partida completa jugable de principio a fin.
 - [x] Animaciones: chispas y polvo en combate, flash y sacudida al ser atacado, confeti y anillo al capturar, números de bajas, soldados que caminan, banderas ondeando, humo en aldeas, sombras de nubes.
 - [x] Arte procedural v1: agua animada, isla con costa/arena/acantilado, vegetación, edificios con detalle por nivel, bordes de territorio, HUD de madera.
 - [x] Ríos sinuosos con corriente animada y puentes de madera donde los caminos los cruzan.
-- [ ] Arte v2: cascadas, más biomas, animaciones de edificios, soldados animados, puentes con efecto en el juego (puntos de choque).
+- [x] 4 biomas (praderas, bosque otoñal, desierto, nieve) con paleta, vegetación y clima propios; manantial con cascada animada que da origen a un río.
+- [ ] Arte v2: animaciones de edificios, puentes con efecto en el juego (puntos de choque), biomas extra (pantano, volcán).
 - [ ] Música ambiental y SFX mejorados (cargados bajo demanda).
 - [ ] Opciones: volumen, idioma (ES/EN), accesibilidad (daltonismo, tamaño de texto).
 - [ ] Balance: telemetría local de partidas para ajustar costos/producción/IA.

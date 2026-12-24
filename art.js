@@ -39,6 +39,24 @@ function segDist(p, a, b) {
   return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
 }
 
+const BIOME_LIST = ['verde', 'otono', 'desierto', 'nieve'];
+const BIOMES = {
+  verde: { name: 'Praderas', water: ['#2d9bd8', '#1a5fae'], grass: '#6bb33d', gA: '#8ccd4a55', gB: '#2f7a2e55', tuft: ['#9ad65a88', '#3d8a2c88'], sand: '#ecd290', cliff: '#6b5638', rock: ['#b9b2a6', '#6f6a62'],
+    dirt: ['#b98d58ee', '#c49a6aaa', '#c49a6a00'], road: ['#7a5a34aa', '#d9b878', '#e8cc92'],
+    pal: [['#2f8a3a', '#52b04a', '#8fdc6c'], ['#2a7a4a', '#47a06a', '#7fd49a'], ['#b5731f', '#dd9a2e', '#f2c456'], ['#3a8a2a', '#5fb53c', '#a6e46a']],
+    mix: [['tree', 0.5], ['pine', 0.15], ['bush', 0.15], ['rock', 0.1], ['flower', 0.1]] },
+  otono: { name: 'Bosque otoñal', water: ['#2a8fc4', '#1a5a96'], grass: '#a3a53a', gA: '#e0b44f66', gB: '#7a4f1f55', tuft: ['#e3c25faa', '#8a5a1f99'], sand: '#e6c98a', cliff: '#5e4630', rock: ['#b0a596', '#6a5f52'],
+    dirt: ['#a8743eee', '#b5844daa', '#b5844d00'], road: ['#6a4a2aaa', '#cfa66a', '#e2c088'],
+    pal: [['#a3401c', '#d6652a', '#f2994a'], ['#b5791f', '#e0a22e', '#f7d060'], ['#8a2f1a', '#bf4a26', '#e87a45'], ['#5d7a2a', '#8aa63c', '#c2d66a']],
+    mix: [['tree', 0.55], ['pine', 0.1], ['bush', 0.15], ['rock', 0.1], ['flower', 0.1]] },
+  desierto: { name: 'Desierto', water: ['#25b3c9', '#157a9e'], grass: '#dcb464', gA: '#f3d78baa', gB: '#b9854066', tuft: ['#f0d38caa', '#a87a3888'], sand: '#f6e6b0', cliff: '#8a5a30', rock: ['#d3b58b', '#8a6a46'],
+    dirt: ['#b0794aee', '#bf8a58aa', '#bf8a5800'], road: ['#8a5f34aa', '#c69660', '#dcb27c'],
+    pal: [['#6b7a2a', '#8fa23c', '#bcd05a']], mix: [['cactus', 0.3], ['palm', 0.2], ['rock', 0.25], ['bush', 0.15], ['dead', 0.1]] },
+  nieve: { name: 'Tierras nevadas', water: ['#3a86c8', '#1b4f94'], grass: '#e6eff6', gA: '#ffffffcc', gB: '#9fb8d066', tuft: ['#ffffffcc', '#b8cce099'], sand: '#d3e3ef', cliff: '#6f7f95', rock: ['#c4ccd6', '#7a8696'],
+    dirt: ['#a39484ee', '#b3a595aa', '#b3a59500'], road: ['#6a707caa', '#c9c2b6', '#e2dccf'], snow: true,
+    pal: [['#3a6a56', '#5b8f78', '#9ac2ae']], mix: [['pine', 0.5], ['dead', 0.12], ['rock', 0.2], ['bush', 0.18]] },
+};
+
 const Art = {
   K: 1, water: null, land: null, md: null, mw: 0, sprites: {},
 
@@ -52,10 +70,12 @@ const Art = {
     this.K = k; this.sprites = {};
     const w = Math.round(W * k), h = Math.round(H * k); this.mw = w; this.mh = h;
     const R = rng((G.cfg.seed || 1) * 7 + 3);
+    const BI = BIOMES[G.cfg.biome] || BIOMES[BIOME_LIST[(G.cfg.seed || 1) % 4]];
+    this.bi = BI; this.biomeId = BIOMES[G.cfg.biome] ? G.cfg.biome : BIOME_LIST[(G.cfg.seed || 1) % 4];
 
     // Agua (estática; las olas se animan aparte)
     const wa = mkCanvas(w, h), wc = wa.getContext('2d');
-    wc.fillStyle = lg(wc, 0, 0, w * 0.4, h, '#2d9bd8', '#1a5fae'); wc.fillRect(0, 0, w, h);
+    wc.fillStyle = lg(wc, 0, 0, w * 0.4, h, BI.water[0], BI.water[1]); wc.fillRect(0, 0, w, h);
     const vg = wc.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.7);
     vg.addColorStop(0, '#0000'); vg.addColorStop(1, '#0a2a6666'); wc.fillStyle = vg; wc.fillRect(0, 0, w, h);
     this.water = wa;
@@ -76,7 +96,17 @@ const Art = {
     // Ríos: cauces sinuosos que esquivan los edificios
     this.rivers = [];
     const nr = G.nodes.length >= 17 ? 2 : 1, RW = 54;
-    for (let i = 0; i < nr; i++) this.rivers.push(this.riverPts(R, G.nodes, W, H, i));
+    this.spring = null; // manantial con cascada: nace al pie de un acantilado
+    const pre = m.getImageData(0, 0, w, h).data, at = (px, py) => { const X = Math.round(px * k), Y = Math.round(py * k); return X >= 0 && Y >= 0 && X < w && Y < h && pre[(Y * w + X) * 4 + 3] > 128; };
+    let best = null, bestScore = -1;
+    for (let i = 0; i < 500; i++) {
+      const x = 100 + R() * (W - 200), y = 150 + R() * (H - 230);
+      const dn = Math.min(...G.nodes.map((n) => Math.hypot(n.x - x, n.y - y)));
+      if (dn < 100 || !at(x, y) || !at(x, y - 44) || !at(x - 36, y - 28) || !at(x + 36, y - 28)) continue;
+      if (dn > bestScore) { bestScore = dn; best = { x, y }; }
+    }
+    this.spring = best;
+    for (let i = 0; i < nr; i++) this.rivers.push(this.riverPts(R, G.nodes, W, H, i, i === 0 ? this.spring : null));
     m.globalCompositeOperation = 'destination-out'; m.lineWidth = RW; m.lineJoin = 'round'; m.lineCap = 'round';
     for (const r of this.rivers) m.stroke(this.riverPath(r));
     m.globalCompositeOperation = 'source-over';
@@ -86,20 +116,20 @@ const Art = {
     const L = mkCanvas(w, h), c = L.getContext('2d');
     [[40, 0.16], [28, 0.22], [17, 0.3]].forEach(([r, a]) => { c.globalAlpha = a; c.drawImage(tint(dilate(M, r * k), '#9ff0ee'), 0, 0); });
     c.globalAlpha = 0.7; c.drawImage(tint(dilate(M, 11 * k), '#ffffff'), 0, 0); c.globalAlpha = 1;
-    c.drawImage(tint(dilate(M, 8 * k, 16, 0, 9 * k), '#6b5638'), 0, 0);   // acantilado
-    c.drawImage(tint(dilate(M, 7 * k), '#ecd290'), 0, 0);                  // arena
+    c.drawImage(tint(dilate(M, 8 * k, 16, 0, 9 * k), BI.cliff), 0, 0);   // acantilado
+    c.drawImage(tint(dilate(M, 7 * k), BI.sand), 0, 0);                  // arena
     // Pasto
-    const g = tint(M, '#6bb33d'), gc = g.getContext('2d');
+    const g = tint(M, BI.grass), gc = g.getContext('2d');
     gc.globalCompositeOperation = 'source-atop';
-    gc.fillStyle = lg(gc, 0, 0, w, h, '#8ccd4a55', '#2f7a2e55'); gc.fillRect(0, 0, w, h);
+    gc.fillStyle = lg(gc, 0, 0, w, h, BI.gA, BI.gB); gc.fillRect(0, 0, w, h);
     gc.scale(k, k);
     for (let i = 0; i < 2600; i++) { // matas de hierba
-      const x = R() * W, y = R() * H; gc.strokeStyle = R() < 0.5 ? '#9ad65a88' : '#3d8a2c88'; gc.lineWidth = 1.2;
+      const x = R() * W, y = R() * H; gc.strokeStyle = R() < 0.5 ? BI.tuft[0] : BI.tuft[1]; gc.lineWidth = 1.2;
       gc.beginPath(); gc.moveTo(x, y); gc.lineTo(x + (R() - 0.5) * 4, y - 3 - R() * 4); gc.stroke();
     }
     for (const n of G.nodes) { // claros de tierra
       const d = gc.createRadialGradient(n.x, n.y + 12, 8, n.x, n.y + 12, 70);
-      d.addColorStop(0, '#b98d58ee'); d.addColorStop(0.6, '#c49a6aaa'); d.addColorStop(1, '#c49a6a00');
+      d.addColorStop(0, BI.dirt[0]); d.addColorStop(0.6, BI.dirt[1]); d.addColorStop(1, BI.dirt[2]);
       gc.fillStyle = d; gc.fillRect(n.x - 80, n.y - 60, 160, 150);
     }
     c.drawImage(g, 0, 0);
@@ -107,7 +137,7 @@ const Art = {
     const Rc = mkCanvas(w, h), rc = Rc.getContext('2d'); rc.scale(k, k); rc.lineCap = 'round';
     for (const [a, b] of G.edges) {
       const A = G.nodes[a], B = G.nodes[b];
-      for (const [lw, col] of [[15, '#7a5a34aa'], [11, '#d9b878'], [6, '#e8cc92']]) {
+      for (const [lw, col] of [[15, BI.road[0]], [11, BI.road[1]], [6, BI.road[2]]]) {
         rc.strokeStyle = col; rc.lineWidth = lw; rc.beginPath(); rc.moveTo(A.x, A.y + 8); rc.lineTo(B.x, B.y + 8); rc.stroke();
       }
     }
@@ -117,14 +147,17 @@ const Art = {
     this.bridges = this.findBridges(G);
     for (const br of this.bridges) this.bridge(c, br, RW + 44);
     // Vegetación
-    const props = [], palette = [['#2f8a3a', '#52b04a', '#8fdc6c'], ['#2a7a4a', '#47a06a', '#7fd49a'], ['#b5731f', '#dd9a2e', '#f2c456'], ['#3a8a2a', '#5fb53c', '#a6e46a']];
+    const props = [], palette = BI.pal;
+    if (this.spring) this.cliffFall(c, this.spring.x, this.spring.y, BI);
     for (let i = 0; i < 420; i++) {
       const p = { x: 20 + R() * (W - 40), y: 30 + R() * (H - 50) };
       if (!this.isLand(p.x, p.y) || !this.isLand(p.x - 14, p.y) || !this.isLand(p.x + 14, p.y) || !this.isLand(p.x, p.y + 12)) continue;
       if (G.nodes.some((n) => Math.hypot(n.x - p.x, n.y + 6 - p.y) < 52)) continue;
       if (G.edges.some(([a, b]) => segDist(p, G.nodes[a], G.nodes[b]) < 22)) continue;
-      const r = R();
-      props.push({ ...p, t: r < 0.5 ? 'tree' : r < 0.65 ? 'pine' : r < 0.8 ? 'bush' : r < 0.9 ? 'rock' : 'flower', s: 0.8 + R() * 0.7, pal: palette[(R() * palette.length) | 0] });
+      if (this.spring && Math.hypot(p.x - this.spring.x, p.y - this.spring.y) < 80) continue;
+      let r = R(), t = BI.mix[BI.mix.length - 1][0];
+      for (const [name, wgt] of BI.mix) { if (r < wgt) { t = name; break; } r -= wgt; }
+      props.push({ ...p, t, snow: !!BI.snow, rk: BI.rock, s: 0.8 + R() * 0.7, pal: palette[(R() * palette.length) | 0] });
     }
     props.sort((a, b) => a.y - b.y);
     for (const p of props) Art.prop(c, p);
@@ -132,12 +165,13 @@ const Art = {
     this.land = L;
   },
 
-  riverPts(R, nodes, W, H, idx) {
+  riverPts(R, nodes, W, H, idx, start) {
     const horiz = (idx % 2 === 0) === (R() < 0.6);
     let p, tgt;
     if (horiz) { p = { x: 80 + R() * (W - 160), y: -30 }; tgt = { x: 80 + R() * (W - 160), y: H + 30 }; }
     else { p = { x: -30, y: 80 + R() * (H - 160) }; tgt = { x: W + 30, y: 80 + R() * (H - 160) }; }
-    const pts = [p]; let ang = Math.atan2(tgt.y - p.y, tgt.x - p.x);
+    if (start) { p = { x: start.x, y: start.y }; tgt = R() < 0.5 ? { x: -30, y: 80 + R() * (H - 160) } : { x: W + 30, y: 80 + R() * (H - 160) }; }
+    const pts = [p]; let ang = start ? Math.PI / 2 : Math.atan2(tgt.y - p.y, tgt.x - p.x);
     for (let i = 0; i < 160 && Math.hypot(tgt.x - p.x, tgt.y - p.y) > 24; i++) {
       let d = Math.atan2(tgt.y - p.y, tgt.x - p.x) - ang; d = Math.atan2(Math.sin(d), Math.cos(d));
       ang += d * 0.14 + (R() - 0.5) * 0.28;
@@ -204,11 +238,25 @@ const Art = {
         const yy = y - 6 * s - i * 10 * s, ww = (16 - i * 4) * s;
         c.fillStyle = lg(c, x - ww, yy, x + ww, yy, shade(p.pal[1], -0.15), shade(p.pal[0], -0.25));
         c.beginPath(); c.moveTo(x - ww, yy); c.lineTo(x, yy - 17 * s); c.lineTo(x + ww, yy); c.closePath(); c.fill();
+        if (p.snow) { c.fillStyle = '#f4f9ff'; c.beginPath(); c.moveTo(x - ww * 0.62, yy - 6.5 * s); c.lineTo(x, yy - 17 * s); c.lineTo(x + ww * 0.62, yy - 6.5 * s); c.quadraticCurveTo(x, yy - 3 * s, x - ww * 0.62, yy - 6.5 * s); c.fill(); }
       }
+    } else if (p.t === 'cactus') {
+      c.fillStyle = lg(c, x - 5, 0, x + 5, 0, '#5aa04a', '#2f6e32'); c.strokeStyle = '#1f4a22'; c.lineWidth = 1;
+      c.beginPath(); c.roundRect(x - 4 * s, y - 28 * s, 8 * s, 30 * s, 4 * s); c.fill(); c.stroke();
+      c.beginPath(); c.roundRect(x - 13 * s, y - 20 * s, 6 * s, 14 * s, 3 * s); c.fill(); c.stroke(); c.fillRect(x - 13 * s, y - 8 * s, 10 * s, 5 * s);
+      c.beginPath(); c.roundRect(x + 7 * s, y - 24 * s, 6 * s, 14 * s, 3 * s); c.fill(); c.stroke(); c.fillRect(x + 1 * s, y - 12 * s, 10 * s, 5 * s);
+    } else if (p.t === 'palm') {
+      c.strokeStyle = '#7a5226'; c.lineWidth = 4 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 5 * s, y - 16 * s, x + 2 * s, y - 32 * s); c.stroke();
+      c.fillStyle = '#3f9a3a'; c.strokeStyle = '#1f5a22'; c.lineWidth = 1;
+      for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.65; c.beginPath(); c.moveTo(x + 2 * s, y - 32 * s); c.quadraticCurveTo(x + 2 * s + Math.cos(a) * 14 * s, y - 32 * s + Math.sin(a) * 14 * s - 6 * s, x + 2 * s + Math.cos(a) * 24 * s, y - 32 * s + Math.sin(a) * 18 * s + 8 * s); c.quadraticCurveTo(x + 2 * s + Math.cos(a) * 14 * s, y - 32 * s + Math.sin(a) * 14 * s + 2 * s, x + 2 * s, y - 32 * s); c.fill(); c.stroke(); }
+    } else if (p.t === 'dead') {
+      c.strokeStyle = p.snow ? '#4a3a2c' : '#6a4a2a'; c.lineWidth = 3 * s; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 24 * s); c.moveTo(x, y - 12 * s); c.lineTo(x - 9 * s, y - 22 * s); c.moveTo(x, y - 17 * s); c.lineTo(x + 8 * s, y - 27 * s); c.stroke();
+      if (p.snow) { c.strokeStyle = '#f4f9ff'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x - 3, y - 24 * s); c.lineTo(x + 3, y - 24 * s); c.moveTo(x - 10 * s, y - 22 * s); c.lineTo(x - 6 * s, y - 20 * s); c.stroke(); }
     } else if (p.t === 'bush') {
       for (const dx of [-6, 0, 6]) { c.fillStyle = dx ? p.pal[1] : p.pal[2]; c.beginPath(); c.arc(x + dx * s, y - 5 * s, 6.5 * s, 0, 7); c.fill(); }
     } else if (p.t === 'rock') {
-      c.fillStyle = lg(c, x - 10, y - 14, x + 10, y, '#b9b2a6', '#6f6a62'); c.beginPath();
+      c.fillStyle = lg(c, x - 10, y - 14, x + 10, y, p.rk[0], p.rk[1]); c.beginPath();
       c.moveTo(x - 11 * s, y); c.lineTo(x - 7 * s, y - 11 * s); c.lineTo(x + 3 * s, y - 14 * s); c.lineTo(x + 11 * s, y - 4 * s); c.lineTo(x + 9 * s, y); c.closePath(); c.fill();
       c.strokeStyle = '#4a463f'; c.lineWidth = 1; c.stroke();
     } else {
@@ -217,6 +265,51 @@ const Art = {
     }
   },
 
+  cliffFall(c, x, y, BI) { // acantilado del que cae la cascada
+    c.save(); c.lineJoin = 'round';
+    c.fillStyle = lg(c, x - 40, y - 50, x + 40, y, shade(BI.rock[0], 0.1), BI.rock[1]); c.strokeStyle = '#2f2a24'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x - 46, y - 4); c.lineTo(x - 40, y - 34); c.lineTo(x - 24, y - 52); c.lineTo(x + 8, y - 58); c.lineTo(x + 34, y - 48); c.lineTo(x + 46, y - 24); c.lineTo(x + 44, y - 4); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = '#0003'; c.lineWidth = 1.4;
+    for (const [a, b, d, e] of [[-38, -30, -30, -8], [-14, -50, -18, -26], [22, -46, 30, -20], [38, -22, 34, -6]]) { c.beginPath(); c.moveTo(x + a, y + b); c.lineTo(x + d, y + e); c.stroke(); }
+    c.fillStyle = BI.snow ? '#f4f9ff' : '#7fbf4a'; c.beginPath(); c.moveTo(x - 24, y - 52); c.quadraticCurveTo(x - 6, y - 64, x + 8, y - 58); c.quadraticCurveTo(x + 22, y - 56, x + 34, y - 48); c.lineTo(x + 28, y - 46); c.quadraticCurveTo(x, y - 54, x - 20, y - 46); c.closePath(); c.fill();
+    c.fillStyle = '#5fb4e8'; c.beginPath(); c.rect(x - 13, y - 52, 26, 50); c.fill();               // chorro base
+    c.restore();
+  },
+  drawFalls(c, t) { // cascada animada, por encima de la tierra
+    if (!this.spring) return;
+    const { x, y } = this.spring;
+    c.setTransform(this.K, 0, 0, this.K, 0, 0); c.lineCap = 'round';
+    for (let j = 0; j < 7; j++) {
+      c.setLineDash([14, 10 + (j % 3) * 4]); c.lineDashOffset = -t * (70 + j * 9) + j * 7;
+      c.strokeStyle = `rgba(255,255,255,${0.55 + 0.25 * (j % 2)})`; c.lineWidth = 2.6;
+      c.beginPath(); c.moveTo(x - 11 + j * 3.7, y - 52); c.lineTo(x - 11 + j * 3.7, y - 2); c.stroke();
+    }
+    c.setLineDash([]);
+    const pu = 0.5 + 0.5 * Math.sin(t * 5);
+    c.fillStyle = `rgba(255,255,255,${0.55 + 0.25 * pu})`; c.beginPath(); c.ellipse(x, y - 1, 20 + pu * 4, 6 + pu * 2, 0, 0, 7); c.fill();
+    for (let i = 0; i < 7; i++) { const u = (t * 0.7 + i / 7) % 1; c.fillStyle = `rgba(255,255,255,${0.35 * (1 - u)})`; c.beginPath(); c.arc(x + Math.sin(i * 3.1) * 16, y - 4 - u * 26, 4 + u * 7, 0, 7); c.fill(); }
+  },
+  drawAmbient(c, t, W, H) { // clima / vida según el bioma
+    c.setTransform(this.K, 0, 0, this.K, 0, 0);
+    const b = this.biomeId;
+    if (b === 'nieve') {
+      c.fillStyle = '#fff';
+      for (let i = 0; i < 70; i++) { c.globalAlpha = 0.5 + (i % 4) * 0.12; c.beginPath(); c.arc((i * 137.5 + t * (9 + (i % 7)) + Math.sin(t * 0.8 + i) * 14) % W, (i * 91.3 + t * (24 + (i % 5) * 7)) % H, 1.2 + (i % 3) * 0.7, 0, 7); c.fill(); }
+    } else if (b === 'otono') {
+      const cols = ['#d6652a', '#e0a22e', '#bf4a26', '#f2c456'];
+      for (let i = 0; i < 26; i++) { const x = (i * 211 + t * (26 + i % 6 * 4)) % (W + 40) - 20, y = (i * 83 + t * (16 + i % 4 * 5) + Math.sin(t * 2 + i) * 22) % H; c.save(); c.translate(x, y); c.rotate(t * 2 + i); c.globalAlpha = 0.85; c.fillStyle = cols[i % 4]; c.beginPath(); c.ellipse(0, 0, 4, 2, 0, 0, 7); c.fill(); c.restore(); }
+    } else if (b === 'desierto') {
+      c.lineCap = 'round';
+      for (let i = 0; i < 14; i++) { const x = (i * 173 + t * (70 + i % 5 * 20)) % (W + 160) - 80, y = (i * 97 + 40) % H; c.strokeStyle = `rgba(255,240,200,${0.1 + 0.08 * Math.sin(t + i)})`; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 30, y - 6, x + 64, y); c.stroke(); }
+    } else {
+      for (let i = 0; i < 9; i++) { // mariposas
+        const x = (i * 131 + t * 16) % (W + 40) - 20 + Math.sin(t * 1.7 + i) * 30, y = (i * 67 + 60) % (H - 120) + 40 + Math.sin(t * 2.3 + i * 2) * 26, f = Math.abs(Math.sin(t * 14 + i));
+        c.fillStyle = ['#ff8ac4', '#ffe27a', '#ffffff', '#9ad0ff'][i % 4]; c.strokeStyle = '#2a1a08'; c.lineWidth = 0.6;
+        for (const sgn of [-1, 1]) { c.beginPath(); c.ellipse(x + sgn * 3 * f, y, 3.4 * f + 0.6, 4, sgn * 0.5, 0, 7); c.fill(); c.stroke(); }
+      }
+    }
+    c.globalAlpha = 1;
+  },
   drawWater(c, t, W, H) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.water, 0, 0);
     c.setTransform(this.K, 0, 0, this.K, 0, 0);

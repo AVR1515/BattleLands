@@ -21,14 +21,14 @@ const DIFFS = [
 ];
 // Cada misión es un dato: añadir contenido no requiere tocar el motor.
 const MISSIONS = [
-  { name: 'Primeros pasos',   desc: 'Toma las aldeas vecinas y derrota al Reino Rojo.', n: 9,  enemies: 1, diff: 0, neutral: 0.6, par: 150, seed: 11 },
-  { name: 'El valle',         desc: 'Un rival más astuto defiende el valle.',            n: 11, enemies: 1, diff: 1, neutral: 0.8, par: 200, seed: 23 },
-  { name: 'Dos reinos',       desc: 'Rojo y Verde también se pelean entre sí.',          n: 13, enemies: 2, diff: 0, neutral: 0.8, par: 260, seed: 37 },
-  { name: 'Fortaleza',        desc: 'Muchas torres: ataca con ejércitos grandes.',       n: 14, enemies: 1, diff: 1, neutral: 1.0, par: 260, seed: 41, towers: 0.4 },
-  { name: 'Minas de oro',     desc: 'El oro decide: mejora tus edificios.',              n: 15, enemies: 2, diff: 1, neutral: 1.0, par: 320, seed: 58, mines: 0.4, gold: 60 },
-  { name: 'La horda',         desc: 'Tres reinos te rodean.',                            n: 16, enemies: 3, diff: 1, neutral: 1.0, par: 380, seed: 66 },
-  { name: 'Asedio',           desc: 'Un enemigo experto. No lo subestimes.',             n: 17, enemies: 1, diff: 2, neutral: 1.2, par: 360, seed: 73 },
-  { name: 'El Gran Duque',    desc: 'Prueba final: dos reyes difíciles.',                n: 20, enemies: 2, diff: 2, neutral: 1.3, par: 480, seed: 91, gold: 40 },
+  { name: 'Primeros pasos', biome: 'verde',   desc: 'Toma las aldeas vecinas y derrota al Reino Rojo.', n: 9,  enemies: 1, diff: 0, neutral: 0.6, par: 150, seed: 11 },
+  { name: 'El valle', biome: 'verde',         desc: 'Un rival más astuto defiende el valle.',            n: 11, enemies: 1, diff: 1, neutral: 0.8, par: 200, seed: 23 },
+  { name: 'Dos reinos', biome: 'otono',       desc: 'Rojo y Verde también se pelean entre sí.',          n: 13, enemies: 2, diff: 0, neutral: 0.8, par: 260, seed: 37 },
+  { name: 'Fortaleza', biome: 'nieve',        desc: 'Muchas torres: ataca con ejércitos grandes.',       n: 14, enemies: 1, diff: 1, neutral: 1.0, par: 260, seed: 41, towers: 0.4 },
+  { name: 'Minas de oro', biome: 'desierto',     desc: 'El oro decide: mejora tus edificios.',              n: 15, enemies: 2, diff: 1, neutral: 1.0, par: 320, seed: 58, mines: 0.4, gold: 60 },
+  { name: 'La horda', biome: 'otono',         desc: 'Tres reinos te rodean.',                            n: 16, enemies: 3, diff: 1, neutral: 1.0, par: 380, seed: 66 },
+  { name: 'Asedio', biome: 'nieve',           desc: 'Un enemigo experto. No lo subestimes.',             n: 17, enemies: 1, diff: 2, neutral: 1.2, par: 360, seed: 73 },
+  { name: 'El Gran Duque', biome: 'desierto',    desc: 'Prueba final: dos reyes difíciles.',                n: 20, enemies: 2, diff: 2, neutral: 1.3, par: 480, seed: 91, gold: 40 },
 ];
 // Registro de modos: aquí se enchufarán los modos futuros (ver ROADMAP, Fase 4).
 const MODES = [
@@ -42,7 +42,7 @@ const MODES = [
 
 // Tutorial: mapa fijo y pasos guiados. Cada paso detecta por sí solo que lo hiciste.
 const TUTORIAL = {
-  name: 'Tutorial', mode: 'tutorial', enemies: 1, diff: 0, gold: 40, passive: true, par: 9999, seed: 5,
+  name: 'Tutorial', mode: 'tutorial', enemies: 1, diff: 0, gold: 40, passive: true, par: 9999, seed: 5, biome: 'verde',
   map: {
     nodes: [
       { x: 140, y: 320, type: 'castle', owner: 1, troops: 25 },
@@ -502,7 +502,7 @@ function render() {
   const c = ctx, k = cv._k, t = performance.now() / 1000;
   Art.drawWater(c, t, W, H); Art.drawFlow(c, t);
   c.setTransform(1, 0, 0, 1, 0, 0);
-  c.drawImage(Art.land, 0, 0);
+  c.drawImage(Art.land, 0, 0); Art.drawFalls(c, t);
   c.setTransform(k, 0, 0, k, 0, 0);
   c.imageSmoothingEnabled = true;
   c.drawImage(terr, 0, 0, W, H);
@@ -530,6 +530,7 @@ function render() {
     for (let i = 0; i < n.lvl; i++) { c.beginPath(); c.arc(n.x - (n.lvl - 1) * 6 + i * 12, n.y + 50, 4.2, 0, 7); c.fill(); c.stroke(); }
     drawLabel(c, n, n.x, n.y + 36);
   }
+  Art.drawAmbient(c, performance.now() / 1000, W, H); c.setTransform(k, 0, 0, k, 0, 0);
   // Sombras de nubes
   const tt = performance.now() / 1000;
   c.fillStyle = 'rgba(0,25,50,0.09)';
@@ -713,7 +714,7 @@ function campaignScreen() {
 }
 function missionBrief(i) {
   const m = MISSIONS[i];
-  screen(`<h2>Misión ${i + 1}: ${m.name}</h2><p>${m.desc}</p><p class="sub">Enemigos: ${m.enemies} · Dificultad: ${DIFFS[m.diff].name} · Tiempo para ★★★: ${fmtTime(m.par)}</p>
+  screen(`<h2>Misión ${i + 1}: ${m.name}</h2><p>${m.desc}</p><p class="sub">Bioma: ${BIOMES[m.biome].name} · Enemigos: ${m.enemies} · Dificultad: ${DIFFS[m.diff].name} · Tiempo para ★★★: ${fmtTime(m.par)}</p>
     <button class="big" id="go">¡A la batalla!</button><button id="back">Volver</button>`);
   $('#go').onclick = () => startMission(i); $('#back').onclick = campaignScreen;
 }
@@ -722,10 +723,11 @@ function skirmishScreen() {
     <label>Enemigos<select id="sEn"><option>1</option><option selected>2</option><option>3</option></select></label>
     <label>Dificultad<select id="sDf"><option value="0">Fácil</option><option value="1" selected>Normal</option><option value="2">Difícil</option></select></label>
     <label>Edificios<select id="sN"><option>10</option><option selected>14</option><option>18</option><option>22</option></select></label>
+    <label>Bioma<select id="sBi"><option value="">Aleatorio</option><option value="verde">Praderas</option><option value="otono">Bosque otoñal</option><option value="desierto">Desierto</option><option value="nieve">Nieve</option></select></label>
     <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
     <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
   $('#go').onclick = () => {
-    const cfg = { mode: 'skirmish', n: +$('#sN').value, enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 400 };
+    const cfg = { mode: 'skirmish', n: +$('#sN').value, enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 400, biome: $('#sBi').value || undefined };
     hideScreen(); newGame(cfg);
   };
   $('#back').onclick = menuScreen;
