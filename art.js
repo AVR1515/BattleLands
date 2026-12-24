@@ -141,7 +141,7 @@ const Art = {
     this.rivers = []; this.spring = null;
     const nr = isl ? 0 : G.nodes.length >= 17 ? 2 : 1, RW = 66;
     let bs = -1; // manantial con cascada: lo más lejos posible de los edificios
-    if (!isl) for (let i = 0; i < 400; i++) { const x = 120 + R() * (W - 240), y = 150 + R() * (H - 230), d = dn(x, y); if (d > 105 && d > bs) { bs = d; this.spring = { x, y }; } }
+    if (!isl) for (let i = 0; i < 400; i++) { const x = 120 + R() * (W - 240), y = 150 + R() * (H - 230), d = dn(x, y), se = !G.sea || (G.sea.side === 0 ? y : G.sea.side === 1 ? H - y : G.sea.side === 2 ? x : W - x) > G.sea.d0 + 90; if (se && d > 105 && d > bs) { bs = d; this.spring = { x, y }; } }
     for (let i = 0; i < nr; i++) this.rivers.push(this.riverPts(R, G.nodes, W, H, i, i === 0 ? this.spring : null));
     if (isl) { // islas: una masa de tierra por edificio, unidas por tierra si están cerca; el resto es mar
       m.lineCap = 'round'; m.lineJoin = 'round';
@@ -157,22 +157,35 @@ const Art = {
         if (dn(x, y) > 150) { blob(m, x, y, 24 + R() * 24, R); nIs++; }
       }
     }
-    m.globalCompositeOperation = 'destination-out'; m.lineWidth = RW; m.lineJoin = 'round'; m.lineCap = 'round';
-    for (const r of this.rivers) m.stroke(this.riverPath(r));
+    m.globalCompositeOperation = 'destination-out'; m.lineJoin = 'round'; m.lineCap = 'round';
+    for (const r of this.rivers) m.fill(this.riverPoly(r));
+    this.seas = []; this.pool = null;
+    if (this.spring) { this.pool = { x: this.spring.x, y: this.spring.y + 2, rx: 50, ry: 15 }; m.beginPath(); m.ellipse(this.pool.x, this.pool.y, this.pool.rx, this.pool.ry, 0, 0, 7); m.fill(); } // poza al pie de la cascada
+    if (!isl && G.sea) { // mar: bahía que entra por el borde reservado al generar el mapa (ningún edificio cae dentro)
+      const { side, d0 } = G.sea, A1 = 8 + R() * 14, f1 = 0.011 + R() * 0.01, ph = R() * 6.28, A2 = 4 + R() * 7, f2 = 0.031 + R() * 0.02, horiz = side < 2, Ls = horiz ? W : H;
+      const depthAt = (u) => d0 + A1 * Math.sin(u * f1 + ph) + A2 * Math.sin(u * f2 + ph * 2);
+      const P = new Path2D(), pt = (u, dp) => (side === 0 ? [u, dp] : side === 1 ? [u, H - dp] : side === 2 ? [dp, u] : [W - dp, u]);
+      let q = pt(-30, -40); P.moveTo(q[0], q[1]);
+      for (let u = -30; u <= Ls + 30; u += 8) { q = pt(u, depthAt(u)); P.lineTo(q[0], q[1]); }
+      q = pt(Ls + 30, -40); P.lineTo(q[0], q[1]); P.closePath(); m.fill(P); this.seas.push({ P, side, d0: d0 + A1 + A2 });
+    }
     this.ponds = [];
-    for (let i = 0; i < (BI.ponds || 2) && !isl && (BI.ponds || R() < 0.7); i++) { // lagunas
-      for (let t = 0; t < 40; t++) {
-        const x = 90 + R() * (W - 180), y = 90 + R() * (H - 180);
-        if (dn(x, y) < 120 || (this.spring && Math.hypot(x - this.spring.x, y - this.spring.y) < 130)) continue;
-        if (this.rivers.some((r) => r.some((p) => Math.hypot(p.x - x, p.y - y) < 110))) continue;
-        const pr = 34 + R() * 20; this.ponds.push({ x, y, r: pr }); blob(m, x, y, pr, R); break;
+    for (let i = 0; i < (BI.ponds || 3) && !isl && (BI.ponds || R() < 0.85); i++) { // lagos y lagunas, algunos grandes
+      for (let t = 0; t < 60; t++) {
+        const big = R() < 0.45, pr = big ? 62 + R() * 34 : 34 + R() * 20, x = 90 + R() * (W - 180), y = 90 + R() * (H - 180);
+        if (dn(x, y) < pr + 48 || (this.spring && Math.hypot(x - this.spring.x, y - this.spring.y) < 120 + pr)) continue;
+        if (this.rivers.some((r) => r.some((p) => Math.hypot(p.x - x, p.y - y) < pr + 55))) continue;
+        if (this.ponds.some((q) => Math.hypot(q.x - x, q.y - y) < q.r + pr + 40) || this.seas.some((s) => { const e = s.side === 0 ? y : s.side === 1 ? H - y : s.side === 2 ? x : W - x; return e < s.d0 + pr + 50; })) continue;
+        this.ponds.push({ x, y, r: pr }); blob(m, x, y, pr, R); break;
       }
     }
     m.globalCompositeOperation = 'source-over';
-    if (!isl) { // profundidad: el cauce es más oscuro en el centro y las lagunas tienen fondo
-      wc.save(); wc.scale(k, k); wc.lineCap = 'round'; wc.lineJoin = 'round';
-      for (const [lw, a] of [[54, 0.12], [38, 0.14], [22, 0.16], [10, 0.12]]) { wc.strokeStyle = `rgba(0,20,70,${a})`; wc.lineWidth = lw; for (const r of this.rivers) wc.stroke(this.riverPath(r)); }
-      for (const p of this.ponds) { const gr = wc.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.r); gr.addColorStop(0, 'rgba(0,20,70,.4)'); gr.addColorStop(1, 'rgba(0,20,70,0)'); wc.fillStyle = gr; wc.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); }
+    if (!isl) { // profundidad: centro del cauce y de los lagos más oscuro, mar profundo hacia el borde del mapa
+      wc.save(); wc.scale(k, k);
+      for (const [f, a] of [[1, 0.1], [0.8, 0.12], [0.58, 0.14], [0.34, 0.14]]) { wc.fillStyle = `rgba(0,20,70,${a})`; for (const r of this.rivers) wc.fill(this.riverPoly(r, f)); }
+      for (const p of this.ponds) { const gr = wc.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.r); gr.addColorStop(0, 'rgba(0,20,70,.5)'); gr.addColorStop(0.7, 'rgba(0,20,70,.22)'); gr.addColorStop(1, 'rgba(0,20,70,0)'); wc.fillStyle = gr; wc.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); }
+      for (const s of this.seas) { wc.save(); wc.clip(s.P); const e = s.side === 0 ? [0, 0, 0, s.d0 + 20] : s.side === 1 ? [0, H, 0, H - s.d0 - 20] : s.side === 2 ? [0, 0, s.d0 + 20, 0] : [W, 0, W - s.d0 - 20, 0]; const gr = wc.createLinearGradient(...e); gr.addColorStop(0, 'rgba(0,15,70,.62)'); gr.addColorStop(1, 'rgba(60,200,230,.12)'); wc.fillStyle = gr; wc.fillRect(0, 0, W, H); wc.restore(); }
+      if (this.pool) { const gr = wc.createRadialGradient(this.pool.x, this.pool.y, 2, this.pool.x, this.pool.y, this.pool.rx); gr.addColorStop(0, 'rgba(0,30,90,.35)'); gr.addColorStop(1, 'rgba(0,30,90,0)'); wc.fillStyle = gr; wc.fillRect(this.pool.x - 60, this.pool.y - 30, 120, 60); }
       wc.restore();
     }
     this.md =m.getImageData(0, 0, w, h).data;
@@ -246,9 +259,9 @@ const Art = {
       if (!this.isLand(p.x, p.y) || !this.isLand(p.x - 12, p.y) || !this.isLand(p.x + 12, p.y)) return false;
       if (G.nodes.some((n) => Math.hypot(n.x - p.x, n.y + 6 - p.y) < 58)) return false;
       if (near(roadPts, p, 24)) return false;
-      if (this.spring && Math.hypot(p.x - this.spring.x, p.y - this.spring.y) < 70) return false;
+      if (this.spring && Math.hypot(p.x - this.spring.x, p.y - this.spring.y) < 95) return false;
       const t = pick(mix), big = t === 'tree' || t === 'bigtree' || t === 'pine' || t === 'rockmass' || t === 'palm';
-      if (big && this.spring && Math.abs(p.x - this.spring.x) < 95 && p.y > this.spring.y - 30 && p.y < this.spring.y + 150) return false; // no tapar la cascada
+      if (big && this.spring && Math.abs(p.x - this.spring.x) < 110 && p.y > this.spring.y - 30 && p.y < this.spring.y + 170) return false; // no tapar la cascada
       if (big) {
         const reach = t === 'bigtree' ? 92 : t === 'palm' ? 50 : t === 'rockmass' ? 40 : 60, half = t === 'bigtree' ? 44 : t === 'rockmass' ? 36 : 26;
         if (G.nodes.some((n) => Math.abs(n.x - p.x) < half + 62 && p.y > n.y - 100 && p.y - reach < n.y + 44)) return false;
@@ -290,16 +303,11 @@ const Art = {
     this.base = base; this.riverClip = this.makeRiverClip();
   },
   makeRiverClip() { // región del agua: la animación solo se dibuja ahí
-    const P = new Path2D(), hw = 26;
-    for (const r of this.rivers) {
-      const A = [], B = [];
-      for (let i = 0; i < r.length; i++) {
-        const p = r[Math.max(0, i - 1)], q = r[Math.min(r.length - 1, i + 1)]; let dx = q.x - p.x, dy = q.y - p.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-        A.push([r[i].x - dy * hw, r[i].y + dx * hw]); B.push([r[i].x + dy * hw, r[i].y - dx * hw]);
-      }
-      P.moveTo(A[0][0], A[0][1]); for (const p of A) P.lineTo(p[0], p[1]); for (let i = B.length - 1; i >= 0; i--) P.lineTo(B[i][0], B[i][1]); P.closePath();
-    }
-    for (const p of this.ponds) { P.moveTo(p.x + p.r * 0.75, p.y); P.arc(p.x, p.y, p.r * 0.75, 0, 6.2832); }
+    const P = new Path2D();
+    for (const r of this.rivers) P.addPath(this.riverPoly(r, 1.08));
+    for (const p of this.ponds) { P.moveTo(p.x + p.r * 0.8, p.y); P.arc(p.x, p.y, p.r * 0.8, 0, 6.2832); }
+    for (const s of this.seas) P.addPath(s.P);
+    if (this.pool) { P.moveTo(this.pool.x + this.pool.rx, this.pool.y); P.ellipse(this.pool.x, this.pool.y, this.pool.rx, this.pool.ry, 0, 0, 6.2832); }
     return P;
   },
   drawBase(c, t, W, H, low) {
@@ -376,24 +384,58 @@ const Art = {
     if (horiz) { p = { x: 80 + R() * (W - 160), y: -30 }; tgt = { x: 80 + R() * (W - 160), y: H + 30 }; }
     else { p = { x: -30, y: 80 + R() * (H - 160) }; tgt = { x: W + 30, y: 80 + R() * (H - 160) }; }
     if (start) { p = { x: start.x, y: start.y }; tgt = R() < 0.5 ? { x: -30, y: 80 + R() * (H - 160) } : { x: W + 30, y: 80 + R() * (H - 160) }; }
-    const pts = [p]; let ang = start ? Math.PI / 2 : Math.atan2(tgt.y - p.y, tgt.x - p.x);
-    for (let i = 0; i < 160 && Math.hypot(tgt.x - p.x, tgt.y - p.y) > 24; i++) {
+    const pts = [p]; let ang = Math.atan2(tgt.y - p.y, tgt.x - p.x);
+    const ph = R() * 6.28, ph2 = R() * 6.28, A = 0.34 + R() * 0.2; // meandros: oscilación lenta + ruido, con poca fuerza de corrección
+    for (let i = 0; i < 420 && Math.hypot(tgt.x - p.x, tgt.y - p.y) > 70; i++) {
       let d = Math.atan2(tgt.y - p.y, tgt.x - p.x) - ang; d = Math.atan2(Math.sin(d), Math.cos(d));
-      ang += d * 0.14 + (R() - 0.5) * 0.28;
-      let nx = p.x + Math.cos(ang) * 22, ny = p.y + Math.sin(ang) * 22;
+      ang += d * (i < 6 ? 0.02 : 0.1) + Math.sin(i * 0.17 + ph) * 0.3 * A + Math.sin(i * 0.43 + ph2) * 0.14 * A + (R() - 0.5) * 0.22;
+      let nx = p.x + Math.cos(ang) * 16, ny = p.y + Math.sin(ang) * 16;
       for (const n of nodes) { // los edificios nunca quedan en el agua
         const dd = Math.hypot(nx - n.x, ny - (n.y + 6));
-        if (dd < 90) { const f = 90 / (dd || 1); nx = n.x + (nx - n.x) * f; ny = n.y + 6 + (ny - n.y - 6) * f; }
+        if (dd < 100) { const f = 100 / (dd || 1); nx = n.x + (nx - n.x) * f; ny = n.y + 6 + (ny - n.y - 6) * f; }
       }
+      if (Math.hypot(tgt.x - nx, tgt.y - ny) > 130) { nx = Math.max(34, Math.min(W - 34, nx)); ny = Math.max(34, Math.min(H - 34, ny)); }
       p = { x: nx, y: ny }; pts.push(p);
     }
-    pts.push(tgt);
+    pts.push(tgt); pts._src = !!start;
     return pts;
   },
   riverPath(pts) {
     const P = new Path2D(); P.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i < pts.length - 1; i++) P.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2);
     P.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+    return P;
+  },
+  riverGeom(r) { // línea central muestreada con ancho variable (remansos y estrechamientos)
+    if (r._g) return r._g;
+    const S = [{ x: r[0].x, y: r[0].y }], n = r.length;
+    let cur = r[0];
+    for (let i = 1; i < n - 1; i++) {
+      const e = { x: (r[i].x + r[i + 1].x) / 2, y: (r[i].y + r[i + 1].y) / 2 };
+      for (let k = 1; k <= 4; k++) { const t = k / 4, u = 1 - t; S.push({ x: u * u * cur.x + 2 * u * t * r[i].x + t * t * e.x, y: u * u * cur.y + 2 * u * t * r[i].y + t * t * e.y }); }
+      cur = e;
+    }
+    S.push({ x: r[n - 1].x, y: r[n - 1].y });
+    const ph1 = r[0].x * 0.013 + 1, ph2 = r[0].y * 0.021 + 2, w = [], nx = [], ny = []; let d = 0;
+    for (let i = 0; i < S.length; i++) {
+      if (i) d += Math.hypot(S[i].x - S[i - 1].x, S[i].y - S[i - 1].y);
+      let ww = 50 + 18 * Math.sin(d * 0.021 + ph1) + 9 * Math.sin(d * 0.057 + ph2) + 5 * Math.sin(d * 0.13 + ph1 * 2);
+      if (r._src) ww *= 0.6 + 0.4 * Math.min(1, d / 140);
+      w.push(Math.max(28, ww));
+      const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
+      nx.push(-dy / l); ny.push(dx / l);
+    }
+    return (r._g = { S, w, nx, ny });
+  },
+  riverPoly(r, f = 1) { // cauce como polígono de orillas irregulares
+    const g = this.riverGeom(r), P = new Path2D(), n = g.S.length, ed = (i, s) => [g.S[i].x + g.nx[i] * g.w[i] * 0.5 * f * s, g.S[i].y + g.ny[i] * g.w[i] * 0.5 * f * s];
+    for (let i = 0; i < n; i++) { const q = ed(i, 1); i ? P.lineTo(q[0], q[1]) : P.moveTo(q[0], q[1]); }
+    for (let i = n - 1; i >= 0; i--) { const q = ed(i, -1); P.lineTo(q[0], q[1]); }
+    P.closePath(); return P;
+  },
+  riverLane(r, f) { // línea paralela a la orilla (f de -1 a 1) para dibujar la corriente
+    const g = this.riverGeom(r), P = new Path2D();
+    for (let i = 0; i < g.S.length; i++) { const x = g.S[i].x + g.nx[i] * g.w[i] * 0.5 * f, y = g.S[i].y + g.ny[i] * g.w[i] * 0.5 * f; i ? P.lineTo(x, y) : P.moveTo(x, y); }
     return P;
   },
   findBridgesSea(G) { // caminos que cruzan el mar entre islas
@@ -555,45 +597,75 @@ const Art = {
       }
     }
   },
-  cliffFall(c, x, y, BI) { // acantilado de estratos del que cae la cascada
-    c.save(); c.lineJoin = 'round';
-    const rk = BI.rock;
-    // poza de arriba (el río llega al borde)
-    c.fillStyle = lg(c, x, y - 72, x, y - 54, shade(BI.water[0], 0.25), BI.water[0]); c.beginPath(); c.ellipse(x, y - 60, 24, 7, 0, 0, 7); c.fill();
-    c.fillStyle = lg(c, x - 52, y - 56, x + 52, y, shade(rk[0], 0.12), rk[1]); c.strokeStyle = '#2f2a24'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(x - 56, y - 2); c.lineTo(x - 50, y - 30); c.lineTo(x - 38, y - 52); c.lineTo(x - 22, y - 62); c.lineTo(x + 2, y - 64); c.lineTo(x + 26, y - 60); c.lineTo(x + 44, y - 48); c.lineTo(x + 54, y - 26); c.lineTo(x + 56, y - 2); c.closePath(); c.fill(); c.stroke();
-    c.strokeStyle = '#0003'; c.lineWidth = 1.2; // estratos y grietas
-    for (const yy of [-16, -30, -44]) { c.beginPath(); c.moveTo(x - 52 + Math.abs(yy) * 0.2, y + yy); c.quadraticCurveTo(x, y + yy - 4, x + 52 - Math.abs(yy) * 0.2, y + yy + 1); c.stroke(); }
-    for (const [a, b, d, e] of [[-44, -34, -38, -8], [-26, -56, -30, -30], [30, -54, 36, -26], [46, -30, 42, -6]]) { c.beginPath(); c.moveTo(x + a, y + b); c.lineTo(x + d, y + e); c.stroke(); }
-    c.fillStyle = '#ffffff22'; c.beginPath(); c.moveTo(x - 38, y - 52); c.lineTo(x - 22, y - 62); c.lineTo(x - 28, y - 40); c.closePath(); c.fill();
-    c.fillStyle = BI.snow ? '#f4f9ff' : shade(BI.grass, -0.05); // hierba / nieve en la cima y musgo
-    c.beginPath(); c.moveTo(x - 38, y - 52); c.quadraticCurveTo(x - 22, y - 70, x + 2, y - 64); c.quadraticCurveTo(x + 28, y - 62, x + 44, y - 48); c.lineTo(x + 38, y - 45); c.quadraticCurveTo(x + 6, y - 56, x - 32, y - 44); c.closePath(); c.fill();
-    if (!BI.snow) { c.fillStyle = '#3f7a3066'; for (const [a, b, r] of [[-44, -14, 7], [-36, -6, 5], [42, -12, 6], [48, -4, 4]]) { c.beginPath(); c.ellipse(x + a, y + b, r, r * 0.6, 0, 0, 7); c.fill(); } }
-    // cuerpo de la cascada: curva suave en el borde y ancho creciente
-    const g = c.createLinearGradient(0, y - 62, 0, y); g.addColorStop(0, shade(BI.water[0], 0.35)); g.addColorStop(0.5, BI.water[0]); g.addColorStop(1, shade(BI.water[0], 0.15));
-    c.fillStyle = g; c.beginPath(); c.moveTo(x - 14, y - 61); c.quadraticCurveTo(x - 17, y - 30, x - 20, y - 2); c.lineTo(x + 20, y - 2); c.quadraticCurveTo(x + 17, y - 30, x + 14, y - 61); c.quadraticCurveTo(x, y - 57, x - 14, y - 61); c.fill();
-    c.fillStyle = '#0a2a4a33'; c.beginPath(); c.ellipse(x, y + 2, 34, 8, 0, 0, 7); c.fill(); // sombra de la poza
+  fallEdge(y, y0, y1, h0, h1) { // semiancho de un salto de agua que se ensancha hacia abajo
+    const u = (y - y0) / (y1 - y0); return h0 + (h1 - h0) * u * u * (3 - 2 * u) + Math.sin(y * 0.35) * 0.5;
+  },
+  fallPath(c, x, y0, y1, h0, h1) {
+    c.beginPath();
+    for (let y = y0; y <= y1; y += 3) { const h = this.fallEdge(y, y0, y1, h0, h1); y === y0 ? c.moveTo(x - h, y) : c.lineTo(x - h, y); }
+    for (let y = y1; y >= y0; y -= 3) c.lineTo(x + this.fallEdge(y, y0, y1, h0, h1), y);
+    c.closePath();
+  },
+  cliffFall(c, x, y, BI) { // peñasco irregular con dos saltos de agua y una poza
+    const r = rng(((x * 31 + y * 17) | 0) + 5), rk = BI.rock; c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    const top = [], N = 18;
+    for (let i = 0; i <= N; i++) { const t = i / N; top.push([x - 74 + 148 * t, y - (44 + 42 * Math.sin(Math.PI * t) ** 0.8) + (r() - 0.5) * (i % 2 ? 16 : 7)]); }
+    c.beginPath(); c.moveTo(x - 64, y + 5); c.quadraticCurveTo(x - 82, y - 2, x - 78, y - 24); for (const p of top) c.lineTo(p[0], p[1]); c.quadraticCurveTo(x + 82, y - 2, x + 64, y + 5); c.closePath();
+    c.fillStyle = lg(c, x - 70, y - 100, x + 70, y, shade(rk[0], 0.16), rk[1]); c.fill(); c.strokeStyle = '#2a2520'; c.lineWidth = 2; c.stroke();
+    c.save(); c.clip();
+    for (let k = 0; k < 30; k++) { // facetas de roca claras y oscuras
+      const cx = x - 76 + r() * 152, cy = y - 8 - r() * 88, w = 8 + r() * 22, h = 6 + r() * 16;
+      c.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.16)'; c.beginPath(); c.moveTo(cx, cy - h); c.lineTo(cx + w, cy + h * 0.3); c.lineTo(cx + w * 0.3, cy + h); c.lineTo(cx - w * 0.8, cy + h * 0.4); c.closePath(); c.fill();
+    }
+    c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 1.1;
+    for (let k = 0; k < 6; k++) { const yy = y - 8 - k * 14 - r() * 4; c.beginPath(); c.moveTo(x - 80, yy + r() * 6); c.bezierCurveTo(x - 30, yy - 6 - r() * 6, x + 30, yy + 6 + r() * 6, x + 80, yy - r() * 6); c.stroke(); }
+    for (let k = 0; k < 9; k++) { const cx = x - 70 + r() * 140, cy = y - 10 - r() * 70; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + (r() - 0.5) * 8, cy + 10 + r() * 14); c.stroke(); }
+    const fx = (xx) => Math.abs(xx - x) < 30; // oscurece tras el agua
+    const sh = c.createRadialGradient(x, y - 40, 4, x, y - 40, 52); sh.addColorStop(0, 'rgba(0,0,0,.35)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = sh; c.fillRect(x - 60, y - 100, 120, 100);
+    c.restore(); void fx;
+    c.fillStyle = BI.snow ? '#f4f9ff' : shade(BI.grass, -0.08); // césped o nieve en la cima, con matas
+    c.beginPath(); c.moveTo(top[0][0], top[0][1] + 4); for (const p of top) c.lineTo(p[0], p[1] - 1); c.lineTo(top[N][0], top[N][1] + 5); for (let i = N; i >= 0; i--) c.lineTo(top[i][0], top[i][1] + 5 + (i % 3) * 2.5); c.closePath(); c.fill();
+    if (!BI.snow) { c.fillStyle = '#3f7a3077'; for (let k = 0; k < 8; k++) { c.beginPath(); c.ellipse(x - 70 + r() * 140, y - 4 - r() * 20, 7 + r() * 6, 3 + r() * 3, 0, 0, 7); c.fill(); } }
+    // cauce de arriba y borde de la cascada
+    const ty = top[(N / 2) | 0][1];
+    c.fillStyle = lg(c, x, ty - 18, x, ty + 4, shade(BI.water[0], 0.3), BI.water[0]); c.beginPath(); c.ellipse(x, ty - 1, 15, 5, 0, 0, 7); c.fill();
+    // repisa intermedia con su pocita
+    const ly = y - 36;
+    c.fillStyle = lg(c, x - 30, ly - 6, x + 30, ly + 8, shade(rk[0], 0.2), rk[1]); c.strokeStyle = '#2a2520'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, ly + 2, 31, 8, 0, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = lg(c, x, ly - 3, x, ly + 6, shade(BI.water[0], 0.25), BI.water[0]); c.beginPath(); c.ellipse(x, ly + 1, 21, 5, 0, 0, 7); c.fill();
+    // cuerpo de los dos saltos
+    const col = (y0, y1) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, shade(BI.water[0], 0.4)); g.addColorStop(0.55, BI.water[0]); g.addColorStop(1, shade(BI.water[0], 0.1)); return g; };
+    this.fallPath(c, x, ty, ly + 2, 10, 13); c.fillStyle = col(ty, ly); c.fill();
+    this.fallPath(c, x, ly + 2, y - 1, 15, 27); c.fillStyle = col(ly, y); c.fill();
+    c.strokeStyle = 'rgba(10,40,80,.35)'; c.lineWidth = 1.2; this.fallPath(c, x, ly + 2, y - 1, 15, 27); c.stroke();
+    // poza al pie con rocas
+    c.fillStyle = '#0a2a4a40'; c.beginPath(); c.ellipse(x, y + 4, 54, 15, 0, 0, 7); c.fill();
+    for (const [dx, dy, rr] of [[-50, 4, 10], [-38, 11, 7], [52, 3, 11], [40, 11, 7], [-60, -2, 6]]) { c.fillStyle = lg(c, x + dx - rr, y + dy - rr, x + dx + rr, y + dy + rr, shade(rk[0], 0.15), rk[1]); c.strokeStyle = '#2a2520'; c.lineWidth = 1.3; c.beginPath(); c.ellipse(x + dx, y + dy, rr, rr * 0.65, 0, 0, 7); c.fill(); c.stroke(); }
+    this.fallY = { ty, ly };
     c.restore();
   },
-  drawFalls(c, t) { // cascada animada: hilos de agua, niebla, ondas y salpicaduras
+  drawFalls(c, t) { // cascada animada: hilos, espuma, niebla, ondas, gotas
     if (!this.spring) return;
-    const { x, y } = this.spring;
+    const { x, y } = this.spring, { ty, ly } = this.fallY || { ty: y - 80, ly: y - 36 };
     c.setTransform(this.K, 0, 0, this.K, 0, 0); c.lineCap = 'round'; c.lineJoin = 'round';
-    for (let j = 0; j < 11; j++) { // hilos con ondulación lateral, anchos y velocidades distintos
-      const fx = -15 + j * 3, sp = 60 + (j * 37 % 50), w = 1.6 + (j % 3) * 0.9;
-      c.setLineDash([10 + (j % 4) * 5, 8 + (j % 3) * 6]); c.lineDashOffset = -t * sp - j * 9;
-      c.strokeStyle = `rgba(255,255,255,${0.4 + 0.3 * ((j + 1) % 3) / 2})`; c.lineWidth = w;
-      c.beginPath();
-      for (let s = 0; s <= 10; s++) { const yy = y - 61 + s * 6, k = s / 10, px = x + fx * (0.7 + 0.3 * k) + Math.sin(t * 3 + j + s * 0.6) * (0.6 + k); s ? c.lineTo(px, yy) : c.moveTo(px, yy); }
-      c.stroke();
-    }
-    c.setLineDash([]);
-    const lip = 0.5 + 0.5 * Math.sin(t * 4); c.strokeStyle = `rgba(255,255,255,${0.5 + 0.2 * lip})`; c.lineWidth = 2.4; // espuma en el borde superior
-    c.beginPath(); c.moveTo(x - 14, y - 61); c.quadraticCurveTo(x, y - 56, x + 14, y - 61); c.stroke();
-    for (let i = 0; i < 3; i++) { const u = (t * 0.45 + i / 3) % 1; c.strokeStyle = `rgba(255,255,255,${0.5 * (1 - u)})`; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, y + 1, 12 + u * 30, 3 + u * 8, 0, 0, 7); c.stroke(); } // ondas en la poza
-    const pu = 0.5 + 0.5 * Math.sin(t * 6); c.fillStyle = `rgba(255,255,255,${0.6 + 0.2 * pu})`; c.beginPath(); c.ellipse(x, y - 1, 19 + pu * 3, 5 + pu * 1.5, 0, 0, 7); c.fill();
-    for (let i = 0; i < 9; i++) { const u = (t * 0.6 + i * 0.37) % 1, sd = (i % 2 ? 1 : -1), px = x + sd * (6 + u * 26 + (i % 3) * 3), py = y - 6 - Math.sin(u * Math.PI) * (12 + (i % 3) * 5); c.fillStyle = `rgba(255,255,255,${0.7 * (1 - u)})`; c.beginPath(); c.arc(px, py, 1.4, 0, 7); c.fill(); } // gotas
-    for (let i = 0; i < 9; i++) { const u = (t * 0.32 + i / 9) % 1; c.fillStyle = `rgba(255,255,255,${0.26 * Math.sin(u * Math.PI)})`; c.beginPath(); c.arc(x + Math.sin(i * 2.7) * 18 + u * 8, y - 6 - u * 34, 6 + u * 12, 0, 7); c.fill(); } // niebla
+    const tier = (y0, y1, h0, h1, n, spd) => {
+      for (let j = 0; j < n; j++) {
+        const fr = (j / (n - 1)) * 2 - 1, sp = spd + (j * 37 % 40), w = 1.4 + (j % 3) * 0.9;
+        c.setLineDash([9 + (j % 4) * 5, 7 + (j % 3) * 6]); c.lineDashOffset = -t * sp - j * 9;
+        c.strokeStyle = `rgba(255,255,255,${0.35 + 0.3 * ((j + 1) % 3) / 2})`; c.lineWidth = w; c.beginPath();
+        for (let yy = y0 + 1; yy <= y1; yy += 4) { const h = this.fallEdge(yy, y0, y1, h0, h1) * 0.92, px = x + fr * h + Math.sin(t * 3 + j * 1.3 + yy * 0.12) * 0.8; yy === y0 + 1 ? c.moveTo(px, yy) : c.lineTo(px, yy); }
+        c.stroke();
+      }
+      c.setLineDash([]);
+    };
+    tier(ty, ly + 2, 10, 13, 7, 55); tier(ly + 2, y - 1, 15, 27, 13, 70);
+    const lip = 0.5 + 0.5 * Math.sin(t * 4); c.strokeStyle = `rgba(255,255,255,${0.55 + 0.2 * lip})`; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x - 11, ty + 1); c.quadraticCurveTo(x, ty + 6, x + 11, ty + 1); c.stroke(); // borde superior
+    const sp1 = 0.5 + 0.5 * Math.sin(t * 5 + 1); c.fillStyle = `rgba(255,255,255,${0.5 + 0.2 * sp1})`; c.beginPath(); c.ellipse(x, ly + 3, 15 + sp1 * 2.5, 3.6, 0, 0, 7); c.fill(); // impacto en la repisa
+    for (let i = 0; i < 3; i++) { const u = (t * 0.45 + i / 3) % 1; c.strokeStyle = `rgba(255,255,255,${0.5 * (1 - u)})`; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, y + 2, 16 + u * 34, 4 + u * 10, 0, 0, 7); c.stroke(); } // ondas
+    const pu = 0.5 + 0.5 * Math.sin(t * 6); c.fillStyle = `rgba(255,255,255,${0.62 + 0.2 * pu})`; c.beginPath(); c.ellipse(x, y - 1, 26 + pu * 3, 6.5 + pu * 1.5, 0, 0, 7); c.fill();
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + t * 0.4, e = 0.5 + 0.5 * Math.sin(t * 3 + i * 2.1); c.fillStyle = `rgba(255,255,255,${0.35 + 0.3 * e})`; c.beginPath(); c.ellipse(x + Math.cos(a) * (36 + e * 4), y + 3 + Math.sin(a) * 9.5, 3.2 + e * 2, 1.6 + e, 0, 0, 7); c.fill(); } // espuma del borde de la poza
+    for (let i = 0; i < 14; i++) { const u = (t * 0.7 + i * 0.37) % 1, sd = i % 2 ? 1 : -1, px = x + sd * (10 + u * 34 + (i % 3) * 3), py = y - 4 - Math.sin(u * Math.PI) * (14 + (i % 3) * 6); c.fillStyle = `rgba(255,255,255,${0.75 * (1 - u)})`; c.beginPath(); c.arc(px, py, 1.5, 0, 7); c.fill(); } // gotas
+    for (let i = 0; i < 10; i++) { const u = (t * 0.3 + i / 10) % 1; c.fillStyle = `rgba(255,255,255,${0.24 * Math.sin(u * Math.PI)})`; c.beginPath(); c.arc(x + Math.sin(i * 2.7) * 22 + u * 10, y - 6 - u * 44, 7 + u * 14, 0, 7); c.fill(); } // niebla
   },
   drawAmbient(c, t, W, H) { // clima / vida según el bioma
     c.setTransform(this.K, 0, 0, this.K, 0, 0);
@@ -665,17 +737,19 @@ const Art = {
   },
 
   drawFlow(c, t) {
-    c.setTransform(this.K, 0, 0, this.K, 0, 0); c.lineCap = 'round';
+    c.setTransform(this.K, 0, 0, this.K, 0, 0); c.lineCap = 'round'; c.lineJoin = 'round';
     this.rivers.forEach((r, i) => {
-      const P = this.riverPath(r);
-      [[2.6, 0.3, 34, -14], [1.8, 0.2, 22, -6], [3, 0.16, 15, 0], [1.6, 0.26, 28, 6], [2.2, 0.2, 19, 13]].forEach(([lw, a, sp, off], j) => {
-        c.setLineDash([14 + j * 3, 26 + j * 9]); c.lineDashOffset = -t * sp * (i % 2 ? -1 : 1) + j * 19;
-        c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = lw; c.translate(0, off * 0.5); c.stroke(P); c.translate(0, -off * 0.5);
+      const g = this.riverGeom(r), dir = i % 2 ? -1 : 1;
+      [[-0.62, 2, 0.26, 30], [-0.3, 1.5, 0.2, 21], [0.0, 2.6, 0.15, 14], [0.32, 1.6, 0.24, 26], [0.64, 2.2, 0.2, 18]].forEach(([f, lw, a, sp], j) => {
+        if (!r._ln) r._ln = {}; const P = r._ln[f] || (r._ln[f] = this.riverLane(r, f));
+        c.setLineDash([12 + j * 4, 24 + j * 9]); c.lineDashOffset = -t * sp * dir + j * 17;
+        c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = lw; c.stroke(P);
       });
       c.setLineDash([]);
-      for (let k = 0; k < r.length; k += 2) { // destellos del sol sobre la corriente
-        const a = Math.sin(t * 2.2 + k * 1.7); if (a < 0.7) continue;
-        c.fillStyle = `rgba(255,255,255,${(a - 0.7) * 2})`; c.beginPath(); c.ellipse(r[k].x + Math.sin(k * 3.1) * 12, r[k].y + Math.cos(k * 2.3) * 8, 2.4, 1, 0, 0, 7); c.fill();
+      for (let k = 2; k < g.S.length; k += 5) { // destellos y espuma en las orillas
+        const a = Math.sin(t * 2.2 + k * 1.7); if (a < 0.72) continue;
+        const off = ((k * 7919) % 100) / 100 * 1.6 - 0.8;
+        c.fillStyle = `rgba(255,255,255,${(a - 0.72) * 2.2})`; c.beginPath(); c.ellipse(g.S[k].x + g.nx[k] * g.w[k] * 0.5 * off, g.S[k].y + g.ny[k] * g.w[k] * 0.5 * off, 2.6, 1, 0, 0, 7); c.fill();
       }
     });
     c.setLineDash([]);

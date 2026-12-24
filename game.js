@@ -104,9 +104,13 @@ function generateMap(opts) {
   const R = rng(opts.seed);
   const pts = [];
   const margin = 55, minD = opts.n > 16 ? 100 : 115;
+  const bid = BIOMES[opts.biome] ? opts.biome : BIOME_LIST[(opts.seed || 1) % BIOME_LIST.length], rs = rng((opts.seed || 1) * 13 + 1);
+  const sea = !BIOMES[bid].sea && !opts.demo && rs() < 0.7 ? { side: (rs() * 4) | 0, d0: 70 + rs() * 55 } : null; // bahía de mar en un borde; ningún edificio cae en ella
+  const seaD = (p) => (!sea ? 1e9 : sea.side === 0 ? p.y : sea.side === 1 ? H - p.y : sea.side === 2 ? p.x : W - p.x);
   let tries = 0;
   while (pts.length < opts.n && tries++ < 20000) {
     const p = { x: margin + R() * (W - 2 * margin), y: margin + 40 + R() * (H - 2 * margin - 80) };
+    if (seaD(p) < (sea ? sea.d0 + 90 : 0)) continue;
     if (pts.every((q) => dist(p, q) >= minD)) pts.push(p);
   }
   const nodes = pts.map((p, i) => ({ id: i, x: p.x, y: p.y, type: 'village', lvl: 1, owner: 0, troops: 0 }));
@@ -155,7 +159,7 @@ function generateMap(opts) {
   starts.forEach((s, i) => { s.type = 'castle'; s.owner = i + 1; s.troops = 20; });
   for (const nd of nodes) if (!nd.owner) nd.troops = Math.round(TYPES[nd.type].cap[0] * (opts.neutral || 1) * (nd.type === 'tower' ? 1.3 : 1)); // el original: neutrales llenos
   // Garantizar al menos una granja o aldea cerca de cada castillo
-  return { nodes, edges, adj, decor: Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, s: 0.7 + R() * 0.8, k: R() < 0.8 ? 0 : 1 })) };
+  return { nodes, edges, adj, sea, decor: Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, s: 0.7 + R() * 0.8, k: R() < 0.8 ? 0 : 1 })) };
 }
 
 function customMap(m) {
@@ -173,7 +177,7 @@ function newGame(cfg) {
   fitWorld();
   const map = cfg.map ? customMap(cfg.map) : generateMap(cfg);
   G = {
-    cfg, nodes: map.nodes, edges: map.edges, adj: map.adj, decor: map.decor, armies: [],
+    cfg, nodes: map.nodes, edges: map.edges, adj: map.adj, decor: map.decor, sea: map.sea || null, armies: [],
     owners: {}, time: 0, paused: false, speed: 1, selected: new Set(), pct: 0.5,
     demo: !!cfg.demo, over: null, passive: !!cfg.passive, tut: cfg.mode === 'tutorial' ? { step: -1 } : null, terrDirty: true, parts: [], aiTimers: {}, drag: null, mouse: { x: 0, y: 0 }, fx: [],
   };

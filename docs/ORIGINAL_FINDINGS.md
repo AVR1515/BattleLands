@@ -165,3 +165,8 @@ Cruces de caminos: el dibujo pasó de "camino por camino" a una pasada por capa 
 
 ## 22. Supervivencia: condición de victoria
 Antes era infinita y conquistar todo no terminaba la partida. Ahora se gana al poseer todos los edificios sin ejércitos de la horda en pie; la pantalla final muestra la oleada alcanzada. Si caes, sigue guardándose la mejor oleada. El contador de oleada muestra también 🏁 edificios conquistados/total.
+
+## 23. Ríos, cascada, lagos y mares (segunda pasada)
+- Ríos con meandros marcados, orillas irregulares y ancho variable (`riverGeom`/`riverPoly`/`riverLane` en art.js); la corriente se dibuja en carriles paralelos que siguen las curvas, sin líneas rectas.
+- Cascada de dos saltos sobre un peñasco irregular, con repisa, poza con rocas, espuma, ondas, gotas y niebla.
+- Lagos (algunos grandes) y un mar en un borde del mapa: `generateMap` reserva la franja de mar (`G.sea`) para que ningún edificio caiga dentro; el 70 % de los mapas de tierra la tienen.
