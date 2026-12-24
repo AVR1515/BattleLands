@@ -41,3 +41,18 @@ Confianza: **[MEDIDO]** visto directamente con el reloj del juego; **[APROX]** m
 - **Velocidad de tropas (A10):** no se midió.
 - **Música y efectos (D9):** no evaluados.
 - Capturas guardadas en `docs/original-reference/` (ignoradas por git): `01_` a `06_`.
+
+## 5. Segunda sesión: mediciones nuevas y cambios aplicados a BattleLands
+Mediciones nuevas (Forest 2, reloj del juego):
+- **Producción = capacidad ÷ 20 por segundo** (jugador cap 40 ≈ 2/s; neutral cap 30 ≈ 1.4/s; neutral cap 20 ≈ 1/s). MEDIDO.
+- **Mejorar cuesta la mitad de las tropas** (10→5) y sube la capacidad un nivel (10→20); el oro no se gasta. MEDIDO.
+- **Capturar da monedas** ("You pillaged 10 coins!") y la choza capturada queda en capacidad 10, con flecha roja de mejora. MEDIDO (1 caso). No aplicado: falta saber el valor general del saqueo.
+- **Selección múltiple:** con dos edificios propios seleccionados, cada uno envía la mitad de lo suyo al mismo destino (20 + 10 = 30). MEDIDO.
+- **Combate:** 19 contra 13 capturó dejando 6; 30 contra 30 dejó al neutral en 9/30. La resta simple no explica el segundo caso. Sigue sin resolverse. APROX.
+- **Velocidad de tropa:** unos 3–4 s para ~220 px de pantalla en una captura de 1456 px de ancho (≈0.04–0.05 anchos de pantalla por segundo, camino curvo). BattleLands ≈0.075. APROX, no cambiado.
+
+Cambios aplicados en `game.js` (verificados con simulación en el navegador):
+1. `TYPES`: capacidades `[10,20,30,40]` para casas, torre, establo y armería; producción de casas `0.5/1/1.5/2` y de fortaleza `1/2/3/5` (= capacidad ÷ 20). Establo, armería y torre conservan sus valores estimados.
+2. Neutrales generados empiezan llenos (`TYPES[tipo].cap[0]`, ×1.3 en torres) en vez de 4–12 al azar.
+3. `drawLabel`: los neutrales también muestran `tropas / capacidad`.
+Comprobado: fortaleza +5 tropas en 5 s, casa nivel 2 +5 en 5 s, mejora cuesta 5 con 10 tropas, sin errores de consola.

@@ -6,11 +6,11 @@ const W = 1000, H = 640;
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura'];
 const TYPES = {
-  castle:  { name: 'Fortaleza', prod: [1.0, 1.3, 1.6, 2.0],   cap: [20, 40, 60, 100], def: 1.5, info: 'defensa ×1.5' },
-  village: { name: 'Casas',     prod: [0.5, 0.7, 0.9, 1.2],   cap: [10, 20, 30, 50],  def: 1.0, info: 'genera soldados' },
-  tower:   { name: 'Torre',     prod: [0, 0, 0, 0],            cap: [10, 20, 30, 50],  def: 1.0, info: 'no genera: aloja tropas y dispara a los enemigos' },
-  stable:  { name: 'Establo',   prod: [0.35, 0.5, 0.65, 0.8], cap: [10, 20, 30, 50],  def: 1.0, info: 'tus tropas salen a caballo (doble de rápidas)' },
-  armory:  { name: 'Armería',   prod: [0.35, 0.5, 0.65, 0.8], cap: [10, 20, 30, 50],  def: 1.0, info: 'tus tropas salen con doble de fuerza' },
+  castle:  { name: 'Fortaleza', prod: [1.0, 2.0, 3.0, 5.0],   cap: [20, 40, 60, 100], def: 1.5, info: 'defensa ×1.5' },
+  village: { name: 'Casas',     prod: [0.5, 1.0, 1.5, 2.0],   cap: [10, 20, 30, 40],  def: 1.0, info: 'genera soldados' },
+  tower:   { name: 'Torre',     prod: [0, 0, 0, 0],            cap: [10, 20, 30, 40],  def: 1.0, info: 'no genera: aloja tropas y dispara a los enemigos' },
+  stable:  { name: 'Establo',   prod: [0.35, 0.5, 0.65, 0.8], cap: [10, 20, 30, 40],  def: 1.0, info: 'tus tropas salen a caballo (doble de rápidas)' },
+  armory:  { name: 'Armería',   prod: [0.35, 0.5, 0.65, 0.8], cap: [10, 20, 30, 40],  def: 1.0, info: 'tus tropas salen con doble de fuerza' },
 };
 const MAX_LVL = 4;
 const ARMY_SPEED = 75; // px/s
@@ -64,7 +64,7 @@ const TUTORIAL = {
     { text: 'Ahora toca las <b>casas grises</b> (neutrales). Se envía la <b>mitad</b> de tus tropas. Si superan a las suyas, ¡son tuyas y empiezan a generar soldados!', hl: [1], done: (G) => G.nodes[1].owner === 1 },
     { text: 'Cambia el porcentaje de envío a <b>100%</b> (botón o tecla 4).', el: '#pctGrp button[data-pct="1"]', done: (G) => G.pct === 1 },
     { text: 'También puedes <b>arrastrar</b>: mantén pulsada tu fortaleza y suéltala sobre las otras casas. (Si falla, espera a tener más tropas.)', hl: [2], done: (G) => G.nodes[2].owner === 1 },
-    { text: 'Mejorar un edificio <b>cuesta la mitad de sus tropas</b>, pero sube su capacidad (10→20→30→50) y su producción. Tu fortaleza está seleccionada: pulsa <b>Mejorar</b>.', el: '#btnUp', hl: [0], onEnter: (G) => { G.nodes[0].troops = Math.max(G.nodes[0].troops, 20); G.selected = new Set([0]); updateInfo(); }, done: (G) => G.nodes[0].lvl >= 2 },
+    { text: 'Mejorar un edificio <b>cuesta la mitad de sus tropas</b>, pero sube su capacidad (10→20→30→40) y su producción. Tu fortaleza está seleccionada: pulsa <b>Mejorar</b>.', el: '#btnUp', hl: [0], onEnter: (G) => { G.nodes[0].troops = Math.max(G.nodes[0].troops, 20); G.selected = new Set([0]); updateInfo(); }, done: (G) => G.nodes[0].lvl >= 2 },
     { text: 'El <b>establo</b>: las tropas que salen de él cabalgan al <b>doble de velocidad</b>. Pulsa <b>Todo</b> y toca el establo para tomarlo.', el: '#btnAll', hl: [3], done: (G) => G.nodes[3].owner === 1 },
     { text: 'La <b>torre</b> no genera tropas, pero <b>dispara a los enemigos</b> dentro de su círculo. Tómala (lleva suficientes soldados).', hl: [4], done: (G) => G.nodes[4].owner === 1 },
     { text: 'Pulsa <b>Espacio</b> (o ⏸) para pausar. Úsalo para planear con calma; pulsa de nuevo para reanudar.', el: '#btnPause', done: (G) => G.paused },
@@ -152,7 +152,7 @@ function generateMap(opts) {
     starts.push(best);
   }
   starts.forEach((s, i) => { s.type = 'castle'; s.owner = i + 1; s.troops = 20; });
-  for (const nd of nodes) if (!nd.owner) nd.troops = Math.round((4 + R() * 8) * (opts.neutral || 1) * (nd.type === 'tower' ? 1.3 : 1));
+  for (const nd of nodes) if (!nd.owner) nd.troops = Math.round(TYPES[nd.type].cap[0] * (opts.neutral || 1) * (nd.type === 'tower' ? 1.3 : 1)); // el original: neutrales llenos
   // Garantizar al menos una granja o aldea cerca de cada castillo
   return { nodes, edges, adj, decor: Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, s: 0.7 + R() * 0.8, k: R() < 0.8 ? 0 : 1 })) };
 }
@@ -618,7 +618,7 @@ function drawArmy(c, a) {
 }
 
 function drawLabel(c, n, x, y) {
-  const own = n.owner > 0, txt = own ? `${Math.floor(n.troops)} / ${Math.floor(nodeCap(n))}` : String(Math.floor(n.troops));
+  const own = n.owner > 0, txt = `${Math.floor(n.troops)} / ${Math.floor(nodeCap(n))}`;
   c.font = 'bold 14px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
   const w = c.measureText(txt).width + 16, col = own ? OWNER_COLOR[n.owner] : '#7a8a5a';
   c.fillStyle = col; c.strokeStyle = '#1b1208'; c.lineWidth = 2;

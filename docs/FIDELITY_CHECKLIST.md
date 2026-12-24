@@ -7,9 +7,9 @@ Cómo medir: tiempos con cronómetro del sistema o contando en vídeo; píxeles 
 | # | Qué medir | BattleLands hoy | Original |
 |---|---|---|---|
 | A1 | Tropas iniciales del jugador y de cada rival en nivel 1 | castillo 20 | Forest 2: jugador (rojo) 40/40; rival (verde) 40/40 + dos chozas 10/10; neutrales de 20, 30, 30, 30 y 40. Los edificios empiezan LLENOS (tropas = capacidad). Medido, ver 03_. |
-| A2 | Capacidad por nivel de cada edificio (casas, fortaleza, torre, establo, armería) | 10/20/30/50 y 20/40/60/100 | Capacidades vistas en pantalla: 10, 20, 30 y 40 (según el tamaño del edificio); no hay 50 en Forest 2. Niveles de mejora, torres, establos y armerías: SIN VERIFICAR. Medido parcial, ver 03_. |
-| A3 | Producción por segundo por tipo y nivel (cuenta unidades en 30 s sin enviar nada) | ver `TYPES` | Edificio de capacidad 40 del jugador: ~2 tropas/s (32,34,36,38,40 en muestras de 1 s; 20→24 en 2 s; 20→38 en 11 s ≈1.6/s). Otros tipos y niveles: SIN VERIFICAR. Medido, aprox. |
-| A4 | Nº de niveles de mejora por edificio y qué cuesta cada uno | 4 niveles, mitad de tropas | |
+| A2 | Capacidad por nivel de cada edificio (casas, fortaleza, torre, establo, armería) | 10/20/30/50 y 20/40/60/100 | Capacidades vistas: 10, 20, 30 y 40; no hay 50. Una choza capturada pasó de cap 10 a cap 20 al mejorarla. Aplicado: cap [10,20,30,40]. Torres, establos y armerías: SIN VERIFICAR. Medido parcial, ver 03_. |
+| A3 | Producción por segundo por tipo y nivel (cuenta unidades en 30 s sin enviar nada) | ver `TYPES` | Producción = capacidad ÷ 20 por segundo: cap 40 jugador ≈2/s (32,34,36,38,40 en muestras de 1 s), neutral cap 30 ≈1.4/s (9→16 en 5 s), neutral cap 20 ≈1/s. Aplicado en TYPES (castle y village). Establo, armería y torre: SIN VERIFICAR. Medido. |
+| A4 | Nº de niveles de mejora por edificio y qué cuesta cada uno | 4 niveles, mitad de tropas | Mejorar cuesta la MITAD de las tropas actuales (10→5) y sube la capacidad un nivel (10→20); no gasta oro. Al capturar una choza de 20 quedó en cap 10 y mostró una flecha roja de mejora. Medido. |
 | A5 | Tropas mínimas para poder mejorar | 6 | |
 | A6 | Fracción enviada por clic (¿siempre mitad? ¿hay selector?) | 50 % + selector | Al enviar sale exactamente la mitad: 40/40 → 20/40 (dos veces). Selección: clic en el edificio propio y clic en el objetivo. Medido, ver 04_. |
 | A7 | Qué pasa con el exceso sobre la capacidad | decae 1/s | |
@@ -18,9 +18,9 @@ Cómo medir: tiempos con cronómetro del sistema o contando en vídeo; píxeles 
 | A10 | Velocidad de una tropa a pie (px/s o tiempo para cruzar un camino de longitud conocida) | 75 px/s | |
 | A11 | Establo: factor de velocidad exacto; ¿son caballos visibles? | ×2 | |
 | A12 | Armería: factor de fuerza exacto; ¿cómo se distingue visualmente? | ×2 | |
-| A13 | Resolución de combate cuando atacan N contra M (haz 5–6 pruebas controladas y anota N, M, resultado) | atk−def | Una prueba: 20 atacantes contra neutral 20/20 NO lo capturó; el contador del neutral pasó 20→9→14→20. No parece una simple resta atk-def. Resolución exacta SIN VERIFICAR (faltan pruebas con otras cantidades). Medido, parcial. |
+| A13 | Resolución de combate cuando atacan N contra M (haz 5–6 pruebas controladas y anota N, M, resultado) | atk−def | Pruebas: 19 vs 13 capturó con 6 restantes; 30 vs 30 dejó al neutral en 9/30 y no lo capturó (los grupos llegan por separado); 20 vs 20 no capturó; el contador del neutral pasó 20→9→14→20. No parece una simple resta atk-def. Resolución exacta SIN VERIFICAR (faltan pruebas con otras cantidades). Medido, parcial. |
 | A14 | Choque de ejércitos enemigos en el camino: ¿ocurre? ¿cómo se resuelve? | sí, por poder | |
-| A15 | Tropas que quedan al capturar | (atk−def)/poder | |
+| A15 | Tropas que quedan al capturar | (atk−def)/poder | Caso medido: 19 atacantes contra 13 defensores dejaron 6/10 al capturar, y la captura dio "You pillaged 10 coins!". Medido (1 caso). |
 | A16 | Tiempo y condición exactos de victoria/derrota | sin edificios | |
 | A17 | Umbrales de 1/2/3 estrellas y si hay límite de tiempo por nivel | par×1/1.6 | Cada nivel guarda 3 récords de tiempo (uno por dificultad) y muestra "Time to beat" (Forest 2: 00:04:39 en la primera). Hay cronómetro en el HUD. Umbrales de estrellas: SIN VERIFICAR. Medido parcial, ver 02_. |
 
