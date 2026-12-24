@@ -172,8 +172,19 @@
     const hs = [[56, 82, 1.12, 0]];
     if (lvl >= 2) hs.push([29, 74, 0.82, 1]);
     if (lvl >= 3) hs.push([84, 70, 0.82, 2]);
+    if (lvl >= 4) hs.push([38, 58, 0.6, 2], [76, 55, 0.6, 1]); // barrio trasero
     hs.sort((a, b) => a[1] - b[1]).forEach(([x, y, s, v]) => house(c, x, y, s, roof, R, v));
     if (lvl >= 3) sapling(c, 103, 78, 0.75, R);
+    if (lvl >= 4) { // puesto de mercado con toldo y farol
+      c.strokeStyle = '#6b4a28'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(6, 90); c.lineTo(6, 74); c.moveTo(22, 92); c.lineTo(22, 76); c.stroke();
+      c.fillStyle = '#8a5a30'; c.strokeStyle = INK; c.lineWidth = 0.9; c.fillRect(5, 84, 18, 5); c.strokeRect(5, 84, 18, 5);
+      for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#f6f0e0' : roof; c.beginPath(); c.moveTo(3 + i * 3.6, 74); c.lineTo(6.6 + i * 3.6, 74); c.lineTo(6.6 + i * 3.6, 79); c.arc(4.8 + i * 3.6, 79, 1.8, 0, Math.PI); c.closePath(); c.fill(); }
+      c.strokeStyle = INK; c.lineWidth = 0.8; c.strokeRect(3, 74, 21.6, 5);
+      for (const [fx, fc] of [[9, '#e3412f'], [14, '#f0b429'], [19, '#79b43f']]) { c.fillStyle = fc; c.beginPath(); c.arc(fx, 83, 1.9, 0, 7); c.fill(); }
+      c.strokeStyle = '#4a3320'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(100, 90); c.lineTo(100, 66); c.stroke();
+      const lg2 = c.createRadialGradient(100, 65, 0, 100, 65, 8); lg2.addColorStop(0, 'rgba(255,214,110,.9)'); lg2.addColorStop(1, 'rgba(255,160,40,0)'); c.fillStyle = lg2; c.beginPath(); c.arc(100, 65, 8, 0, 7); c.fill();
+      c.fillStyle = '#ffe08a'; c.strokeStyle = INK; c.lineWidth = 0.8; c.fillRect(97.6, 62.5, 4.8, 6); c.strokeRect(97.6, 62.5, 4.8, 6);
+    }
     well(c, lvl >= 2 ? 90 : 20, 89, R);
     fringe(c, R, 44, 18);
   }
@@ -207,16 +218,25 @@
     return { apex: ay };
   }
 
-  const TOWER_APEX = { 1: 17, 2: 6, 3: 1 };
+  const TOWER_APEX = { 1: 17, 2: 6, 3: 9, 4: 1 };
   function tower(c, roof, lvl, owner, R) {
-    ground(c, R, 36, 13);
-    if (lvl >= 2) { // plinto escalonado
+    ground(c, R, lvl >= 4 ? 46 : 36, 13);
+    if (lvl >= 2 && lvl < 4) { // plinto escalonado
       bricks(c, 33, BASE - 6, 44, 6, '#a39d8e', R, 3, 6); c.strokeStyle = INK; c.lineWidth = 1; c.strokeRect(33, BASE - 6, 44, 6);
     }
+    if (lvl >= 4) { // muralla baja con puerta y estandartes
+      const wl = 6, wr = 104, wt2 = BASE - 20;
+      c.save(); c.beginPath(); c.rect(wl, wt2, wr - wl, 19); c.clip(); bricks(c, wl, wt2, wr - wl, 19, '#a9a292', R, 4.2, 7); cyl(c, wl, wt2, wr - wl, 19, 0.2, 0.32); aoBottom(c, wl, BASE - 12, wr - wl, 12, 0.35); c.restore();
+      c.strokeStyle = INK; c.lineWidth = 1.3; c.strokeRect(wl, wt2, wr - wl, 19);
+      c.fillStyle = '#c4bdad'; c.lineWidth = 0.9; for (let x = wl; x < wr - 4; x += 8) { c.fillRect(x + 0.5, wt2 - 5, 5.4, 5.4); c.strokeRect(x + 0.5, wt2 - 5, 5.4, 5.4); }
+      for (const bx of [14, 96]) { c.fillStyle = roof; c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.moveTo(bx - 3.5, wt2 + 3); c.lineTo(bx + 3.5, wt2 + 3); c.lineTo(bx + 3.5, wt2 + 15); c.lineTo(bx, wt2 + 12); c.lineTo(bx - 3.5, wt2 + 15); c.closePath(); c.fill(); c.stroke(); }
+    }
     if (lvl >= 3) {
-      for (const sx of [-1, 1]) roundTower(c, 55 + sx * 21, BASE - 3, 12, 24, roof, R, { cone: 14, slits: [[0.5, 0.4]] });
+      const h4 = lvl >= 4;
+      for (const sx of [-1, 1]) roundTower(c, 55 + sx * (h4 ? 30 : 21), BASE - 3, h4 ? 14 : 12, h4 ? 32 : 24, roof, R, { cone: h4 ? 17 : 14, slits: [[0.5, 0.4]] });
       roundTower(c, 55, BASE - 4, 32, 26, roof, R, { crenel: true, door: true, slits: [[0.28, 0.4], [0.72, 0.4]] });
-      roundTower(c, 55, BASE - 28, 24, 30, roof, R, { cone: 22, slits: [[0.5, 0.35]], taper: 0.94 });
+      roundTower(c, 55, BASE - 28, 24, h4 ? 30 : 26, roof, R, { cone: h4 ? 22 : 18, slits: [[0.5, 0.35]], taper: 0.94 });
+      if (h4) { const g = c.createRadialGradient(55, BASE - 25, 0, 55, BASE - 25, 9); g.addColorStop(0, 'rgba(255,200,80,.85)'); g.addColorStop(1, 'rgba(255,120,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(55, BASE - 25, 9, 0, 7); c.fill(); }
     } else {
       roundTower(c, 55, BASE - (lvl >= 2 ? 5 : 0), lvl >= 2 ? 28 : 26, lvl >= 2 ? 46 : 40, roof, R, { cone: 24, door: true, slits: lvl >= 2 ? [[0.5, 0.3], [0.5, 0.62]] : [[0.5, 0.3]] });
     }
@@ -226,7 +246,7 @@
   }
 
   // ── castillo ──
-  const CASTLE_APEX = { 1: 9, 2: 9, 3: 3 };
+  const CASTLE_APEX = { 1: 9, 2: 9, 3: 3, 4: 3 };
   function castle(c, roof, lvl, owner, R) {
     ground(c, R, 52, 15);
     const wallTop = 60;
@@ -241,6 +261,11 @@
     tiles(c, pyr, [kx - 4, ry - rhK, kx + kw + 4, ry], roof, R, 3.6, 5.4); roofShade(c, pyr, 55, kx - 4, kx + kw + 4); outline(c, pyr, 1.4);
     c.fillStyle = '#e9c54a'; c.strokeStyle = INK; c.lineWidth = 0.8; c.beginPath(); c.arc(55, ry - rhK - 0.5, 2, 0, 7); c.fill(); c.stroke();
     if (lvl >= 3) for (const sx of [-1, 1]) roundTower(c, 55 + sx * 22, 62, 10, 20, roof, R, { cone: 12, slits: [[0.5, 0.35]] });
+    if (lvl >= 4) { // cúpula dorada en el torreón y banderola grande
+      c.strokeStyle = '#e9c54a'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(kx - 4, ry); c.lineTo(55, ry - rhK); c.lineTo(kx + kw + 4, ry); c.stroke();
+      c.fillStyle = '#e9c54a'; c.strokeStyle = INK; c.lineWidth = 0.8; c.fillRect(kx - 3, ry - 2, kw + 6, 3); c.strokeRect(kx - 3, ry - 2, kw + 6, 3);
+      c.beginPath(); c.arc(55, ry - rhK - 1, 3.2, 0, 7); c.fill(); c.stroke();
+    }
     // muralla
     const wl = 12, wr = 98, wall = () => { c.beginPath(); c.rect(wl, wallTop, wr - wl, BASE - wallTop); };
     c.save(); wall(); c.clip(); bricks(c, wl, wallTop, wr - wl, BASE - wallTop, '#b4ad9d', R, 4.4, 7.2); cyl(c, wl, wallTop, wr - wl, BASE - wallTop, 0.2, 0.3); aoBottom(c, wl, BASE - 12, wr - wl, 12, 0.35); c.restore(); outline(c, wall, 1.4);
@@ -259,6 +284,10 @@
     for (const tx of [41, 69]) { c.fillStyle = '#4a3320'; c.fillRect(tx - 0.8, BASE - 22, 1.6, 6); const g = c.createRadialGradient(tx, BASE - 25, 0, tx, BASE - 25, 6); g.addColorStop(0, 'rgba(255,200,80,.9)'); g.addColorStop(1, 'rgba(255,120,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(tx, BASE - 25, 6, 0, 7); c.fill(); c.fillStyle = '#ffd24a'; c.beginPath(); c.ellipse(tx, BASE - 24, 1.4, 2.6, 0, 0, 7); c.fill(); }
     // estandartes
     for (const bx of [29, 81]) { c.fillStyle = roof; c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.moveTo(bx - 4, wallTop + 3); c.lineTo(bx + 4, wallTop + 3); c.lineTo(bx + 4, wallTop + 17); c.lineTo(bx, wallTop + 13); c.lineTo(bx - 4, wallTop + 17); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#ffffff55'; c.fillRect(bx - 4, wallTop + 3, 3, 14); }
+    if (lvl >= 4) { // rematas doradas en las almenas y cuatro torres pequeñas
+      c.fillStyle = '#e9c54a'; c.strokeStyle = INK; c.lineWidth = 0.7; for (let x = wl + 4; x < wr - 8; x += 16) { c.beginPath(); c.moveTo(x, wallTop - 5); c.lineTo(x + 2, wallTop - 11); c.lineTo(x + 4, wallTop - 5); c.closePath(); c.fill(); c.stroke(); }
+      for (const sx of [-1, 1]) roundTower(c, 55 + sx * 34, 64, 9, 18, roof, R, { cone: 11, slits: [[0.5, 0.35]] });
+    }
     // torres delanteras
     roundTower(c, 17, BASE - 2, 22, 54, roof, R, { cone: 26, slits: [[0.5, 0.3], [0.5, 0.6]], door: false });
     roundTower(c, 93, BASE - 2, 22, 54, roof, R, { cone: 26, slits: [[0.5, 0.3], [0.5, 0.6]] });
@@ -367,12 +396,29 @@
     };
     stall(55, 22, 23, '#8a5a30');
     if (lvl >= 2) stall(30, 14, 17, '#e9e1d2'); if (lvl >= 3) stall(80, 14, 17, '#3a2a22');
+    if (lvl >= 2) { // farol colgante y cartel de herradura dorada
+      c.strokeStyle = '#2d2d33'; c.lineWidth = 1; c.beginPath(); c.moveTo(bx + bw + 1, wt + 8); c.lineTo(bx + bw - 7, wt + 8); c.moveTo(bx + bw - 7, wt + 8); c.lineTo(bx + bw - 7, wt + 12); c.stroke();
+      const g = c.createRadialGradient(bx + bw - 7, wt + 16, 0, bx + bw - 7, wt + 16, 8); g.addColorStop(0, 'rgba(255,214,110,.8)'); g.addColorStop(1, 'rgba(255,160,40,0)'); c.fillStyle = g; c.beginPath(); c.arc(bx + bw - 7, wt + 16, 8, 0, 7); c.fill();
+      c.fillStyle = '#ffe08a'; c.strokeStyle = INK; c.lineWidth = 0.8; c.fillRect(bx + bw - 9.3, wt + 12, 4.6, 6); c.strokeRect(bx + bw - 9.3, wt + 12, 4.6, 6);
+    }
     // herradura
     c.strokeStyle = '#d7dbe0'; c.lineWidth = 1.8; c.beginPath(); c.arc(55, wt + 7, 3.4, 0.7, Math.PI - 0.7, true); c.stroke();
     const rp = () => { c.beginPath(); c.moveTo(bx - 6, wt + 3); c.lineTo(bx + 10, wt - 17); c.lineTo(bx + bw - 10, wt - 17); c.lineTo(bx + bw + 6, wt + 3); c.closePath(); };
     tiles(c, rp, [bx - 6, wt - 17, bx + bw + 6, wt + 3], roof, R, 3.6, 5.4); roofShade(c, rp, bx + bw / 2, bx - 6, bx + bw + 6); outline(c, rp, 1.4);
     const eg = c.createLinearGradient(0, wt + 3, 0, wt + 8); eg.addColorStop(0, 'rgba(0,0,0,.4)'); eg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = eg; c.fillRect(bx, wt + 3, bw, 5);
-    if (lvl >= 3) { c.fillStyle = '#7a5226'; c.fillRect(52, wt - 27, 6, 10); c.strokeStyle = INK; c.lineWidth = 0.9; c.strokeRect(52, wt - 27, 6, 10); c.fillStyle = '#e9c54a'; c.beginPath(); c.arc(55, wt - 22, 2, 0, 7); c.fill(); }
+    if (lvl === 3) { c.fillStyle = '#7a5226'; c.fillRect(52, wt - 27, 6, 10); c.strokeStyle = INK; c.lineWidth = 0.9; c.strokeRect(52, wt - 27, 6, 10); c.fillStyle = '#e9c54a'; c.beginPath(); c.arc(55, wt - 22, 2, 0, 7); c.fill(); }
+    if (lvl >= 4) { // henil con buhardilla, grúa y veleta
+      const gp = () => { c.beginPath(); c.moveTo(36, wt - 12); c.lineTo(55, wt - 36); c.lineTo(74, wt - 12); c.closePath(); };
+      c.fillStyle = lg(c, 40, 0, 70, 0, '#b9824f', '#6c4626'); c.fillRect(40, wt - 14, 30, 8); c.strokeStyle = INK; c.lineWidth = 1; c.strokeRect(40, wt - 14, 30, 8);
+      arch(c, 55, wt - 6, 11, 16); c.fillStyle = '#1a0f07'; c.fill(); c.stroke();
+      c.fillStyle = '#e9c54a'; c.fillRect(52, wt - 12, 6, 2);
+      tiles(c, gp, [36, wt - 36, 74, wt - 12], roof, R, 3.4, 5); roofShade(c, gp, 55, 36, 74); outline(c, gp, 1.3);
+      c.strokeStyle = '#2d2d33'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(55, wt - 36); c.lineTo(55, wt - 46); c.moveTo(51, wt - 43); c.lineTo(59, wt - 43); c.stroke();
+      c.fillStyle = '#e9c54a'; c.beginPath(); c.moveTo(59, wt - 43); c.lineTo(63, wt - 45); c.lineTo(63, wt - 41); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#6b4a28'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(70, wt - 8); c.lineTo(86, wt - 8); c.moveTo(78, wt - 8); c.lineTo(78, wt + 2); c.stroke();
+      c.fillStyle = '#d9b64a'; c.fillRect(85, wt - 7, 2, 3);
+      c.strokeStyle = '#e9c54a'; c.lineWidth = 1.2; for (const sx of [30, 55, 80]) { arch(c, sx, bt - 4, sx === 55 ? 26 : 18, sx === 55 ? 25 : 19); c.stroke(); }
+    }
     // bebedero y heno
     c.fillStyle = lg(c, 0, bt - 4, 0, bt + 3, '#8d5e33', '#5b3a1c'); c.strokeStyle = INK; c.lineWidth = 0.9; c.fillRect(90, bt - 3, 14, 5); c.strokeRect(90, bt - 3, 14, 5); c.fillStyle = '#5aa9d8'; c.fillRect(91, bt - 3, 12, 1.6);
     hayBale(c, 12, bt + 3, 0.9); if (lvl >= 2) hayBale(c, 22, bt + 5, 0.8);
@@ -420,6 +466,13 @@
     shield(c, 96.5, bt - 6, 5.5, roof);
     if (lvl >= 2) { shield(c, 14, bt - 22, 5, roof); }
     if (lvl >= 3) { shield(c, 78, wt + 18, 5, roof); shield(c, 30, wt + 28, 4.2, roof); }
+    if (lvl >= 4) { // remate dorado, estandarte y segundo yunque con fragua
+      c.strokeStyle = '#e9c54a'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(bx - 6, wt + 2); c.lineTo(55, wt - 24); c.lineTo(bx + bw + 6, wt + 2); c.stroke();
+      c.fillStyle = '#e9c54a'; c.strokeStyle = INK; c.lineWidth = 0.8; c.beginPath(); c.arc(55, wt - 25, 2.4, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = roof; c.beginPath(); c.moveTo(36, wt + 20); c.lineTo(44, wt + 20); c.lineTo(44, wt + 34); c.lineTo(40, wt + 30); c.lineTo(36, wt + 34); c.closePath(); c.fill(); c.stroke();
+      const g = c.createRadialGradient(20, bt - 12, 0, 20, bt - 12, 12); g.addColorStop(0, 'rgba(255,170,60,.55)'); g.addColorStop(1, 'rgba(255,100,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(20, bt - 12, 12, 0, 7); c.fill();
+      shield(c, 14, bt - 34, 5, '#e9c54a');
+    }
     barrel(c, 108, bt + 3, 0.8);
     fringe(c, R, 48, 16, 55);
   }
@@ -429,7 +482,7 @@
     if (type === 'tower') return [55, TOWER_APEX[lvl] - 2];
     if (type === 'castle') return [55, CASTLE_APEX[lvl] - 2];
     if (type === 'farm') return [74, 34];
-    if (type === 'stable') return [55, 40];
+    if (type === 'stable') return [55, lvl >= 4 ? 0 : 40];
     if (type === 'armory') return [55, 31];
     return [54, 20];
   };

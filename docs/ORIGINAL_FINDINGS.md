@@ -88,3 +88,12 @@ Revisado fotograma a fotograma (cada ~10 s) en el navegador integrado; el vídeo
 - **Oro en vídeo:** el contador subió de 0 a 573 en 2:12 con ~11 capturas (≈1/s más el saqueo por captura). MEDIDO aprox.
 - **Cambio aplicado en BattleLands:** la pantalla de victoria/derrota muestra ahora enemigos abatidos, soldados perdidos, edificios capturados y perdidos (`stats()`, `arrive()` y los choques en `update()`). Comprobado en el navegador con un caso calculado a mano (30/20/1/1).
 - **Sigue sin medir:** estrellas, oro por nivel, puntos (fórmula de 930), derrota, torres, establos y armerías.
+
+## 9. Evolución visual de los edificios (4 niveles = 3 mejoras)
+Regla del original: cada tipo cambia de aspecto en cada una de las 3 mejoras. En BattleLands el nivel 4 se veía igual que el 3 (casas, torres, establos, armería, castillo). Ahora cada nivel es distinto, con dibujo propio por código (no se copian sprites):
+- **Casa:** 1 casa → 2 casas y cerca → 3 casas y árbol → 4 casas, puesto de mercado con toldo y farol.
+- **Torre:** torre baja → torre alta con plinto → torre con dos torreones → torre mayor con cuatro torreones, muralla con estandartes y brasero.
+- **Establo:** 1 cuadra → farol y 2 cuadras → 3 cuadras y trampilla → henil con buhardilla, veleta, grúa y arcos dorados.
+- **Armería:** + escudos y estandarte, y en el nivel 4 remate dorado, segundo yunque con fragua.
+- **Castillo:** nivel 4 con cúpula dorada en el torreón, rematas doradas y torres extra.
+Las banderas de propietario se recolocan por nivel (`Art.flagPos`). Comprobado en hoja de sprites y en partida, sin errores de consola.
