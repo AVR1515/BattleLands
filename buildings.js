@@ -166,7 +166,7 @@
   }
 
   // ── cabaña de cuento (casa): paredes redondeadas crema con base lavanda, tejado de tejas con aleros curvos ──
-  const HUT_S = [0.74, 0.92, 1.0, 1.08], HUT_H = [15, 21, 22, 24];
+  const HUT_S = [0.74, 0.92, 1.0, 1.08, 1.14], HUT_H = [15, 21, 22, 24, 26];
   const hutApex = (lvl) => 82 - 17 * HUT_S[lvl - 1] - HUT_H[lvl - 1] * HUT_S[lvl - 1];
   function roofCurve(c, el, er, ey, ax, ay, sag) { // tejado cóncavo con alero levantado
     c.beginPath(); c.moveTo(el - 2, ey - 2);
@@ -184,6 +184,15 @@
       c.strokeStyle = INK; c.lineWidth = 1.1; c.strokeRect(sx, st, sw, sh); c.fillStyle = '#2a1a0c'; c.fillRect(sx + 6, st + 4, 8, sh - 4);
       const sp = () => { c.beginPath(); c.moveTo(sx - 4, st + 2); c.lineTo(sx + 4, st - 8); c.lineTo(sx + sw + 8, st - 4); c.lineTo(sx + sw + 4, st + 3); c.closePath(); };
       tiles(c, sp, [sx - 4, st - 8, sx + sw + 8, st + 3], roof, R, 3, 5); roofShade(c, sp, sx + sw / 2, sx - 4, sx + sw + 8); outline(c, sp, 1.2);
+    }
+    if (lvl >= 5) { // segundo cobertizo a la derecha, con tejado dorado
+      const sx = 78, sw = 22, sh = 14, st = y - sh;
+      c.fillStyle = lg(c, sx, 0, sx + sw, 0, '#b98a58', '#7a5230'); c.fillRect(sx, st, sw, sh); c.strokeStyle = 'rgba(40,22,8,.5)'; c.lineWidth = 0.7;
+      for (let i = sx + 3; i < sx + sw; i += 3) { c.beginPath(); c.moveTo(i, st); c.lineTo(i, y); c.stroke(); }
+      c.strokeStyle = INK; c.lineWidth = 1.1; c.strokeRect(sx, st, sw, sh); c.fillStyle = '#2a1a0c'; c.fillRect(sx + 8, st + 4, 8, sh - 4);
+      const sp = () => { c.beginPath(); c.moveTo(sx - 8, st - 4); c.lineTo(sx + sw - 4, st - 9); c.lineTo(sx + sw + 4, st + 2); c.lineTo(sx, st + 3); c.closePath(); };
+      tiles(c, sp, [sx - 8, st - 9, sx + sw + 4, st + 3], roof, R, 3, 5); roofShade(c, sp, sx + sw / 2, sx - 8, sx + sw + 4); outline(c, sp, 1.2);
+      c.fillStyle = '#e9c54a'; c.strokeStyle = INK; c.lineWidth = 0.7; for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(70 + i * 3.5, y - 1.5 - (i % 2), 3, 1.5, 0, 0, 7); c.fill(); c.stroke(); } // monedas
     }
     // chimenea de bloques crema
     if (lvl >= 2) { const cx = x + w * 0.2, cy = ty - HUT_H[lvl - 1] * s * 0.95; bricks(c, cx, cy, 6.4 * s, HUT_H[lvl - 1] * s * 0.7, '#e9dfc8', R, 3.2, 4.6); c.strokeStyle = INK; c.lineWidth = 1; c.strokeRect(cx, cy, 6.4 * s, HUT_H[lvl - 1] * s * 0.7); c.fillStyle = '#c9bd9f'; c.fillRect(cx - 1, cy - 2, 8.4 * s, 2.6); c.strokeRect(cx - 1, cy - 2, 8.4 * s, 2.6); }
@@ -205,6 +214,7 @@
     const rp = () => roofCurve(c, bx - ov, bx + w + ov, ey, x - 1, ay, 3 * s);
     tiles(c, rp, [bx - ov - 2, ay, bx + w + ov + 2, ey + 6], roof, R, 3.4 * s, 5.2 * s); roofShade(c, rp, x, bx - ov, bx + w + ov); outline(c, rp, 1.3);
     c.strokeStyle = shade(roof, -0.45); c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 1, ay + 1); c.lineTo(x - 1, ay + 5); c.stroke();
+    if (lvl >= 5) { rp(); c.strokeStyle = '#e9c54a'; c.lineWidth = 1.8; c.stroke(); c.fillStyle = '#e9c54a'; c.strokeStyle = INK; c.lineWidth = 0.8; c.beginPath(); c.arc(x - 1, ay - 1, 2.4, 0, 7); c.fill(); c.stroke(); }
     // buhardilla puntiaguda con ventana de "ojo"
     if (lvl >= 2) {
       const gx = x - 2 * s, gy = ey + 1, gp = () => roofCurve(c, gx - 8 * s, gx + 8 * s, gy, gx, gy - 14 * s, 2 * s);
@@ -244,7 +254,7 @@
     return { apex: ay };
   }
 
-  const TOWER_APEX = { 1: 17, 2: 6, 3: 7, 4: 4 };
+  const TOWER_APEX = { 1: 17, 2: 6, 3: 7, 4: 4, 5: 4 };
   function tower(c, roof, lvl, owner, R) { // atalaya: siempre una sola torre esbelta (para no confundirla con un castillo)
     ground(c, R, 34, 12);
     if (lvl >= 2) { // peñasco / plinto de piedra
@@ -268,12 +278,20 @@
       roundTower(c, 55, BASE - (lvl >= 2 ? 5 : 0), lvl >= 2 ? 28 : 26, lvl >= 2 ? 46 : 40, roof, R, { orb: true, cone: 24, door: true, slits: lvl >= 2 ? [[0.5, 0.3], [0.5, 0.62]] : [[0.5, 0.3]] });
     }
     if (lvl >= 2) { c.fillStyle = '#7a5a30'; c.strokeStyle = INK; c.lineWidth = 0.8; for (const sx of [-1, 1]) { c.beginPath(); c.rect(55 + sx * 19 - 3, BASE - 12, 6, 9); c.fill(); c.stroke(); } }
+    if (lvl >= 5) { // remates dorados, plinto ancho y dos braseros encendidos
+      const gb = (cx, y, w) => { c.fillStyle = '#e9c54a'; c.strokeStyle = INK; c.lineWidth = 0.8; c.fillRect(cx - w / 2, y, w, 2.4); c.strokeRect(cx - w / 2, y, w, 2.4); };
+      const y1 = BASE - 5 - 26 - 6;
+      gb(55, BASE - 5 - 27, 30); gb(55, y1 + 4 - 19, 24);
+      bricks(c, 30, BASE - 4, 50, 5, '#b3ad9e', R, 2.6, 5); c.strokeStyle = INK; c.lineWidth = 1; c.strokeRect(30, BASE - 4, 50, 5);
+      for (const bx of [36, 74]) { c.fillStyle = '#4a3320'; c.fillRect(bx - 1, BASE - 16, 2, 13); c.fillStyle = '#6e665b'; c.beginPath(); c.moveTo(bx - 4, BASE - 17); c.lineTo(bx + 4, BASE - 17); c.lineTo(bx + 2.4, BASE - 13); c.lineTo(bx - 2.4, BASE - 13); c.closePath(); c.fill(); c.stroke();
+        const g = c.createRadialGradient(bx, BASE - 21, 0, bx, BASE - 21, 8); g.addColorStop(0, 'rgba(255,200,80,.9)'); g.addColorStop(1, 'rgba(255,110,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(bx, BASE - 21, 8, 0, 7); c.fill(); c.fillStyle = '#ffd24a'; c.beginPath(); c.ellipse(bx, BASE - 20, 2, 3.6, 0, 0, 7); c.fill(); }
+    }
     barrel(c, 28, BASE, 0.8);
     fringe(c, R, 36, 14);
   }
 
   // ── castillo ──
-  const CASTLE_APEX = { 1: 9, 2: 9, 3: 3, 4: 3 };
+  const CASTLE_APEX = { 1: 9, 2: 9, 3: 3, 4: 3, 5: 3 };
   function castle(c, roof, lvl, owner, R) {
     ground(c, R, 52, 15);
     const wallTop = 60;
@@ -314,6 +332,10 @@
     if (lvl >= 4) { // rematas doradas en las almenas y cuatro torres pequeñas
       c.fillStyle = '#e9c54a'; c.strokeStyle = INK; c.lineWidth = 0.7; for (let x = wl + 4; x < wr - 8; x += 16) { c.beginPath(); c.moveTo(x, wallTop - 5); c.lineTo(x + 2, wallTop - 11); c.lineTo(x + 4, wallTop - 5); c.closePath(); c.fill(); c.stroke(); }
       for (const sx of [-1, 1]) roundTower(c, 55 + sx * 34, 64, 9, 18, roof, R, { cone: 11, slits: [[0.5, 0.35]] });
+    }
+    if (lvl >= 5) { // almenas doradas en toda la muralla y gran estandarte sobre el torreón
+      c.fillStyle = '#e9c54a'; c.strokeStyle = INK; c.lineWidth = 0.7; for (let x = wl; x < wr - 5; x += 8) { c.fillRect(x + 0.5, wallTop - 6.4, 5.4, 1.6); c.strokeRect(x + 0.5, wallTop - 6.4, 5.4, 1.6); }
+      c.fillStyle = roof; c.strokeStyle = INK; c.lineWidth = 1; for (const sx of [-1, 1]) { const bx2 = 55 + sx * 22; c.beginPath(); c.moveTo(bx2 - 4, 36); c.lineTo(bx2 + 4, 36); c.lineTo(bx2 + 4, 52); c.lineTo(bx2, 48); c.lineTo(bx2 - 4, 52); c.closePath(); c.fill(); c.stroke(); }
     }
     // torres delanteras
     roundTower(c, 17, BASE - 2, 22, 54, roof, R, { cone: 26, slits: [[0.5, 0.3], [0.5, 0.6]], door: false });
@@ -409,7 +431,7 @@
   }
   function stable(c, roof, lvl, owner, R) {
     ground(c, R, 52, 15);
-    const bw = [54, 68, 76, 76][lvl - 1], bx = 55 - bw / 2, wt = 56, bt = BASE - 2;
+    const bw = [54, 68, 76, 76, 76][lvl - 1], bx = 55 - bw / 2, wt = 56, bt = BASE - 2;
     c.fillStyle = lg(c, bx, 0, bx + bw, 0, '#aa794a', '#6c4626'); c.fillRect(bx, wt, bw, bt - wt);
     c.strokeStyle = 'rgba(40,22,8,.55)'; c.lineWidth = 0.8; for (let x = bx + 3.2; x < bx + bw; x += 3.4) { c.beginPath(); c.moveTo(x, wt); c.lineTo(x, bt); c.stroke(); }
     bricks(c, bx - 0.5, bt - 4.5, bw + 1, 4.5, '#8f887b', R, 2.4, 5);
@@ -445,6 +467,12 @@
       c.strokeStyle = '#6b4a28'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(70, wt - 8); c.lineTo(86, wt - 8); c.moveTo(78, wt - 8); c.lineTo(78, wt + 2); c.stroke();
       c.fillStyle = '#d9b64a'; c.fillRect(85, wt - 7, 2, 3);
       c.strokeStyle = '#e9c54a'; c.lineWidth = 1.2; for (const sx of [30, 55, 80]) { arch(c, sx, bt - 4, sx === 55 ? 26 : 18, sx === 55 ? 25 : 19); c.stroke(); }
+    }
+    if (lvl >= 5) { // tejado con borde dorado, segundo pendón y herradura grande sobre la puerta
+      c.strokeStyle = '#e9c54a'; c.lineWidth = 2; c.beginPath(); c.moveTo(bx - 6, wt + 3); c.lineTo(bx + 10, wt - 17); c.lineTo(bx + bw - 10, wt - 17); c.lineTo(bx + bw + 6, wt + 3); c.stroke();
+      const px = 12, pt = wt - 18; c.strokeStyle = '#4a3320'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(px, bt - 4); c.lineTo(px, pt - 3); c.stroke();
+      c.fillStyle = shade(roof, -0.25); c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.moveTo(px - 4.5, pt); c.lineTo(px + 4.5, pt); c.lineTo(px + 4.5, pt + 16); c.lineTo(px, pt + 25); c.lineTo(px - 4.5, pt + 16); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#e9c54a'; c.lineWidth = 2.6; c.beginPath(); c.arc(55, wt - 24, 4.6, 0.7, Math.PI - 0.7, true); c.stroke();
     }
     if (lvl >= 3) roundTower(c, bx - 1, bt, 10, 24, roof, R, { cone: 13, slits: [[0.5, 0.4]] }); // torreta de techo cónico
     if (lvl >= 2) { // pendón alto con silueta de caballo
@@ -506,6 +534,12 @@
       c.fillStyle = roof; c.beginPath(); c.moveTo(36, wt + 20); c.lineTo(44, wt + 20); c.lineTo(44, wt + 34); c.lineTo(40, wt + 30); c.lineTo(36, wt + 34); c.closePath(); c.fill(); c.stroke();
       const g = c.createRadialGradient(20, bt - 12, 0, 20, bt - 12, 12); g.addColorStop(0, 'rgba(255,170,60,.55)'); g.addColorStop(1, 'rgba(255,100,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(20, bt - 12, 12, 0, 7); c.fill();
       shield(c, 14, bt - 34, 5, '#e9c54a');
+    }
+    if (lvl >= 5) { // espadas doradas en el frontón, segunda chimenea con brillo y dos pendones en el tejado
+      c.strokeStyle = '#e9c54a'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(48, wt - 6); c.lineTo(62, wt - 17); c.moveTo(62, wt - 6); c.lineTo(48, wt - 17); c.stroke();
+      const cx2 = bx + 5; bricks(c, cx2, wt - 22, 8, 22, '#8f887b', R, 3, 4.5); c.strokeStyle = INK; c.lineWidth = 1; c.strokeRect(cx2, wt - 22, 8, 22); c.fillStyle = '#6e665b'; c.fillRect(cx2 - 1.5, wt - 25, 11, 4); c.strokeRect(cx2 - 1.5, wt - 25, 11, 4);
+      const g = c.createRadialGradient(cx2 + 4, wt - 27, 0, cx2 + 4, wt - 27, 10); g.addColorStop(0, 'rgba(255,170,60,.7)'); g.addColorStop(1, 'rgba(255,100,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx2 + 4, wt - 27, 10, 0, 7); c.fill();
+      for (const sx of [34, 76]) { c.fillStyle = roof; c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.moveTo(sx - 3.5, wt - 4); c.lineTo(sx + 3.5, wt - 4); c.lineTo(sx + 3.5, wt + 8); c.lineTo(sx, wt + 5); c.lineTo(sx - 3.5, wt + 8); c.closePath(); c.fill(); c.stroke(); }
     }
     barrel(c, 108, bt + 3, 0.8);
     fringe(c, R, 48, 16, 55);

@@ -132,3 +132,6 @@ Selección tras enviar: al mandar tropas (clic, arrastre, clic derecho o doble c
 ## 14. Torres más letales y barra de dominio
 - **Cadencia de la torre:** ahora 1,10 s / 0,77 s / 0,54 s / 0,38 s entre disparos por nivel (antes 0,95 → 0,59 s); con el daño por disparo (1 + 0,3 por nivel) la torre de nivel 4 hace ~5 de daño por segundo. ESTIMADO.
 - **Barra de dominio:** como en el original, una barra centrada arriba con la proporción de fuerza de cada jugador (tropas + 8 por nivel + ejércitos en marcha; no cuenta neutrales). Los tramos se desplazan suavemente (0,9 s) al capturar o perder edificios. Probado: el azul pasó de 34 % a 71 % al capturar 4 neutrales.
+
+## 15. Cinco niveles por edificio (pedido del usuario)
+Todos los tipos suben ahora hasta el **nivel 5** (4 mejoras): capacidad 10/20/30/40/50 (castillo 20/40/60/80/100) y producción = capacidad ÷ 20 (casa 0,5…2,5/s; establo y armería 0,35…0,95/s; castillo 1…5/s). Coincide con los topes de 50 vistos en el original (Island, Forest 4). El nivel 5 tiene dibujo propio: casa con dos cobertizos y tejado dorado, torre con remates dorados y braseros, establo con borde dorado y segundo pendón, armería con espadas doradas y segunda chimenea, castillo con almenas doradas y estandartes. Radio de tiro de la torre de nivel 5: 180 px. Probado: todos suben 1→5 y se detienen en 5.
