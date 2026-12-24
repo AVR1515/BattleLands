@@ -40,16 +40,22 @@ function segDist(p, a, b) {
 }
 
 // Caminos curvos: la curva es simétrica (misma forma de a→b que de b→a)
-function edgeCtrl(nodes, a, b) {
+// Bézier cúbica con curvas en S; devuelve los 4 puntos orientados de a→b (dy desplaza todo en vertical)
+function edgeBez(nodes, a, b, dy) {
+  dy = dy || 0;
   const lo = Math.min(a, b), hi = Math.max(a, b), P = nodes[lo], Q = nodes[hi];
-  const len = Math.hypot(Q.x - P.x, Q.y - P.y) || 1;
-  const h = ((((lo * 73856093) ^ (hi * 19349663)) >>> 0) % 1000) / 1000 - 0.5;
-  const off = h * 0.26 * Math.min(len, 240);
-  return { x: (P.x + Q.x) / 2 - ((Q.y - P.y) / len) * off, y: (P.y + Q.y) / 2 + ((Q.x - P.x) / len) * off, lo };
+  const len = Math.hypot(Q.x - P.x, Q.y - P.y) || 1, nx = -(Q.y - P.y) / len, ny = (Q.x - P.x) / len;
+  const hs = (k) => ((((lo * 73856093 + k * 83492791) ^ (hi * 19349663)) >>> 0) % 1000) / 1000 - 0.5;
+  const m = Math.min(len, 260), o1 = hs(1) * 0.8 * m, o2 = (hs(2) < 0 ? -1 : 1) * (0.12 + Math.abs(hs(3))) * 0.6 * m * (hs(4) > 0.15 ? -1 : 1);
+  const t1 = 0.26 + hs(5) * 0.12, t2 = 0.74 + hs(6) * 0.12;
+  const c1 = { x: P.x + (Q.x - P.x) * t1 + nx * o1, y: P.y + (Q.y - P.y) * t1 + ny * o1 + dy };
+  const c2 = { x: P.x + (Q.x - P.x) * t2 + nx * o2, y: P.y + (Q.y - P.y) * t2 + ny * o2 + dy };
+  const p0 = { x: P.x, y: P.y + dy }, p3 = { x: Q.x, y: Q.y + dy };
+  return lo === a ? { p0, c1, c2, p3 } : { p0: p3, c1: c2, c2: c1, p3: p0 };
 }
 function edgePoint(nodes, a, b, t) { // punto a lo largo del camino a→b (t de 0 a 1)
-  const c = edgeCtrl(nodes, a, b), P = nodes[c.lo], Q = nodes[c.lo === a ? b : a], u = c.lo === a ? t : 1 - t, v = 1 - u;
-  return { x: v * v * P.x + 2 * v * u * c.x + u * u * Q.x, y: v * v * P.y + 2 * v * u * c.y + u * u * Q.y };
+  const e = edgeBez(nodes, a, b), v = 1 - t, w0 = v * v * v, w1 = 3 * v * v * t, w2 = 3 * v * t * t, w3 = t * t * t;
+  return { x: w0 * e.p0.x + w1 * e.c1.x + w2 * e.c2.x + w3 * e.p3.x, y: w0 * e.p0.y + w1 * e.c1.y + w2 * e.c2.y + w3 * e.p3.y };
 }
 
 const BIOME_LIST = ['verde', 'otono', 'desierto', 'nieve'];
@@ -123,7 +129,7 @@ const Art = {
       for (const [a, b] of G.edges) {
         const A = G.nodes[a], B = G.nodes[b];
         if (Math.hypot(A.x - B.x, A.y - B.y) > 200) continue;
-        const cc = edgeCtrl(G.nodes, a, b); m.beginPath(); m.moveTo(A.x, A.y + 8); m.quadraticCurveTo(cc.x, cc.y + 8, B.x, B.y + 8); m.stroke();
+        const e = edgeBez(G.nodes, a, b, 8); m.beginPath(); m.moveTo(e.p0.x, e.p0.y); m.bezierCurveTo(e.c1.x, e.c1.y, e.c2.x, e.c2.y, e.p3.x, e.p3.y); m.stroke();
       }
       for (let t = 0, nIs = 0; t < 120 && nIs < 5; t++) { // islotes decorativos
         const x = 60 + R() * (W - 120), y = 60 + R() * (H - 120);
@@ -175,10 +181,10 @@ const Art = {
     const Rc = mkCanvas(w, h), rc = Rc.getContext('2d'); rc.scale(k, k); rc.lineCap = 'round'; rc.lineJoin = 'round';
     const roadPts = [];
     for (const [a, b] of G.edges) {
-      const A = G.nodes[a], B = G.nodes[b], cc = edgeCtrl(G.nodes, a, b);
+      const A = G.nodes[a], B = G.nodes[b];
       for (const [lw, col, j] of [[32, BI.road[0], 2.5], [27, BI.road[1], 2], [27, BI.road[1], -2], [15, BI.road[2], 0]]) {
         rc.strokeStyle = col; rc.lineWidth = lw; rc.globalAlpha = lw === 15 ? 0.55 : 1;
-        rc.beginPath(); rc.moveTo(A.x + j * 0.5, A.y + 8 + j); rc.quadraticCurveTo(cc.x, cc.y + 8 + j, B.x, B.y + 8 - j * 0.5); rc.stroke();
+        const e = edgeBez(G.nodes, a, b, 8 + j); rc.beginPath(); rc.moveTo(e.p0.x + j * 0.5, e.p0.y); rc.bezierCurveTo(e.c1.x, e.c1.y, e.c2.x, e.c2.y, e.p3.x, e.p3.y); rc.stroke();
       }
       rc.globalAlpha = 1;
       const len = Math.hypot(B.x - A.x, B.y - A.y), steps = Math.max(8, Math.round(len / 5));

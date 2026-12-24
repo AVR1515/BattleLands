@@ -147,3 +147,8 @@ Formación: los soldados marchan en fila siguiendo el camino detrás del líder 
 
 ## 18. Selección por arrastre
 Mantener pulsado un edificio propio y pasar el ratón sobre otros edificios propios los suma a la selección; al soltar sobre un edificio, todos los seleccionados atacan (o refuerzan, si el destino es propio). Soltar en terreno vacío deja seleccionados los que se recorrieron. Probado: arrastre desde 1 edificio sobre 2 más hasta un neutral → 3 ejércitos.
+
+## 19. Pantalla completa, caminos y menús
+- El ancho del mundo se adapta a la proporción de la ventana al empezar cada partida (840–1400 de ancho, alto fijo 640), así el mapa llena el navegador sin barras. Ancho mínimo 900 px y alto mínimo 560 px (por debajo aparece scroll).
+- Caminos: Bézier cúbica con curvas en S (`edgeBez` en art.js) en vez de una sola curva suave.
+- Menú de pausa (botón Menu o Esc sin selección): reanudar, reiniciar, opciones, cómo jugar, abandonar. Opciones (también en el menú principal): volumen, calidad gráfica, flechas de selección, velocidad inicial y pantalla completa; se guardan en localStorage.

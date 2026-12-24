@@ -1,6 +1,6 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#1d1a14;color:#f4ead2;font-family:Georgia,'Palatino Linotype',serif;overflow:hidden;user-select:none}
-#app{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+html,body{margin:0;height:100%;background:#1d1a14;color:#f4ead2;font-family:Georgia,"Palatino Linotype",serif;overflow:auto;user-select:none}
+#app{position:absolute;left:0;top:0;width:100%;height:100%;min-width:900px;min-height:560px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #cv{display:block;touch-action:none;background:#d9c9a0;box-shadow:0 0 40px #000}
 .hidden{display:none!important}
 #hud{position:absolute;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
@@ -125,3 +125,12 @@ svg.cqmap{width:min(1000px,96vw);max-height:62vh;background:radial-gradient(elli
 .shopitem{display:flex;align-items:center;gap:12px;background:#0006;border:1px solid #e2c06a66;border-radius:10px;padding:8px 12px;text-align:left}
 .shopitem .si{font-size:28px}.shopitem small{display:block;opacity:.8}.shopitem button{margin-left:auto;min-width:78px}.shopitem button[disabled]{opacity:.45}
 .pips{display:flex;gap:4px;margin-top:4px}.pips i{width:14px;height:8px;border-radius:3px;background:#0008;border:1px solid #e2c06a88}.pips i.on{background:#ffd24a}
+
+/* Opciones y menú de pausa */
+.opts{display:flex;flex-direction:column;gap:12px;align-items:stretch;min-width:min(440px,90vw);background:#0006;border:2px solid #e9c46a55;border-radius:12px;padding:16px 20px;margin:6px 0}
+.opts label,.opts .row{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:17px}
+.opts input[type=range]{flex:1;max-width:200px;accent-color:#e9c46a}
+.opts b{min-width:42px;text-align:right}
+button.seg{font:inherit;font-size:15px;padding:6px 12px;border-radius:8px;border:2px solid #6b4a12;background:#3a2a10;color:#f4ead2;cursor:pointer;margin-left:4px}
+button.seg.on{background:linear-gradient(#f2c94c,#c9962a);color:#2a1a04;border-color:#fff3;font-weight:bold}
+button.seg:hover{filter:brightness(1.15)}

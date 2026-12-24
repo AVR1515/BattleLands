@@ -2,7 +2,8 @@
 /* BattleLands — estrategia casual en tiempo real. JS puro, sin dependencias. */
 
 // ───────────────────────── Datos ─────────────────────────
-const W = 1000, H = 640;
+let W = 1000; const H = 640; // el ancho del mundo se adapta a la proporción de la ventana (al empezar cada partida)
+function fitWorld() { W = Math.max(840, Math.min(1400, Math.round(H * Math.max(window.innerWidth, 900) / Math.max(window.innerHeight, 560)))); }
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura'];
 const TYPES = {
@@ -89,7 +90,7 @@ const Sound = {
     try {
       this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
       const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-      o.type = type; o.frequency.value = freq; g.gain.value = vol;
+      o.type = type; o.frequency.value = freq; g.gain.value = vol * (this.vol == null ? 1 : this.vol);
       g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + dur);
       o.connect(g); g.connect(this.ctx.destination); o.start(); o.stop(this.ctx.currentTime + dur);
     } catch (e) { /* sin audio */ }
@@ -159,7 +160,7 @@ function generateMap(opts) {
 
 function customMap(m) {
   const R = rng(7);
-  const nodes = m.nodes.map((n, i) => ({ id: i, lvl: 1, ...n }));
+  const sx = (W - 1000) / 2, nodes = m.nodes.map((n, i) => ({ id: i, lvl: 1, ...n, x: n.x + sx }));
   const adj = nodes.map(() => []), edges = [];
   for (const [a, b] of m.edges) { const l = dist(nodes[a], nodes[b]); edges.push([a, b, l]); adj[a].push({ to: b, len: l }); adj[b].push({ to: a, len: l }); }
   return { nodes, edges, adj, decor: Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, s: 0.7 + R() * 0.8, k: R() < 0.8 ? 0 : 1 })) };
@@ -169,6 +170,7 @@ function customMap(m) {
 let G = null; // partida actual
 
 function newGame(cfg) {
+  fitWorld();
   const map = cfg.map ? customMap(cfg.map) : generateMap(cfg);
   G = {
     cfg, nodes: map.nodes, edges: map.edges, adj: map.adj, decor: map.decor, armies: [],
@@ -198,8 +200,9 @@ function newGame(cfg) {
     G.goal = cfg.goal || 100;
   }
   $('#missionName').textContent = cfg.label || '';
-  buildBackground();
+  resize(); // ajusta el lienzo al nuevo ancho del mundo y construye el fondo
   showHud(true);
+  if (!cfg.demo) { G.speed = OPTS.speed || 1; $('#btnSpeed').textContent = 'x' + G.speed; }
   setPct(0.5);
   renderSpells();
   updateInfo(); updateModeInfo();
@@ -499,7 +502,7 @@ let scale = 1, terr = null, terrCtx = null;
 const Q = { cap: +(localStorage.getItem('battlelands.qcap') || 1.3), low: false, fixed: false };
 Q.low = Q.cap < 1.05;
 function resize() {
-  const vw = window.innerWidth, vh = window.innerHeight;
+  const vw = Math.max(window.innerWidth, 900), vh = Math.max(window.innerHeight, 560); // ancho/alto mínimos
   scale = Math.min(vw / W, vh / H);
   const dpr = window.devicePixelRatio || 1;
   cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
@@ -657,6 +660,7 @@ function arrowHead(c, x, y, ang, sz, col) {
   c.beginPath(); c.moveTo(0, 0); c.lineTo(-sz, -sz * 0.62); c.lineTo(-sz * 0.7, 0); c.lineTo(-sz, sz * 0.62); c.closePath(); c.fill(); c.stroke(); c.restore();
 }
 function drawSelectionArrows(c) {
+  if (!OPTS.arrows) return;
   const srcs = new Set(G.selected); if (G.drag) { srcs.add(G.drag.from); if (G.dragSel) G.dragSel.forEach((id) => srcs.add(id)); }
   if (!srcs.size) return;
   const t = performance.now() / 1000, bob = Math.sin(t * 6) * 3;
@@ -869,7 +873,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'u') upgradeSelected();
   else if (k === 'a') selectAll();
   else if (k === 'f') cycleSpeed();
-  else if (k === 'escape') { G.casting = null; spellMarks(); G.selected.clear(); updateInfo(); }
+  else if (k === 'escape') { if (G.casting || G.selected.size) { G.casting = null; spellMarks(); G.selected.clear(); updateInfo(); } else pauseMenu(); }
   else if (k === 'q') castSpell('eye'); else if (k === 'w') castSpell('meteor'); else if (k === 'e') castSpell('haste');
 });
 
@@ -989,10 +993,59 @@ function menuScreen() {
     <button class="big" id="mSkirm">🗺 Escaramuza</button>
     <button class="big" id="mModes">🎮 Modos de juego</button>
     <button class="big" id="mShop">🛒 Tienda · 🪙${wallet()}</button>
+    <button class="big" id="mOpts">⚙ Opciones</button>
     <button class="big" id="mHelp">❓ Cómo jugar</button>
     <p class="sub">Próximos modos: ${MODES.filter((m) => !m.ready).map((m) => m.name).join(' · ')}</p>`);
   $('#mShop').onclick = () => shopScreen(menuScreen);
-  $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mModes').onclick = modesScreen; $('#mHelp').onclick = helpScreen;
+  $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mModes').onclick = modesScreen; $('#mHelp').onclick = helpScreen; $('#mOpts').onclick = () => optionsScreen(menuScreen);
+}
+
+// ───────────────────────── Opciones y menú de pausa ─────────────────────────
+const OPT_KEY = 'battlelands.opts.v1';
+const OPTS = Object.assign({ vol: 0.8, quality: 'auto', arrows: true, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
+const QUALITY = { auto: { cap: 1.3, fixed: false }, alta: { cap: 2, fixed: true }, media: { cap: 1.3, fixed: true }, baja: { cap: 0.8, fixed: true } };
+function saveOpts() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); } catch (e) { /* ignorar */ } }
+function applyOpts() {
+  Sound.vol = OPTS.vol;
+  const q = QUALITY[OPTS.quality] || QUALITY.auto;
+  if (OPTS.quality !== 'auto') { Q.cap = q.cap; Q.fixed = true; Q.low = q.cap < 1.05; } else Q.fixed = false;
+}
+function optionsScreen(back) {
+  const seg = (key, vals) => vals.map(([v, l]) => `<button class="seg${OPTS[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}">${l}</button>`).join('');
+  screen(`<h2>⚙ Opciones</h2>
+    <div class="opts">
+      <label>🔊 Volumen <input type="range" id="oVol" min="0" max="100" value="${Math.round(OPTS.vol * 100)}"><b id="oVolT">${Math.round(OPTS.vol * 100)}%</b></label>
+      <div class="row">Calidad gráfica ${seg('quality', [['auto', 'Auto'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']])}</div>
+      <div class="row">Flechas de selección ${seg('arrows', [[true, 'Sí'], [false, 'No']])}</div>
+      <div class="row">Velocidad inicial ${seg('speed', [[1, 'x1'], [2, 'x2'], [3, 'x3']])}</div>
+      <div class="row">Pantalla <button class="seg" id="oFull">⛶ Pantalla completa</button></div>
+    </div>
+    <button class="big" id="back">Volver</button>`, !!G && !G.cfg.demo && !$('#hud').classList.contains('hidden'));
+  $('#oVol').oninput = (e) => { OPTS.vol = e.target.value / 100; $('#oVolT').textContent = e.target.value + '%'; Sound.vol = OPTS.vol; saveOpts(); };
+  $('#oVol').onchange = () => Sound.beep(660, 0.08, 'triangle', 0.08);
+  scr.querySelectorAll('button.seg[data-k]').forEach((b) => b.onclick = () => {
+    const k = b.dataset.k, raw = b.dataset.v; OPTS[k] = raw === 'true' ? true : raw === 'false' ? false : isNaN(+raw) ? raw : +raw;
+    saveOpts(); applyOpts(); if (k === 'quality') resize(); optionsScreen(back);
+  });
+  $('#oFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
+  $('#back').onclick = back;
+}
+function pauseMenu() {
+  if (!G || G.over || $('#hud').classList.contains('hidden') || G.cfg.demo) return;
+  if (!G.pausedByMenu) G.wasPaused = G.paused;
+  G.pausedByMenu = true; G.paused = true;
+  screen(`<h2>Pausa</h2>
+    <button class="big" id="pmResume">▶ Reanudar</button>
+    <button class="big" id="pmRestart">↻ Reiniciar nivel</button>
+    <button class="big" id="pmOpts">⚙ Opciones</button>
+    <button class="big" id="pmHelp">❓ Cómo jugar</button>
+    <button class="big" id="pmQuit">🚪 Abandonar partida</button>`, true);
+  const resume = () => { G.pausedByMenu = false; G.paused = !!G.wasPaused; $('#btnPause').textContent = G.paused ? '▶' : '⏸'; hideScreen(); };
+  $('#pmResume').onclick = resume;
+  $('#pmRestart').onclick = () => { if (confirm('¿Reiniciar el nivel?')) { hideScreen(); newGame(G.cfg); } };
+  $('#pmOpts').onclick = () => optionsScreen(pauseMenu);
+  $('#pmHelp').onclick = () => { helpScreen(); $('#back').onclick = pauseMenu; scr.classList.add('over'); };
+  $('#pmQuit').onclick = () => { if (confirm('¿Abandonar la partida?')) { G.pausedByMenu = false; menuScreen(); } };
 }
 // ───────────────────────── Conquista del Reino ─────────────────────────
 const CQ_KEY = 'battlelands.conquest.v1';
@@ -1300,7 +1353,7 @@ function endGame(win) {
 $('#btnPause').onclick = togglePause;
 $('#btnSpeed').onclick = cycleSpeed;
 $('#btnMute').onclick = () => { Sound.muted = !Sound.muted; $('#btnMute').textContent = Sound.muted ? '🔇' : '🔊'; };
-$('#btnMenu').onclick = () => { if (G && !G.over && confirm('¿Abandonar la partida?')) menuScreen(); };
+$('#btnMenu').onclick = pauseMenu;
 $('#tutSkip').onclick = () => { G.passive = false; G.tut = null; $('#tut').classList.add('hidden'); document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse')); toast('Tutorial omitido: ¡derrota al Reino Rojo!'); };
 
 
@@ -1330,6 +1383,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 resize();
+applyOpts();
 menuScreen();
 requestAnimationFrame(frame);
 
