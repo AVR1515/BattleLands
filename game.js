@@ -15,9 +15,9 @@ const TYPES = {
 const MAX_LVL = 3;
 const ARMY_SPEED = 75; // px/s
 const DIFFS = [
-  { name: 'Fácil',   think: 3.0, margin: 1.5,  goldMul: 0.8 },
-  { name: 'Normal',  think: 2.0, margin: 1.25, goldMul: 1.0 },
-  { name: 'Difícil', think: 1.2, margin: 1.08, goldMul: 1.3 },
+  { name: 'Fácil',   think: 4.0, margin: 1.8,  goldMul: 0.7, stage: 1.1,  keep: 0.4,  grace: 75 },
+  { name: 'Normal',  think: 2.2, margin: 1.3,  goldMul: 1.0, stage: 0.8,  keep: 0.22, grace: 40 },
+  { name: 'Difícil', think: 1.3, margin: 1.1,  goldMul: 1.25, stage: 0.62, keep: 0.12, grace: 20 },
 ];
 // Cada misión es un dato: añadir contenido no requiere tocar el motor.
 const MISSIONS = [
@@ -172,7 +172,7 @@ function newGame(cfg) {
     demo: !!cfg.demo, over: null, passive: !!cfg.passive, tut: cfg.mode === 'tutorial' ? { step: -1 } : null, terrDirty: true, parts: [], aiTimers: {}, drag: null, mouse: { x: 0, y: 0 }, fx: [],
   };
   for (let o = 1; o <= cfg.enemies + 1; o++) {
-    G.owners[o] = { gold: (cfg.gold || 0) + (o === 1 ? 30 : 30), ai: o !== 1, alive: true };
+    G.owners[o] = { gold: (cfg.gold || 0) + 30, ai: o !== 1, alive: true, diff: cfg.diffs && cfg.diffs[o] !== undefined ? cfg.diffs[o] : cfg.diff };
     G.aiTimers[o] = Math.random() * 2;
   }
   buildBackground();
@@ -274,7 +274,7 @@ function update(dt) {
   }
   for (const o in G.owners) {
     const ow = G.owners[o];
-    const mul = ow.ai ? DIFFS[G.cfg.diff].goldMul : 1;
+    const mul = ow.ai ? DIFFS[ow.diff].goldMul : 1;
     ow.income = (income[o] || 0) * mul;
     ow.gold += ow.income * dt;
   }
@@ -357,38 +357,48 @@ function checkEnd() {
 function aiThink(me, dt) {
   G.aiTimers[me] -= dt;
   if (G.aiTimers[me] > 0) return;
-  const D = DIFFS[G.cfg.diff];
+  const D = DIFFS[G.owners[me].diff];
   G.aiTimers[me] = D.think * (0.8 + Math.random() * 0.4);
   const mine = G.nodes.filter((n) => n.owner === me);
   if (!mine.length) return;
   const ow = G.owners[me];
-  // Mejorar el edificio más rentable
+  // 1) Mejorar el edificio más rentable
   const ups = mine.filter((n) => n.lvl < MAX_LVL && ow.gold >= upgradeCost(n)).sort((a, b) => TYPES[b.type].gold + TYPES[b.type].prod - TYPES[a.type].gold - TYPES[a.type].prod);
-  if (ups.length && (G.time > 25 || ow.gold > 90)) upgradeNode(ups[0]);
-  // Objetivos adyacentes a mis nodos
+  if (ups.length && (G.time > 15 || ow.gold > 90)) upgradeNode(ups[0]);
+  const hostile = (n) => n.owner !== me;
+  const isFront = (n) => G.adj[n.id].some((e) => hostile(G.nodes[e.to]));
+  const front = mine.filter(isFront);
+  // 2) Concentrar fuerzas: el excedente del interior marcha hacia la frontera
+  for (const n of mine) {
+    if (isFront(n) || n.troops < nodeCap(n) * D.stage) continue;
+    let bestF = null;
+    for (const f of front) { const sp = shortestPath(n.id, f.id); if (sp && sp.path.every((id) => G.nodes[id].owner === me) && (!bestF || sp.len < bestF.len)) bestF = { id: f.id, len: sp.len }; }
+    if (bestF) sendArmy(n, bestF.id, 0.7);
+  }
+  // 3) Atacar: reunir tropas de todos los edificios cercanos contra el mejor objetivo adyacente
   const cand = new Set();
-  for (const n of mine) for (const e of G.adj[n.id]) if (G.nodes[e.to].owner !== me) cand.add(e.to);
+  for (const n of front) for (const e of G.adj[n.id]) if (hostile(G.nodes[e.to])) cand.add(e.to);
   let best = null;
   for (const id of cand) {
     const t = G.nodes[id];
-    const incoming = G.armies.filter((a) => a.owner !== t.owner && a.path[a.path.length - 1] === id && a.owner !== me).reduce((s, a) => s + a.count, 0);
-    const need = (t.troops + incoming * 0) * nodeDef(t) * D.margin + 3;
+    if (t.owner !== 0 && G.time < D.grace) continue; // periodo de gracia: solo expande a tierras neutrales
+    const need = t.troops * nodeDef(t) * D.margin + 3;
     let avail = 0; const srcs = [];
     for (const n of mine) {
       const sp = shortestPath(n.id, id);
-      if (!sp || sp.len > 380) continue;
-      const keep = G.adj[n.id].some((e) => G.nodes[e.to].owner !== me && G.nodes[e.to].owner !== 0 && G.nodes[e.to].troops > n.troops * 0.8) ? 0.5 : 0.15;
-      const a = Math.floor(n.troops * (1 - keep));
+      if (!sp || sp.len > 720) continue;
+      const threatened = G.adj[n.id].some((e) => { const o = G.nodes[e.to]; return o.owner !== me && o.owner !== 0 && o.troops > n.troops * 0.8; });
+      const a = Math.floor(n.troops * (1 - (threatened ? 0.5 : D.keep)));
       if (a >= 3) { srcs.push({ n, a, len: sp.len }); avail += a; }
     }
     if (avail < need) continue;
-    const val = { castle: 3, mine: 2.4, village: 1.6, farm: 1.8, tower: 1.1 }[t.type] * (t.owner && t.owner !== 1 ? 1 : t.owner === 1 ? 1.4 : 1);
-    const score = val / (need + 5) * 30 / (1 + srcs.reduce((s, x) => s + x.len, 0) / srcs.length / 200);
+    const val = { castle: 3, mine: 2.4, village: 1.6, farm: 1.8, tower: 1.1 }[t.type] * (t.hill ? 4 : 1) * (t.owner === 1 ? 1.15 : 1);
+    const score = val / (need + 5) * 30 / (1 + srcs.reduce((s, x) => s + x.len, 0) / srcs.length / 250);
     if (!best || score > best.score) best = { id, need, srcs, score };
   }
   if (!best) return;
   best.srcs.sort((a, b) => a.len - b.len);
-  let remaining = best.need * 1.1;
+  let remaining = best.need * 1.12;
   for (const s of best.srcs) {
     if (remaining <= 0) break;
     const send = Math.min(s.a, Math.ceil(remaining));
