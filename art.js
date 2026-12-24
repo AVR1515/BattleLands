@@ -62,8 +62,8 @@ const BIOMES = {
   isla: { name: 'Islas', water: ['#16b8d8', '#0a68a8'], grass: '#78c64a', blotch: ['#c4f06a', '#2f8a30'], tuft: ['#b6ee66cc', '#3a9a34aa'], sand: '#f6e7a8', cliff: '#6a5a3a', rock: ['#d8d0c0', '#76705e'], fern: ['#2f9a3a', '#9be860'],
     dirt: ['#c9a066ee', '#d4ae78aa', '#d4ae7800'], road: ['#7a5a34cc', '#d2b07a', '#e8cc98'],
     pal: [['#1f8a3a', '#3fb84a', '#9ae66a'], ['#2f9a2a', '#5cc83a', '#b4f06a']],
-    mix: [['palm', 0.1], ['tree', 0.05], ['fern', 0.3], ['grass', 0.2], ['bush', 0.12], ['flower', 0.16], ['rock', 0.05], ['reed', 0.02]],
-    edge: [['palm', 0.4], ['tree', 0.2], ['rockmass', 0.12], ['fern', 0.14], ['bush', 0.1]], fruit: true },
+    mix: [['palm', 0.2], ['tree', 0.12], ['bigtree', 0.02], ['fern', 0.16], ['grass', 0.14], ['bush', 0.14], ['flower', 0.14], ['rock', 0.06], ['reed', 0.02]],
+    edge: [['palm', 0.55], ['tree', 0.12], ['rockmass', 0.1], ['rock', 0.08], ['bush', 0.1], ['fern', 0.05]], fruit: true },
   otono: { name: 'Bosque otoñal', water: ['#2a8fc4', '#134f8c'], grass: '#a3a23a', blotch: ['#e6c25a', '#6e4a1c'], tuft: ['#e3c25fcc', '#8a5a1faa'], sand: '#e2c68a', cliff: '#52402b', rock: ['#bdb09e', '#6a5f52'], fern: ['#8a5a1f', '#e0a040'],
     dirt: ['#a8743eee', '#b5844daa', '#b5844d00'], road: ['#5e4024cc', '#c49a60', '#dcb882'],
     pal: [['#9a3a18', '#d6652a', '#f2994a'], ['#a8741a', '#e0a22e', '#f7d060'], ['#7a2a16', '#bf4a26', '#e87a45'], ['#4d6a24', '#8aa63c', '#c2d66a']],
@@ -100,20 +100,40 @@ const Art = {
     // Agua (solo se ve en ríos y lagos; las olas se animan aparte)
     const wa = mkCanvas(w, h), wc = wa.getContext('2d');
     wc.fillStyle = lg(wc, 0, 0, w * 0.4, h, BI.water[0], BI.water[1]); wc.fillRect(0, 0, w, h);
+    if (G.cfg.biome === 'isla') { // mar con zonas profundas y bajíos
+      wc.scale(k, k);
+      for (let i = 0; i < 26; i++) { const x = R() * W, y = R() * H, r = 70 + R() * 130, deep = i % 2, gr = wc.createRadialGradient(x, y, 4, x, y, r); gr.addColorStop(0, deep ? 'rgba(0,30,100,.28)' : 'rgba(150,240,255,.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); wc.fillStyle = gr; wc.fillRect(x - r, y - r, r * 2, r * 2); }
+      wc.setTransform(1, 0, 0, 1, 0, 0);
+    }
     this.water = wa;
 
     // Máscara: todo el mapa es tierra, menos ríos y lagos
-    const M = mkCanvas(w, h), m = M.getContext('2d'); m.scale(k, k); m.fillStyle = '#000'; m.strokeStyle = '#000'; m.fillRect(0, 0, W, H);
+    const isl = this.biomeId === 'isla'; this.isl = isl;
+    const M = mkCanvas(w, h), m = M.getContext('2d'); m.scale(k, k); m.fillStyle = '#000'; m.strokeStyle = '#000'; if (!isl) m.fillRect(0, 0, W, H);
     const dn = (x, y) => Math.min(...G.nodes.map((n) => Math.hypot(n.x - x, n.y - y)));
     this.rivers = []; this.spring = null;
-    const nr = G.nodes.length >= 17 ? 2 : 1, RW = 66;
+    const nr = isl ? 0 : G.nodes.length >= 17 ? 2 : 1, RW = 66;
     let bs = -1; // manantial con cascada: lo más lejos posible de los edificios
-    for (let i = 0; i < 400; i++) { const x = 120 + R() * (W - 240), y = 150 + R() * (H - 230), d = dn(x, y); if (d > 105 && d > bs) { bs = d; this.spring = { x, y }; } }
+    if (!isl) for (let i = 0; i < 400; i++) { const x = 120 + R() * (W - 240), y = 150 + R() * (H - 230), d = dn(x, y); if (d > 105 && d > bs) { bs = d; this.spring = { x, y }; } }
     for (let i = 0; i < nr; i++) this.rivers.push(this.riverPts(R, G.nodes, W, H, i, i === 0 ? this.spring : null));
+    if (isl) { // islas: una masa de tierra por edificio, unidas por tierra si están cerca; el resto es mar
+      m.lineCap = 'round'; m.lineJoin = 'round';
+      for (const n of G.nodes) blob(m, n.x, n.y + 6, 88 + R() * 14, R);
+      m.lineWidth = 74;
+      for (const [a, b] of G.edges) {
+        const A = G.nodes[a], B = G.nodes[b];
+        if (Math.hypot(A.x - B.x, A.y - B.y) > 200) continue;
+        const cc = edgeCtrl(G.nodes, a, b); m.beginPath(); m.moveTo(A.x, A.y + 8); m.quadraticCurveTo(cc.x, cc.y + 8, B.x, B.y + 8); m.stroke();
+      }
+      for (let t = 0, nIs = 0; t < 120 && nIs < 5; t++) { // islotes decorativos
+        const x = 60 + R() * (W - 120), y = 60 + R() * (H - 120);
+        if (dn(x, y) > 150) { blob(m, x, y, 24 + R() * 24, R); nIs++; }
+      }
+    }
     m.globalCompositeOperation = 'destination-out'; m.lineWidth = RW; m.lineJoin = 'round'; m.lineCap = 'round';
     for (const r of this.rivers) m.stroke(this.riverPath(r));
     this.ponds = [];
-    for (let i = 0; i < 2 && R() < 0.7; i++) { // lagunas
+    for (let i = 0; i < 2 && !isl && R() < 0.7; i++) { // lagunas
       for (let t = 0; t < 40; t++) {
         const x = 90 + R() * (W - 180), y = 90 + R() * (H - 180);
         if (dn(x, y) < 120 || (this.spring && Math.hypot(x - this.spring.x, y - this.spring.y) < 130)) continue;
@@ -179,8 +199,8 @@ const Art = {
     rc.setTransform(1, 0, 0, 1, 0, 0); rc.globalCompositeOperation = 'destination-in'; rc.drawImage(M, 0, 0);
     c.drawImage(Rc, 0, 0);
     c.save(); c.scale(k, k); c.lineCap = 'round';
-    this.bridges = this.findBridges(G);
-    for (const br of this.bridges) this.bridge(c, br, RW + 46);
+    this.bridges = isl ? this.findBridgesSea(G) : this.findBridges(G);
+    for (const br of this.bridges) this.bridge(c, br, br.len || RW + 46);
     if (this.spring) this.cliffFall(c, this.spring.x, this.spring.y, BI);
 
     // Vegetación densa
@@ -219,6 +239,13 @@ const Art = {
     this.land = L;
     // Capa base fusionada (agua + tierra + viñeta): un solo blit por fotograma
     const base = mkCanvas(w, h), bc = base.getContext('2d');
+    if (isl) { // mar debajo, olas animadas encima, y las islas por delante
+      bc.drawImage(wa, 0, 0); this.base = base;
+      const top = mkCanvas(w, h), tc = top.getContext('2d'); tc.drawImage(L, 0, 0); tc.scale(k, k);
+      const vg2 = tc.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); vg2.addColorStop(0, 'rgba(0,0,0,0)'); vg2.addColorStop(1, 'rgba(0,10,30,0.32)'); tc.fillStyle = vg2; tc.fillRect(0, 0, W, H);
+      this.top = top; const P = new Path2D(); P.rect(0, 0, W, H); this.riverClip = P; return;
+    }
+    this.top = null;
     bc.drawImage(wa, 0, 0); bc.drawImage(L, 0, 0);
     bc.scale(k, k); const vg = bc.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,10,30,0.32)');
     bc.fillStyle = vg; bc.fillRect(0, 0, W, H);
@@ -241,12 +268,18 @@ const Art = {
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.base, 0, 0);
     c.setTransform(this.K, 0, 0, this.K, 0, 0); c.save(); c.clip(this.riverClip);
     c.lineWidth = 2; c.lineCap = 'round';
-    const nw = low ? 10 : 30;
+    const nw = this.isl ? (low ? 22 : 70) : low ? 10 : 30;
     for (let i = 0; i < nw; i++) {
       const bx = (i * 173.7) % W, by = (i * 97.3) % H, x = (bx + t * (8 + (i % 5) * 2)) % (W + 80) - 40, a = 0.12 + 0.12 * Math.sin(t * 1.3 + i);
       c.strokeStyle = `rgba(255,255,255,${a})`; c.beginPath(); c.moveTo(x, by); c.quadraticCurveTo(x + 10, by - 4, x + 20, by); c.quadraticCurveTo(x + 30, by + 4, x + 40, by); c.stroke();
     }
-    this.drawFlow(c, t); c.restore();
+    this.drawFlow(c, t);
+    if (this.isl) { // destellos del sol y barcos, siempre por detrás de las islas
+      for (let i = 0; i < (low ? 8 : 26); i++) { const gx = (i * 211.3) % W, gy = (i * 131.9 + 40) % H, a = Math.max(0, Math.sin(t * 1.7 + i * 2.1)); if (a > 0.4) { c.fillStyle = `rgba(255,255,255,${a * 0.7})`; c.fillRect(gx - 3, gy, 6, 1.4); c.fillRect(gx - 0.7, gy - 2.4, 1.4, 5.2); } }
+      for (const l of this.boatLines || []) { const x = (((t * 9 * l.dir + l.ph * W) % (W + 160)) + W + 160) % (W + 160) - 80; this.drawBoat(c, x, l.y, l.dir, l.c, t); }
+    }
+    c.restore();
+    if (this.top) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.top, 0, 0); }
   },
 
   riverPts(R, nodes, W, H, idx, start) {
@@ -274,6 +307,22 @@ const Art = {
     for (let i = 1; i < pts.length - 1; i++) P.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2);
     P.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
     return P;
+  },
+  findBridgesSea(G) { // caminos que cruzan el mar entre islas
+    const out = [], N = 60;
+    for (const [a, b] of G.edges) {
+      const pts = []; for (let i = 0; i <= N; i++) { const p = edgePoint(G.nodes, a, b, i / N); pts.push({ x: p.x, y: p.y + 8 }); }
+      let s = -1;
+      for (let i = 0; i <= N; i++) {
+        const wet = !this.isLand(pts[i].x, pts[i].y);
+        if (wet && s < 0) s = i;
+        if (s >= 0 && (!wet || i === N)) {
+          const A = pts[Math.max(0, s - 1)], B = pts[Math.min(N, i)];
+          out.push({ x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, ang: Math.atan2(B.y - A.y, B.x - A.x), len: Math.hypot(B.x - A.x, B.y - A.y) + 34 }); s = -1;
+        }
+      }
+    }
+    return out;
   },
   findBridges(G) {
     const out = [], N = 14;

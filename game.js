@@ -501,6 +501,7 @@ window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(re
 
 function buildBackground() {
   Art.build(G, cv._k, W, H);
+  if (Art.isl) Art.boats(W, H);
   terr = document.createElement('canvas'); terr.width = 200; terr.height = 128; terrCtx = terr.getContext('2d');
   G.terrDirty = true;
 }
