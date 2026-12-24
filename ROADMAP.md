@@ -37,7 +37,8 @@ Objetivo: una partida completa jugable de principio a fin.
 - [x] Tutorial interactivo: mapa fijo, 9 pasos que detectan tus acciones, resaltado de botones y edificios, opción de omitir.
 - [ ] Animaciones: batallas con partículas, captura de edificios, números flotantes.
 - [x] Arte procedural v1: agua animada, isla con costa/arena/acantilado, vegetación, edificios con detalle por nivel, bordes de territorio, HUD de madera.
-- [ ] Arte v2: ríos y puentes, cascadas, más biomas, animaciones de edificios, soldados animados.
+- [x] Ríos sinuosos con corriente animada y puentes de madera donde los caminos los cruzan.
+- [ ] Arte v2: cascadas, más biomas, animaciones de edificios, soldados animados, puentes con efecto en el juego (puntos de choque).
 - [ ] Música ambiental y SFX mejorados (cargados bajo demanda).
 - [ ] Opciones: volumen, idioma (ES/EN), accesibilidad (daltonismo, tamaño de texto).
 - [ ] Balance: telemetría local de partidas para ajustar costos/producción/IA.

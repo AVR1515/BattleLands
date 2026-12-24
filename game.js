@@ -449,7 +449,7 @@ function render() {
   if (!G) return;
   if (G.terrDirty) buildTerritory();
   const c = ctx, k = cv._k, t = performance.now() / 1000;
-  Art.drawWater(c, t, W, H);
+  Art.drawWater(c, t, W, H); Art.drawFlow(c, t);
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.drawImage(Art.land, 0, 0);
   c.setTransform(k, 0, 0, k, 0, 0);

@@ -73,6 +73,13 @@ const Art = {
       const p = { x: R() * W, y: R() * H };
       if (G.nodes.every((n) => Math.hypot(n.x - p.x, n.y - p.y) > 170)) blob(m, p.x, p.y, 28 + R() * 30, R);
     }
+    // Ríos: cauces sinuosos que esquivan los edificios
+    this.rivers = [];
+    const nr = G.nodes.length >= 17 ? 2 : 1, RW = 54;
+    for (let i = 0; i < nr; i++) this.rivers.push(this.riverPts(R, G.nodes, W, H, i));
+    m.globalCompositeOperation = 'destination-out'; m.lineWidth = RW; m.lineJoin = 'round'; m.lineCap = 'round';
+    for (const r of this.rivers) m.stroke(this.riverPath(r));
+    m.globalCompositeOperation = 'source-over';
     this.md = m.getImageData(0, 0, w, h).data;
 
     // Capas de costa
@@ -96,14 +103,19 @@ const Art = {
       gc.fillStyle = d; gc.fillRect(n.x - 80, n.y - 60, 160, 150);
     }
     c.drawImage(g, 0, 0);
-    // Caminos
-    c.save(); c.scale(k, k); c.lineCap = 'round';
+    // Caminos (solo sobre tierra) y puentes donde cruzan un río
+    const Rc = mkCanvas(w, h), rc = Rc.getContext('2d'); rc.scale(k, k); rc.lineCap = 'round';
     for (const [a, b] of G.edges) {
       const A = G.nodes[a], B = G.nodes[b];
       for (const [lw, col] of [[15, '#7a5a34aa'], [11, '#d9b878'], [6, '#e8cc92']]) {
-        c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(A.x, A.y + 8); c.lineTo(B.x, B.y + 8); c.stroke();
+        rc.strokeStyle = col; rc.lineWidth = lw; rc.beginPath(); rc.moveTo(A.x, A.y + 8); rc.lineTo(B.x, B.y + 8); rc.stroke();
       }
     }
+    rc.setTransform(1, 0, 0, 1, 0, 0); rc.globalCompositeOperation = 'destination-in'; rc.drawImage(M, 0, 0);
+    c.drawImage(Rc, 0, 0);
+    c.save(); c.scale(k, k); c.lineCap = 'round';
+    this.bridges = this.findBridges(G);
+    for (const br of this.bridges) this.bridge(c, br, RW + 44);
     // Vegetación
     const props = [], palette = [['#2f8a3a', '#52b04a', '#8fdc6c'], ['#2a7a4a', '#47a06a', '#7fd49a'], ['#b5731f', '#dd9a2e', '#f2c456'], ['#3a8a2a', '#5fb53c', '#a6e46a']];
     for (let i = 0; i < 420; i++) {
@@ -118,6 +130,62 @@ const Art = {
     for (const p of props) Art.prop(c, p);
     c.restore();
     this.land = L;
+  },
+
+  riverPts(R, nodes, W, H, idx) {
+    const horiz = (idx % 2 === 0) === (R() < 0.6);
+    let p, tgt;
+    if (horiz) { p = { x: 80 + R() * (W - 160), y: -30 }; tgt = { x: 80 + R() * (W - 160), y: H + 30 }; }
+    else { p = { x: -30, y: 80 + R() * (H - 160) }; tgt = { x: W + 30, y: 80 + R() * (H - 160) }; }
+    const pts = [p]; let ang = Math.atan2(tgt.y - p.y, tgt.x - p.x);
+    for (let i = 0; i < 160 && Math.hypot(tgt.x - p.x, tgt.y - p.y) > 24; i++) {
+      let d = Math.atan2(tgt.y - p.y, tgt.x - p.x) - ang; d = Math.atan2(Math.sin(d), Math.cos(d));
+      ang += d * 0.14 + (R() - 0.5) * 0.28;
+      let nx = p.x + Math.cos(ang) * 22, ny = p.y + Math.sin(ang) * 22;
+      for (const n of nodes) { // los edificios nunca quedan en el agua
+        const dd = Math.hypot(nx - n.x, ny - (n.y + 6));
+        if (dd < 90) { const f = 90 / (dd || 1); nx = n.x + (nx - n.x) * f; ny = n.y + 6 + (ny - n.y - 6) * f; }
+      }
+      p = { x: nx, y: ny }; pts.push(p);
+    }
+    pts.push(tgt);
+    return pts;
+  },
+  riverPath(pts) {
+    const P = new Path2D(); P.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length - 1; i++) P.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2);
+    P.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+    return P;
+  },
+  findBridges(G) {
+    const out = [];
+    for (const [a, b] of G.edges) {
+      const A = { x: G.nodes[a].x, y: G.nodes[a].y + 8 }, B = { x: G.nodes[b].x, y: G.nodes[b].y + 8 };
+      for (const r of this.rivers) for (let i = 0; i < r.length - 1; i++) {
+        const p = r[i], q = r[i + 1], d1x = B.x - A.x, d1y = B.y - A.y, d2x = q.x - p.x, d2y = q.y - p.y;
+        const den = d1x * d2y - d1y * d2x; if (Math.abs(den) < 1e-6) continue;
+        const t = ((p.x - A.x) * d2y - (p.y - A.y) * d2x) / den, u = ((p.x - A.x) * d1y - (p.y - A.y) * d1x) / den;
+        if (t < 0.08 || t > 0.92 || u < 0 || u > 1) continue;
+        const x = A.x + d1x * t, y = A.y + d1y * t;
+        if (out.some((o) => Math.hypot(o.x - x, o.y - y) < 40)) continue;
+        out.push({ x, y, ang: Math.atan2(d1y, d1x) });
+      }
+    }
+    return out;
+  },
+  bridge(c, br, len) {
+    const wd = 24;
+    c.save(); c.translate(br.x, br.y); c.rotate(br.ang);
+    c.fillStyle = '#0a2a4a55'; c.fillRect(-len / 2 + 2, -wd / 2 + 9, len, wd);          // sombra en el agua
+    for (let x = -len / 2; x < len / 2; x += 7) {                                       // tablones
+      c.fillStyle = (x / 7) & 1 ? '#b8854e' : '#a5733f'; c.fillRect(x, -wd / 2, 7, wd);
+      c.strokeStyle = '#5a3a1a'; c.lineWidth = 0.8; c.strokeRect(x, -wd / 2, 7, wd);
+    }
+    c.strokeStyle = '#4a2f16'; c.lineWidth = 3.2;                                        // barandas
+    for (const y of [-wd / 2, wd / 2]) { c.beginPath(); c.moveTo(-len / 2, y); c.lineTo(len / 2, y); c.stroke(); }
+    c.fillStyle = '#6b4423'; c.strokeStyle = '#2a1a08'; c.lineWidth = 1;
+    for (let x = -len / 2 + 3; x <= len / 2; x += 22) for (const y of [-wd / 2, wd / 2]) { c.beginPath(); c.arc(x, y, 3.2, 0, 7); c.fill(); c.stroke(); }
+    c.restore();
   },
 
   prop(c, p) {
@@ -159,6 +227,18 @@ const Art = {
       c.strokeStyle = `rgba(255,255,255,${a})`; c.beginPath();
       c.moveTo(x, by); c.quadraticCurveTo(x + 10, by - 4, x + 20, by); c.quadraticCurveTo(x + 30, by + 4, x + 40, by); c.stroke();
     }
+  },
+
+  drawFlow(c, t) {
+    c.setTransform(this.K, 0, 0, this.K, 0, 0); c.lineCap = 'round';
+    this.rivers.forEach((r, i) => {
+      const P = this.riverPath(r);
+      [[2.5, 0.28, 34, 1], [1.8, 0.18, 22, -0.6]].forEach(([lw, a, sp, off], j) => {
+        c.setLineDash([16, 30 + j * 14]); c.lineDashOffset = -t * sp * (i % 2 ? -1 : 1) + j * 19;
+        c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = lw; c.translate(0, j * 7 - 3); c.stroke(P); c.translate(0, -(j * 7 - 3));
+      });
+    });
+    c.setLineDash([]);
   },
 
   // ─── Sprites de edificios ───
