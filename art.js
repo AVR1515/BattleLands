@@ -39,6 +39,19 @@ function segDist(p, a, b) {
   return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
 }
 
+// Caminos curvos: la curva es simétrica (misma forma de a→b que de b→a)
+function edgeCtrl(nodes, a, b) {
+  const lo = Math.min(a, b), hi = Math.max(a, b), P = nodes[lo], Q = nodes[hi];
+  const len = Math.hypot(Q.x - P.x, Q.y - P.y) || 1;
+  const h = ((((lo * 73856093) ^ (hi * 19349663)) >>> 0) % 1000) / 1000 - 0.5;
+  const off = h * 0.26 * Math.min(len, 240);
+  return { x: (P.x + Q.x) / 2 - ((Q.y - P.y) / len) * off, y: (P.y + Q.y) / 2 + ((Q.x - P.x) / len) * off, lo };
+}
+function edgePoint(nodes, a, b, t) { // punto a lo largo del camino a→b (t de 0 a 1)
+  const c = edgeCtrl(nodes, a, b), P = nodes[c.lo], Q = nodes[c.lo === a ? b : a], u = c.lo === a ? t : 1 - t, v = 1 - u;
+  return { x: v * v * P.x + 2 * v * u * c.x + u * u * Q.x, y: v * v * P.y + 2 * v * u * c.y + u * u * Q.y };
+}
+
 const BIOME_LIST = ['verde', 'otono', 'desierto', 'nieve'];
 const BIOMES = {
   verde: { name: 'Praderas', water: ['#2d9bd8', '#1a5fae'], grass: '#6bb33d', gA: '#8ccd4a55', gB: '#2f7a2e55', tuft: ['#9ad65a88', '#3d8a2c88'], sand: '#ecd290', cliff: '#6b5638', rock: ['#b9b2a6', '#6f6a62'],
@@ -86,8 +99,9 @@ const Art = {
     m.lineWidth = 62;
     for (const [a, b] of G.edges) {
       const A = G.nodes[a], B = G.nodes[b];
-      m.beginPath(); m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); m.stroke();
-      blob(m, (A.x + B.x) / 2 + (R() - 0.5) * 20, (B.y + A.y) / 2 + (R() - 0.5) * 20, 42 + R() * 14, R);
+      const cc = edgeCtrl(G.nodes, a, b); m.beginPath(); m.moveTo(A.x, A.y); m.quadraticCurveTo(cc.x, cc.y, B.x, B.y); m.stroke();
+      const mp = edgePoint(G.nodes, a, b, 0.5);
+      blob(m, mp.x + (R() - 0.5) * 20, mp.y + (R() - 0.5) * 20, 42 + R() * 14, R);
     }
     for (let i = 0; i < 4; i++) { // islotes decorativos
       const p = { x: R() * W, y: R() * H };
@@ -111,6 +125,7 @@ const Art = {
     for (const r of this.rivers) m.stroke(this.riverPath(r));
     m.globalCompositeOperation = 'source-over';
     this.md = m.getImageData(0, 0, w, h).data;
+    this.boats(W, H);
 
     // Capas de costa
     const L = mkCanvas(w, h), c = L.getContext('2d');
@@ -138,7 +153,7 @@ const Art = {
     for (const [a, b] of G.edges) {
       const A = G.nodes[a], B = G.nodes[b];
       for (const [lw, col] of [[15, BI.road[0]], [11, BI.road[1]], [6, BI.road[2]]]) {
-        rc.strokeStyle = col; rc.lineWidth = lw; rc.beginPath(); rc.moveTo(A.x, A.y + 8); rc.lineTo(B.x, B.y + 8); rc.stroke();
+        rc.strokeStyle = col; rc.lineWidth = lw; const cc = edgeCtrl(G.nodes, a, b); rc.beginPath(); rc.moveTo(A.x, A.y + 8); rc.quadraticCurveTo(cc.x, cc.y + 8, B.x, B.y + 8); rc.stroke();
       }
     }
     rc.setTransform(1, 0, 0, 1, 0, 0); rc.globalCompositeOperation = 'destination-in'; rc.drawImage(M, 0, 0);
@@ -192,14 +207,15 @@ const Art = {
     return P;
   },
   findBridges(G) {
-    const out = [];
+    const out = [], N = 14;
     for (const [a, b] of G.edges) {
-      const A = { x: G.nodes[a].x, y: G.nodes[a].y + 8 }, B = { x: G.nodes[b].x, y: G.nodes[b].y + 8 };
-      for (const r of this.rivers) for (let i = 0; i < r.length - 1; i++) {
-        const p = r[i], q = r[i + 1], d1x = B.x - A.x, d1y = B.y - A.y, d2x = q.x - p.x, d2y = q.y - p.y;
+      const pts = []; for (let i = 0; i <= N; i++) { const p = edgePoint(G.nodes, a, b, i / N); pts.push({ x: p.x, y: p.y + 8 }); }
+      for (let e = 0; e < N; e++) for (const r of this.rivers) for (let i = 0; i < r.length - 1; i++) {
+        const A = pts[e], B = pts[e + 1], p = r[i], q = r[i + 1], d1x = B.x - A.x, d1y = B.y - A.y, d2x = q.x - p.x, d2y = q.y - p.y;
         const den = d1x * d2y - d1y * d2x; if (Math.abs(den) < 1e-6) continue;
         const t = ((p.x - A.x) * d2y - (p.y - A.y) * d2x) / den, u = ((p.x - A.x) * d1y - (p.y - A.y) * d1x) / den;
-        if (t < 0.08 || t > 0.92 || u < 0 || u > 1) continue;
+        if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+        const f = (e + t) / N; if (f < 0.08 || f > 0.92) continue;
         const x = A.x + d1x * t, y = A.y + d1y * t;
         if (out.some((o) => Math.hypot(o.x - x, o.y - y) < 40)) continue;
         out.push({ x, y, ang: Math.atan2(d1y, d1x) });
@@ -309,6 +325,29 @@ const Art = {
       }
     }
     c.globalAlpha = 1;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) { // gaviotas
+      const x = ((t * (34 + i * 7) + i * 380) % (W + 160)) - 80, y = 70 + i * 170 + Math.sin(t * 0.6 + i) * 18 + x * 0.04, f = Math.sin(t * 6 + i * 2) * 4.5;
+      c.fillStyle = 'rgba(0,25,50,0.13)'; c.beginPath(); c.ellipse(x, y + 62, 8, 2.4, 0, 0, 7); c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x - 10, y + f * 0.4); c.quadraticCurveTo(x - 5, y - 5 - f, x, y); c.quadraticCurveTo(x + 5, y - 5 - f, x + 10, y + f * 0.4); c.stroke();
+    }
+  },
+  boats(W, H) { // líneas de navegación por las zonas con más agua
+    const ls = [];
+    for (let y = 50; y < H - 40; y += 30) { let wtr = 0; for (let x = 0; x < W; x += 20) if (!this.isLand(x, y)) wtr++; ls.push({ y, f: wtr / (W / 20) }); }
+    ls.sort((a, b) => b.f - a.f);
+    this.boatLines = ls.slice(0, 3).filter((l) => l.f > 0.3).map((l, i) => ({ y: l.y, dir: i % 2 ? -1 : 1, ph: i * 0.37 + 0.1, c: ['#f4ead2', '#ffd9d0', '#d8ecff'][i % 3] }));
+  },
+  drawBoat(c, x, y, dir, col, t) {
+    c.save(); c.translate(x, y + Math.sin(t * 1.6 + x * 0.02) * 1.6); c.scale(dir, 1);
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-14, 5); c.quadraticCurveTo(-30, 7, -46, 4); c.moveTo(-12, 8); c.quadraticCurveTo(-26, 10, -38, 9); c.stroke();
+    c.fillStyle = '#0003'; c.beginPath(); c.ellipse(1, 8, 16, 3, 0, 0, 7); c.fill();
+    c.fillStyle = '#7a4a22'; c.strokeStyle = '#2a1a08'; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(-14, 0); c.lineTo(15, 0); c.lineTo(10, 7); c.lineTo(-9, 7); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = '#3a2410'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -22); c.stroke();
+    c.fillStyle = col; c.strokeStyle = '#8a7a60'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(1.5, -21); c.quadraticCurveTo(14, -12, 12, -3); c.lineTo(1.5, -3); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-1.5, -17); c.quadraticCurveTo(-9, -10, -10, -3); c.lineTo(-1.5, -3); c.closePath(); c.fill(); c.stroke();
+    c.restore();
   },
   drawWater(c, t, W, H) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.water, 0, 0);
@@ -320,6 +359,7 @@ const Art = {
       c.strokeStyle = `rgba(255,255,255,${a})`; c.beginPath();
       c.moveTo(x, by); c.quadraticCurveTo(x + 10, by - 4, x + 20, by); c.quadraticCurveTo(x + 30, by + 4, x + 40, by); c.stroke();
     }
+    for (const l of this.boatLines || []) { const x = (((t * 9 * l.dir + l.ph * W) % (W + 160)) + W + 160) % (W + 160) - 80; this.drawBoat(c, x, l.y, l.dir, l.c, t); }
   },
 
   drawFlow(c, t) {

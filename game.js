@@ -293,7 +293,8 @@ function update(dt) {
     }
     if (a.count > 0) {
       const A = G.nodes[a.path[a.seg]], B = G.nodes[a.path[a.seg + 1]], t = a.pos / dist(A, B);
-      a.x = A.x + (B.x - A.x) * t; a.y = A.y + (B.y - A.y) * t; a.fx = B.x >= A.x ? 1 : -1;
+      const ep = edgePoint(G.nodes, a.path[a.seg], a.path[a.seg + 1], t), ep2 = edgePoint(G.nodes, a.path[a.seg], a.path[a.seg + 1], Math.min(1, t + 0.03));
+      a.x = ep.x; a.y = ep.y + 8; a.fx = ep2.x >= ep.x ? 1 : -1;
     }
   }
   // Choques en el camino
@@ -519,6 +520,7 @@ function render() {
     const sc = 1 + 0.1 * (n.lvl - 1);
     const ring = (col, lw, grow) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(n.x, n.y + 16, 44 * sc + grow, 22 * sc + grow / 2, 0, 0, 7); c.stroke(); };
     if (G.selected.has(n.id)) ring('#ffe27a', 5, 4); else if (hover === n) ring('#ffffffcc', 3.5, 3);
+    if (n.owner) { c.fillStyle = OWNER_COLOR[n.owner] + '40'; c.strokeStyle = OWNER_COLOR[n.owner] + 'aa'; c.lineWidth = 2; c.beginPath(); c.ellipse(n.x, n.y + 18, 42 * sc, 17 * sc, 0, 0, 7); c.fill(); c.stroke(); }
     const pp = n.pop > 0 ? 1 + 0.16 * Math.sin((n.pop / 0.6) * Math.PI) : 1, ox = n.hit > 0 ? Math.sin(performance.now() / 18) * 3 * (n.hit / 0.4) : 0;
     const spr = Art.sprite(n.type, n.owner, n.lvl);
     c.save(); c.translate(n.x + ox, n.y + 16); c.scale(pp, pp);
@@ -535,6 +537,8 @@ function render() {
   const tt = performance.now() / 1000;
   c.fillStyle = 'rgba(0,25,50,0.09)';
   for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(((tt * 7 + i * 420) % (W + 500)) - 250, 130 + i * 190, 150, 52, 0, 0, 7); c.fill(); }
+  const vg = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,10,30,0.32)');
+  c.fillStyle = vg; c.fillRect(0, 0, W, H);
   // Ejércitos y partículas
   for (const a of G.armies) drawArmy(c, a);
   drawParticles(c);
@@ -549,7 +553,7 @@ function render() {
   }
   // Efectos
   for (const f of G.fx) {
-    c.globalAlpha = 1 - f.t; c.fillStyle = f.color; c.strokeStyle = '#1b1208'; c.lineWidth = 3; c.font = 'bold 28px Georgia'; c.textAlign = 'center';
+    c.globalAlpha = 1 - f.t; c.fillStyle = f.color; c.strokeStyle = '#1b1208'; c.lineWidth = 5; c.lineJoin = 'round'; c.font = 'bold 26px Georgia'; c.textAlign = 'center';
     c.strokeText(f.text, f.x, f.y - f.t * 25); c.fillText(f.text, f.x, f.y - f.t * 25); c.globalAlpha = 1;
   }
   if (G.paused && !G.over) {
@@ -685,7 +689,7 @@ function hideScreen() { scr.classList.add('hidden'); }
 
 function menuScreen() {
   startDemo();
-  screen(`<h1>BattleLands</h1><div class="sub">Conquista tierras. Funda tu reino.</div>
+  screen(`<div class="crest">⚔</div><h1>BattleLands</h1><div class="ribbon">Conquista tierras · Funda tu reino</div>
     <button class="big" id="mTut">🎓 Tutorial${loadSave().tutDone ? '' : ' (recomendado)'}</button>
     <button class="big" id="mCamp">⚔ Campaña</button>
     <button class="big" id="mSkirm">🗺 Escaramuza</button>
@@ -707,7 +711,7 @@ function campaignScreen() {
   const s = loadSave();
   screen(`<h2>Campaña</h2><div class="grid">${MISSIONS.map((m, i) => {
     const locked = i >= s.unlocked, st = s.stars[i] || 0;
-    return `<div class="card ${locked ? 'locked' : ''}" data-i="${i}"><b>${i + 1}</b>${m.name}<small>${locked ? '🔒' : '★'.repeat(st) + '☆'.repeat(3 - st)}</small></div>`;
+    return `<div class="card ${locked ? 'locked' : ''}" data-i="${i}"><span class="bi">${{ verde: '🌿', otono: '🍂', desierto: '🏜️', nieve: '❄️' }[m.biome]}</span><b>${i + 1}</b>${m.name}<small>${locked ? '🔒' : '★'.repeat(st) + '☆'.repeat(3 - st)}</small></div>`;
   }).join('')}</div><button id="back">Volver</button>`);
   scr.querySelectorAll('.card:not(.locked)').forEach((el) => el.onclick = () => missionBrief(+el.dataset.i));
   $('#back').onclick = menuScreen;
@@ -768,7 +772,7 @@ function endGame(win) {
   } else Sound.lose();
   const hasNext = win && c.mode === 'campaign' && c.index + 1 < MISSIONS.length;
   setTimeout(() => {
-    screen(`<h2>${win ? '¡Victoria!' : 'Derrota'}</h2>
+    screen(`<h2 class="${win ? 'win' : 'lose'}">${win ? '¡Victoria!' : 'Derrota'}</h2>
       ${win ? `<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : '<p>Tu reino ha caído...</p>'}
       <p>Tiempo: ${fmtTime(G.time)}${extra}</p>
       ${hasNext ? '<button class="big" id="next">Siguiente misión</button>' : ''}
