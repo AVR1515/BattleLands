@@ -251,7 +251,9 @@ function celebrate(x, y, col) {
   for (let i = 0; i < 30; i++) emit('confetti', x, y - 10, { vx: (Math.random() - 0.5) * 190, vy: -130 - Math.random() * 130, g: 280, life: 1.1 + Math.random() * 0.6, col: [col, '#ffffff', '#ffe27a'][i % 3], size: 3 + Math.random() * 2.5, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14 });
   emit('ring', x, y + 14, { life: 0.8, col, size: 22 }); emit('ring', x, y + 14, { life: 1.0, col: '#ffffff', size: 8 });
 }
-function chimney(n) { const sc = 1.22 + 0.1 * (n.lvl - 1), cx = n.lvl >= 2 ? 64 : 64, cy = 42; return { x: n.x + (cx - 55) * sc, y: n.y + 16 + (cy - 84) * sc }; }
+const nodeScale = (n) => 0.84 + 0.08 * (n.lvl - 1);
+function chimney(n) { const sc = nodeScale(n); return { x: n.x + (64 - 55) * sc, y: n.y + 16 + (37 - 84) * sc }; }
+const towerRange = (n) => 92 + 10 * (n.lvl - 1);
 function addFx(x, y, text, color) { G.fx.push({ x, y, text, color, t: 0 }); }
 
 function arrive(a, node) {
@@ -315,6 +317,17 @@ function update(dt) {
       const ep = edgePoint(G.nodes, a.path[a.seg], a.path[a.seg + 1], t), ep2 = edgePoint(G.nodes, a.path[a.seg], a.path[a.seg + 1], Math.min(1, t + 0.03));
       a.x = ep.x; a.y = ep.y + 8; a.fx = ep2.x >= ep.x ? 1 : -1;
     }
+  }
+  // Torres: disparan a los ejércitos enemigos dentro de su círculo
+  for (const n of G.nodes) {
+    if (n.type !== 'tower' || !n.owner) continue;
+    n.cd = (n.cd || 0) - dt; if (n.cd > 0) continue;
+    const r = towerRange(n); let tgt = null, bd = r;
+    for (const a of G.armies) { if (a.owner === n.owner || a.count <= 0) continue; const d = Math.hypot(a.x - n.x, a.y - (n.y + 16)); if (d < bd) { bd = d; tgt = a; } }
+    if (!tgt) { n.cd = 0.15; continue; }
+    n.cd = 0.95 - 0.12 * (n.lvl - 1); tgt.count -= 1 + 0.3 * (n.lvl - 1);
+    const sc = nodeScale(n); emit('arrow', n.x, n.y + 16 - 46 * sc, { tx: tgt.x - (tgt.fx || 1) * 4, ty: tgt.y - 6, life: 0.4 });
+    emit('spark', tgt.x, tgt.y - 4, { vx: (Math.random() - 0.5) * 60, vy: -40, g: 300, life: 0.3, col: '#ffe27a', size: 2 });
   }
   // Choques en el camino
   for (let i = 0; i < G.armies.length; i++) for (let j = i + 1; j < G.armies.length; j++) {
@@ -528,34 +541,57 @@ function drawParticles(c) {
     c.globalAlpha = al;
     if (p.k === 'spark') { c.strokeStyle = p.col; c.lineWidth = p.size; c.lineCap = 'round'; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); c.stroke(); }
     else if (p.k === 'dust' || p.k === 'smoke') { c.globalAlpha = al * (p.k === 'smoke' ? 0.6 : 0.45); c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, p.size * (1 + u * (p.k === 'smoke' ? 2.4 : 1.2)), 0, 7); c.fill(); }
+    else if (p.k === 'arrow') {
+      c.globalAlpha = 1; const px = p.x + (p.tx - p.x) * u, py = p.y + (p.ty - p.y) * u - 30 * Math.sin(u * Math.PI);
+      const dx = p.tx - p.x, dy = p.ty - p.y - 30 * Math.PI * Math.cos(u * Math.PI), L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+      c.strokeStyle = '#4a3320'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(px - ux * 9, py - uy * 9); c.lineTo(px, py); c.stroke();
+      c.fillStyle = '#e8ecef'; c.beginPath(); c.moveTo(px + ux * 3.5, py + uy * 3.5); c.lineTo(px - uy * 1.8, py + ux * 1.8); c.lineTo(px + uy * 1.8, py - ux * 1.8); c.fill();
+    }
     else if (p.k === 'confetti') { c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = p.col; c.fillRect(-p.size, -p.size / 2, p.size * 2, p.size); c.restore(); }
     else if (p.k === 'ring') { c.strokeStyle = p.col; c.lineWidth = 5 * al; c.beginPath(); c.ellipse(p.x, p.y, p.size + u * 70, (p.size + u * 70) * 0.5, 0, 0, 7); c.stroke(); }
   }
   c.globalAlpha = 1;
 }
 
-function drawArmy(c, a) {
-  if (a.boss) { c.strokeStyle = '#ff3a2a'; c.lineWidth = 3; c.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 120); c.beginPath(); c.ellipse(a.x - 8 * (a.fx || 1), a.y + 4, 30, 18, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
-  const k = a.boss ? 5 : Math.min(5, 1 + Math.floor(Math.log2(a.count + 1) / 1.3)), t = performance.now() / 1000, f = a.fx || 1;
-  const form = [[0, 0], [-9, -6], [-9, 6], [-18, -10], [-18, 10]], col = OWNER_COLOR[a.owner];
-  for (let i = k - 1; i >= 0; i--) {
-    const x = a.x + form[i][0] * f, y = a.y + form[i][1] * 0.8, ph = t * 10 + i * 1.7, bob = Math.abs(Math.sin(ph)) * 1.8;
-    c.fillStyle = '#0003'; c.beginPath(); c.ellipse(x, y + 8, 5.5, 2.2, 0, 0, 7); c.fill();
-    c.strokeStyle = '#2a1a08'; c.lineWidth = 2; c.lineCap = 'round';                       // piernas
-    c.beginPath(); c.moveTo(x - 1.5, y + 3 - bob); c.lineTo(x - 1.5 + Math.sin(ph) * 3.5, y + 8); c.moveTo(x + 1.5, y + 3 - bob); c.lineTo(x + 1.5 - Math.sin(ph) * 3.5, y + 8); c.stroke();
-    c.strokeStyle = '#6b4a22'; c.lineWidth = 1.4;                                          // lanza
-    c.beginPath(); c.moveTo(x + f * 3, y + 4 - bob); c.lineTo(x + f * 7, y - 15 - bob); c.stroke();
-    c.fillStyle = '#d8dde2'; c.beginPath(); c.moveTo(x + f * 7, y - 18 - bob); c.lineTo(x + f * 5.4, y - 14 - bob); c.lineTo(x + f * 8.6, y - 14.5 - bob); c.fill();
-    c.fillStyle = col; c.strokeStyle = '#1b1208'; c.lineWidth = 1;                         // cuerpo
-    c.beginPath(); c.roundRect(x - 3.6, y - 4 - bob, 7.2, 8, 2); c.fill(); c.stroke();
-    c.fillStyle = '#f2c9a0'; c.beginPath(); c.arc(x, y - 7.2 - bob, 3.3, 0, 7); c.fill(); c.stroke(); // cabeza
-    c.fillStyle = '#aeb4bc'; c.beginPath(); c.arc(x, y - 8 - bob, 3.4, Math.PI, 0); c.fill(); c.stroke();
-    c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 1;                              // escudo
-    c.beginPath(); c.arc(x - f * 4, y - 0.5 - bob, 3.3, 0, 7); c.fill(); c.stroke();
+function drawSoldier(c, x, y, col, f, ph, s, walk) {
+  const bob = walk ? Math.abs(Math.sin(ph)) * 1.8 : 0, sw = walk ? Math.sin(ph) * 3.5 : 0;
+  c.save(); c.translate(x, y); c.scale(s, s); c.translate(-x, -y);
+  c.fillStyle = '#0003'; c.beginPath(); c.ellipse(x, y + 8, 5.5, 2.2, 0, 0, 7); c.fill();
+  c.strokeStyle = '#2a1a08'; c.lineWidth = 2; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x - 1.5, y + 3 - bob); c.lineTo(x - 1.5 + sw, y + 8); c.moveTo(x + 1.5, y + 3 - bob); c.lineTo(x + 1.5 - sw, y + 8); c.stroke();
+  c.strokeStyle = '#6b4a22'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x + f * 3, y + 4 - bob); c.lineTo(x + f * 7, y - 15 - bob); c.stroke();
+  c.fillStyle = '#d8dde2'; c.beginPath(); c.moveTo(x + f * 7, y - 18 - bob); c.lineTo(x + f * 5.4, y - 14 - bob); c.lineTo(x + f * 8.6, y - 14.5 - bob); c.fill();
+  c.fillStyle = col; c.strokeStyle = '#1b1208'; c.lineWidth = 1; c.beginPath(); c.roundRect(x - 3.6, y - 4 - bob, 7.2, 8, 2); c.fill(); c.stroke();
+  c.fillStyle = '#f2c9a0'; c.beginPath(); c.arc(x, y - 7.2 - bob, 3.3, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = '#aeb4bc'; c.beginPath(); c.arc(x, y - 8 - bob, 3.4, Math.PI, 0); c.fill(); c.stroke();
+  c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.arc(x - f * 4, y - 0.5 - bob, 3.3, 0, 7); c.fill(); c.stroke();
+  c.restore();
+}
+// Guardias parados junto al edificio: se ve cuántas tropas hay dentro
+const GARR = [[-34, 12], [34, 12], [-45, 18], [45, 18], [-27, 21], [27, 21]];
+function drawGarrison(c, n, sc) {
+  const k = Math.min(6, Math.ceil(n.troops / (n.owner ? 7 : 9)));
+  if (k < 1) return;
+  const col = n.owner ? OWNER_COLOR[n.owner] : '#8f8f7c', t = performance.now() / 1000;
+  for (let i = 0; i < k; i++) {
+    const [dx, dy] = GARR[i], f = dx < 0 ? 1 : -1, sway = Math.sin(t * 1.6 + n.id * 1.3 + i) * 0.4;
+    drawSoldier(c, n.x + dx * (0.9 + 0.1 * sc) + sway, n.y + 16 + dy, col, f, 0, 0.82, false);
   }
+}
+
+function drawArmy(c, a) {
+  const f = a.fx || 1, t = performance.now() / 1000, col = OWNER_COLOR[a.owner];
+  if (a.boss) { c.strokeStyle = '#ff3a2a'; c.lineWidth = 3; c.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 120); c.beginPath(); c.ellipse(a.x - 10 * f, a.y + 4, 40, 24, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
+  const k = a.boss ? 8 : Math.min(8, 1 + Math.floor(Math.sqrt(a.count) * 0.85));
+  const form = [[0, 0], [-11, -8], [-11, 8], [-22, -13], [-22, 13], [-22, 0], [-33, -8], [-33, 8]];
+  for (let i = k - 1; i >= 0; i--) drawSoldier(c, a.x + form[i][0] * f, a.y + form[i][1] * 0.8, col, f, t * 10 + i * 1.7, 1.3, true);
+  // estandarte del grupo
+  const px = a.x + 2 * f, py = a.y - 8; c.strokeStyle = '#5a3a1c'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(px, py + 4); c.lineTo(px, py - 24); c.stroke();
+  const wv = Math.sin(t * 7) * 1.5; c.fillStyle = col; c.strokeStyle = '#1b1208'; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(px, py - 24); c.lineTo(px + 10 * f, py - 22 + wv); c.lineTo(px + 8.5 * f, py - 18.5 - wv * 0.5); c.lineTo(px + 10 * f, py - 15 + wv); c.lineTo(px, py - 14); c.closePath(); c.fill(); c.stroke();
   const t2 = String(Math.round(a.count));
-  c.font = 'bold 12px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.lineWidth = 3; c.strokeStyle = '#1b1208'; c.strokeText(t2, a.x, a.y + 17); c.fillStyle = '#fff'; c.fillText(t2, a.x, a.y + 17);
+  c.font = 'bold 14px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 3.5; c.strokeStyle = '#1b1208'; c.strokeText(t2, a.x - 8 * f, a.y + 21); c.fillStyle = '#fff'; c.fillText(t2, a.x - 8 * f, a.y + 21);
 }
 
 function drawLabel(c, n, x, y) {
@@ -570,13 +606,17 @@ function drawLabel(c, n, x, y) {
 
 function render() {
   if (!G) return;
-  if (G.terrDirty) buildTerritory();
   const c = ctx, k = cv._k, t = performance.now() / 1000;
   Art.drawBase(c, t, W, H, Q.low); Art.drawFalls(c, t);
   c.setTransform(k, 0, 0, k, 0, 0);
   c.imageSmoothingEnabled = true;
-  c.drawImage(terr, 0, 0, W, H);
-  drawBorders(c);
+  // Alcance de las torres: el único círculo del mapa
+  for (const n of G.nodes) {
+    if (n.type !== 'tower') continue;
+    const r = towerRange(n), col = n.owner ? OWNER_COLOR[n.owner] : '#e8e2cc', cy = n.y + 16;
+    c.fillStyle = col + (n.owner ? '1c' : '12'); c.beginPath(); c.arc(n.x, cy, r, 0, 7); c.fill();
+    c.strokeStyle = col + (n.owner ? 'cc' : '88'); c.lineWidth = 2.6; c.setLineDash([9, 7]); c.lineDashOffset = -performance.now() / 90; c.beginPath(); c.arc(n.x, cy, r, 0, 7); c.stroke(); c.setLineDash([]);
+  }
   // Línea de arrastre
   if (G.drag) {
     const from = G.nodes[G.drag.from];
@@ -586,10 +626,9 @@ function render() {
   // Nodos (ordenados por Y para dar profundidad)
   const hover = nodeAt(G.mouse.x, G.mouse.y);
   for (const n of [...G.nodes].sort((a, b) => a.y - b.y)) {
-    const sc = 1.22 + 0.1 * (n.lvl - 1);
+    const sc = nodeScale(n);
     const ring = (col, lw, grow) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(n.x, n.y + 16, 44 * sc + grow, 22 * sc + grow / 2, 0, 0, 7); c.stroke(); };
     if (G.selected.has(n.id)) ring('#ffe27a', 5, 4); else if (hover === n) ring('#ffffffcc', 3.5, 3);
-    if (n.owner) { c.fillStyle = OWNER_COLOR[n.owner] + '40'; c.strokeStyle = OWNER_COLOR[n.owner] + 'aa'; c.lineWidth = 2; c.beginPath(); c.ellipse(n.x, n.y + 18, 42 * sc, 17 * sc, 0, 0, 7); c.fill(); c.stroke(); }
     const pp = n.pop > 0 ? 1 + 0.16 * Math.sin((n.pop / 0.6) * Math.PI) : 1, ox = n.hit > 0 ? Math.sin(performance.now() / 18) * 3 * (n.hit / 0.4) : 0;
     const spr = Art.sprite(n.type, n.owner, n.lvl);
     c.save(); c.translate(n.x + ox, n.y + 16); c.scale(pp, pp);
@@ -608,6 +647,7 @@ function render() {
       c.beginPath(); c.moveTo(kx - 14, ky + 12); c.lineTo(kx - 16, ky - 6); c.lineTo(kx - 7, ky + 2); c.lineTo(kx, ky - 10); c.lineTo(kx + 7, ky + 2); c.lineTo(kx + 16, ky - 6); c.lineTo(kx + 14, ky + 12); c.closePath(); c.fill(); c.stroke();
       c.fillStyle = '#e0463a'; c.beginPath(); c.arc(kx, ky + 5, 2.6, 0, 7); c.fill();
     }
+    drawGarrison(c, n, sc);
     drawLabel(c, n, n.x, n.y + 36);
   }
   if (!Q.low) { // clima y nubes: se desactivan en calidad baja
@@ -646,7 +686,7 @@ function toWorld(e) {
 function nodeAt(x, y) {
   if (!G) return null;
   let best = null, bd = 1e9;
-  for (const n of G.nodes) { const d = Math.hypot(n.x - x, n.y - 2 - y); if (d < 56 && d < bd) { bd = d; best = n; } }
+  for (const n of G.nodes) { const d = Math.hypot(n.x - x, n.y - 2 - y); if (d < 50 && d < bd) { bd = d; best = n; } }
   return best;
 }
 function sendSelected(targetId) {

@@ -94,3 +94,5 @@ Objetivo: una partida completa jugable de principio a fin.
 5. Fases 5 y 6 al final.
 
 **Pulido y rendimiento:** ✅ capa base fusionada (agua+tierra+viñeta en un solo blit), agua animada recortada a ríos/lagos, costas a media resolución, tope de resolución interna y calidad automática (baja clima/nubes si los fps caen).
+
+**Rediseño de edificios y tropas:** ✅ sprites detallados (ladrillo, tejas, entramado, postigos, antorchas, vagoneta) integrados al terreno con parche de tierra y vegetación · ✅ edificios más pequeños · ✅ torres con círculo de alcance real y disparo de flechas (único círculo del mapa; se quitó el tinte de territorio) · ✅ tropas más grandes con estandarte y guardias visibles junto a cada edificio.
