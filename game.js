@@ -1281,9 +1281,9 @@ function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s));
 
 // ───────────────────────── Pantallas ─────────────────────────
 const scr = $('#screen');
-function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); scr.innerHTML = `<div class="pin ${/class="crest"/.test(html) ? 'menu' : /class="gate"/.test(html) ? 'gatep' : 'frame'}">${html}</div>`; scr.classList.remove('hidden'); fitPin(); }
+function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); scr.innerHTML = `<div class="pin ${/class="lobby"/.test(html) ? 'lobby' : /class="crest"/.test(html) ? 'menu' : /class="gate"/.test(html) ? 'gatep' : 'frame'}">${html}</div>`; scr.classList.remove('hidden'); fitPin(); }
 function fitPin() { // si el contenido de la pantalla no cabe en la ventana, se reduce su escala hasta que quepa
-  const pin = scr.firstElementChild; if (!pin || scr.classList.contains('hidden')) return;
+  const pin = scr.firstElementChild; if (!pin || scr.classList.contains('hidden') || pin.classList.contains('lobby')) return;
   pin.style.zoom = ''; const h = pin.getBoundingClientRect().height, avail = window.innerHeight - 24;
   if (h > avail) pin.style.zoom = Math.max(0.45, (parseFloat(getComputedStyle(pin).zoom) || 1) * avail / h);
 }
@@ -1292,24 +1292,41 @@ function hideScreen() { scr.classList.add('hidden'); }
 function menuScreen() {
   Sound.music('menu'); Sound.setIntensity(0); scr.onclick = null;
   startDemo();
-  screen(`<div class="crest"><svg viewBox="0 0 120 130" width="96" height="104"><defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#e2b13e"/><stop offset="1" stop-color="#8a5a12"/></linearGradient><linearGradient id="rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4392a"/><stop offset="1" stop-color="#7a1a10"/></linearGradient><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f7fa"/><stop offset="1" stop-color="#a8b2bc"/></linearGradient></defs>
-<path d="M60 124C26 108 12 86 12 50V22L60 8l48 14v28c0 36-14 58-48 74z" fill="#1a0e04"/><path d="M60 118C30 104 18 84 18 52V27L60 14l42 13v25c0 32-12 52-42 66z" fill="url(#gd)"/><path d="M60 110C34 98 25 80 25 54V32l35-10 35 10v22c0 26-9 44-35 56z" fill="url(#rd)"/>
-<g transform="translate(60 66)"><g transform="rotate(42)"><rect x="-3.2" y="-40" width="6.4" height="64" rx="2" fill="url(#sw)" stroke="#2a1a08" stroke-width="1.5"/><rect x="-11" y="22" width="22" height="5" rx="2" fill="url(#gd)" stroke="#2a1a08" stroke-width="1.5"/><rect x="-2.5" y="27" width="5" height="12" fill="#5a3a18" stroke="#2a1a08" stroke-width="1.3"/></g><g transform="rotate(-42)"><rect x="-3.2" y="-40" width="6.4" height="64" rx="2" fill="url(#sw)" stroke="#2a1a08" stroke-width="1.5"/><rect x="-11" y="22" width="22" height="5" rx="2" fill="url(#gd)" stroke="#2a1a08" stroke-width="1.5"/><rect x="-2.5" y="27" width="5" height="12" fill="#5a3a18" stroke="#2a1a08" stroke-width="1.3"/></g></g>
-<path d="M36 12l6-14 9 8 9-12 9 12 9-8 6 14z" fill="url(#gd)" stroke="#2a1a08" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="2" r="3.2" fill="#d4392a" stroke="#2a1a08" stroke-width="1.2"/></svg></div><h1>BattleLands</h1><div class="ribbon">Conquista tierras · Funda tu reino</div>
-    <button class="big" id="mTut">🎓 Tutorial${loadSave().tutDone ? '' : ' (recomendado)'}</button>
-    <div class="sect">Modo Original</div>
-    <button class="big" id="mCamp">⚔ Campaña</button>
-    <button class="big" id="mSkirm">🗺 Escaramuza</button>
-    <div class="sect">Más modos</div>
-    <button class="big" id="mModes">🚀 Modos avanzados</button>
-    <button class="big" id="mShop">🛒 Tienda · 🪙${wallet()}</button>
-    <button class="big" id="mTro">🏆 Trofeos</button>
-    <button class="big" id="mOpts">⚙ Opciones</button>
-    <button class="big" id="mHelp">❓ Cómo jugar</button>
-    <button class="big" id="mFull">⛶ Pantalla completa</button>
-    <p class="sub">Próximos modos: ${MODES.filter((m) => !m.ready).map((m) => m.name).join(' · ')}</p>`);
+  const sv = loadSave(), stars = Object.values(sv.stars || {}).reduce((a, b) => a + b, 0) + Object.values(sv.cStars || {}).reduce((a, b) => a + b, 0);
+  const RANKS = [[0, 'Escudero'], [6, 'Soldado'], [15, 'Capitán'], [30, 'Comandante'], [50, 'General'], [80, 'Rey']], rank = RANKS.filter((r) => stars >= r[0]).pop()[1];
+  const lvl = Math.max(1, (sv.unlocked || 1) + Math.floor(stars / 4)), tro = Object.keys(sv.tro || {}).length;
+  const pct = Math.min(1, (stars % 4) / 4 + 0.04);
+  screen(`<div class="lobby">
+    <div class="lbTop">
+      <div class="lbLogo"><svg viewBox="0 0 120 130" width="34" height="37"><defs><linearGradient id="lgd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#e2b13e"/><stop offset="1" stop-color="#8a5a12"/></linearGradient><linearGradient id="lrd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4392a"/><stop offset="1" stop-color="#7a1a10"/></linearGradient></defs><path d="M60 124C26 108 12 86 12 50V22L60 8l48 14v28c0 36-14 58-48 74z" fill="#1a0e04"/><path d="M60 118C30 104 18 84 18 52V27L60 14l42 13v25c0 32-12 52-42 66z" fill="url(#lgd)"/><path d="M60 110C34 98 25 80 25 54V32l35-10 35 10v22c0 26-9 44-35 56z" fill="url(#lrd)"/><g transform="translate(60 66) rotate(42)"><rect x="-3.5" y="-38" width="7" height="62" rx="2" fill="#e8edf2" stroke="#2a1a08" stroke-width="2"/></g><g transform="translate(60 66) rotate(-42)"><rect x="-3.5" y="-38" width="7" height="62" rx="2" fill="#e8edf2" stroke="#2a1a08" stroke-width="2"/></g></svg><b>BattleLands</b></div>
+      <nav class="lbNav"><button class="on" id="mPlay">Jugar</button><button id="mModes">Modos</button><button id="mShop">Tienda</button><button id="mTro">Trofeos</button><button id="mOpts">Opciones</button><button id="mHelp">Ayuda</button></nav>
+      <div class="lbRight"><span class="lbCoin"><i class="coin"></i>${wallet()}</span><button class="ib" id="mFull" title="Pantalla completa">⛶</button><div class="lbAvatar" title="${rank}"><svg viewBox="0 0 40 40" width="34" height="34"><circle cx="20" cy="20" r="19" fill="#27425f"/><path d="M8 34c2-9 8-12 12-12s10 3 12 12z" fill="#e0b050"/><circle cx="20" cy="15" r="7" fill="#f0cfa0"/><path d="M12 14c0-7 5-9 8-9s8 2 8 9c-3-3-5-4-8-4s-5 1-8 4z" fill="#b8c2cc"/></svg><em>${lvl}</em></div></div>
+    </div>
+    <div class="lbLeft">
+      <button class="lbNews" id="mTut"><span class="lbNewsArt"></span><span class="lbNewsTxt"><small>${sv.tutDone ? 'Repasa lo básico' : 'Recomendado'}</small>🎓 Aprende a jugar</span></button>
+      <div class="lbMode">
+        <div class="lbModeArt"><canvas id="lbMC" width="200" height="200"></canvas><span class="lbTag">MODO ORIGINAL</span><b>Conquista<br>las tierras</b></div>
+        <button class="lbPlay" id="mCamp">▶ Campaña</button>
+        <button class="lbAlt" id="mSkirm">🗺 Escaramuza</button>
+        <button class="lbAlt" id="mDaily">📅 Desafío diario</button>
+      </div>
+    </div>
+    <div class="lbHero">
+      <h1 class="lbTitle">BattleLands</h1><div class="lbTag2">Conquista tierras · Funda tu reino</div>
+      <div class="lbStage"><canvas id="lbCastle" width="420" height="420"></canvas><div class="lbPed"></div></div>
+      <div class="lbSlots"><canvas id="lbS1" width="96" height="96"></canvas><canvas id="lbS2" width="96" height="96"></canvas><canvas id="lbS3" width="96" height="96"></canvas></div>
+    </div>
+    <div class="lbSide">
+      <div class="lbRank"><svg viewBox="0 0 100 100" width="104" height="104"><circle cx="50" cy="50" r="44" fill="#1a1006cc" stroke="#3a2a14" stroke-width="9"/><circle cx="50" cy="50" r="44" fill="none" stroke="#ffd24a" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(pct * 276).toFixed(0)} 276" transform="rotate(-90 50 50)"/></svg><span><small>NIVEL</small><b>${lvl}</b></span></div>
+      <div class="lbChip"><b>${rank}</b><small>★ ${stars} estrellas</small></div>
+      <div class="lbChip"><b>🏆 ${tro}/${TROPHIES.length}</b><small>trofeos</small></div>
+    </div>
+    <div class="lbFoot"><span>Modo Original · ${MODES.filter((m) => m.ready).length} modos disponibles</span><span>Próximamente: ${MODES.filter((m) => !m.ready).map((m) => m.name).join(' · ') || '—'}</span></div>
+  </div>`);
+  const paint = (id, type, lvl, sz) => { const cvs = $('#' + id); if (!cvs) return; const c = cvs.getContext('2d'); c.clearRect(0, 0, sz, sz); try { const spr = Art.sprite(type, 1, lvl), f = sz / 110; c.imageSmoothingQuality = 'high'; c.drawImage(spr, 0, -10 * f * 0, sz, sz); } catch (e) { /* aún sin sprites */ } };
+  paint('lbCastle', 'castle', 5, 420); paint('lbMC', 'castle', 3, 200); paint('lbS1', 'stable', 3, 96); paint('lbS2', 'port', 3, 96); paint('lbS3', 'archers', 3, 96);
   $('#mShop').onclick = () => shopScreen(menuScreen); $('#mTro').onclick = trophyScreen;
-  $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mModes').onclick = modesScreen; $('#mHelp').onclick = helpScreen; $('#mFull').onclick = toggleFullscreen; $('#mOpts').onclick = () => optionsScreen(menuScreen);
+  $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mModes').onclick = modesScreen; $('#mHelp').onclick = helpScreen; $('#mFull').onclick = toggleFullscreen; $('#mOpts').onclick = () => optionsScreen(menuScreen); $('#mDaily').onclick = dailyScreen; $('#mPlay').onclick = campaignScreen;
 }
 
 // ───────────────────────── Opciones y menú de pausa ─────────────────────────
