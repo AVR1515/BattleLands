@@ -123,6 +123,7 @@ const Art = {
 
   build(G, k, W, H) {
     this.K = k; this.sprites = {}; this.treeSp = {}; this.treeList = [];
+    const AF = G.cfg.world ? Math.min(3, (W * H) / 640000 * 0.5) : 1; // en el mundo enorme hay más decoración
     const w = Math.round(W * k), h = Math.round(H * k); this.mw = w; this.mh = h;
     const R = rng((G.cfg.seed || 1) * 7 + 3);
     this.biomeId = BIOMES[G.cfg.biome] ? G.cfg.biome : BIOME_LIST[(G.cfg.seed || 1) % BIOME_LIST.length];
@@ -151,7 +152,7 @@ const Art = {
       m.lineCap = 'round'; m.lineJoin = 'round';
       for (const n of G.nodes) blob(m, n.x, n.y + 6, 88 + R() * 14, R);
       m.lineWidth = 74;
-      for (const [a, b] of G.edges) {
+      for (const [a, b, , seaE] of G.edges) { if (seaE) continue;
         const A = G.nodes[a], B = G.nodes[b];
         if (Math.hypot(A.x - B.x, A.y - B.y) > 200) continue;
         const e = edgeBez(G.nodes, a, b, 8); m.beginPath(); m.moveTo(e.p0.x, e.p0.y); m.bezierCurveTo(e.c1.x, e.c1.y, e.c2.x, e.c2.y, e.p3.x, e.p3.y); m.stroke();
@@ -207,12 +208,12 @@ const Art = {
     // Suelo: césped con manchas de color, matas densas y claros de tierra
     const g = tint(M, BI.grass), gc = g.getContext('2d');
     gc.globalCompositeOperation = 'source-atop'; gc.scale(k, k);
-    for (let i = 0; i < 110; i++) {
+    for (let i = 0; i < Math.round(110 * AF); i++) {
       const x = R() * W, y = R() * H, r = 45 + R() * 100, col = R() < 0.5 ? BI.blotch[0] : BI.blotch[1];
       const d = gc.createRadialGradient(x, y, 4, x, y, r); d.addColorStop(0, col + '66'); d.addColorStop(1, col + '00'); gc.fillStyle = d; gc.fillRect(x - r, y - r, r * 2, r * 2);
     }
     gc.lineCap = 'round';
-    for (let i = 0; i < 4200; i++) {
+    for (let i = 0; i < Math.round(4200 * AF); i++) {
       const x = R() * W, y = R() * H; gc.strokeStyle = R() < 0.5 ? BI.tuft[0] : BI.tuft[1]; gc.lineWidth = 1.1 + R() * 0.6;
       for (let j = 0; j < 3; j++) { gc.beginPath(); gc.moveTo(x + j * 2, y); gc.quadraticCurveTo(x + j * 2 + (j - 1) * 2, y - 4, x + j * 3 - 3, y - 6 - R() * 5); gc.stroke(); }
     }
@@ -229,11 +230,11 @@ const Art = {
     // Una pasada por capa para TODOS los caminos (un solo trazo por capa): los cruces se funden sin bordes encima del relleno
     for (const [lw, col, j] of [[34, BI.dirt[1], 2.5], [27, BI.road[1], 2], [27, BI.road[1], -2], [15, BI.road[2], 0]]) {
       rc.strokeStyle = col; rc.lineWidth = lw; rc.globalAlpha = lw === 15 ? 0.55 : 1; rc.beginPath();
-      for (const [a, b] of G.edges) { const e = edgeBez(G.nodes, a, b, 8 + j); rc.moveTo(e.p0.x + j * 0.5, e.p0.y); rc.bezierCurveTo(e.c1.x, e.c1.y, e.c2.x, e.c2.y, e.p3.x, e.p3.y); }
+      for (const [a, b, , seaE] of G.edges) { if (seaE) continue; const e = edgeBez(G.nodes, a, b, 8 + j); rc.moveTo(e.p0.x + j * 0.5, e.p0.y); rc.bezierCurveTo(e.c1.x, e.c1.y, e.c2.x, e.c2.y, e.p3.x, e.p3.y); }
       rc.stroke();
     }
     rc.globalAlpha = 1;
-    for (const [a, b] of G.edges) {
+    for (const [a, b, , seaE] of G.edges) { if (seaE) continue;
       const A = G.nodes[a], B = G.nodes[b];
       const len = Math.hypot(B.x - A.x, B.y - A.y), steps = Math.max(8, Math.round(len / 5));
       let prev = null;
@@ -280,12 +281,12 @@ const Art = {
       if (t === 'tree' || t === 'bigtree' || t === 'pine' || t === 'palm') { this.treeList.push(o); return true; } // se dibujan aparte, con balanceo
       props.push(o); return true;
     };
-    for (let i = 0; i < 3400; i++) tryAdd({ x: 6 + R() * (W - 12), y: 14 + R() * (H - 14) }, BI.mix, 54);
-    for (let i = 0; i < 900; i++) { // marco: bosque y rocas densos en los bordes
+    for (let i = 0, nT = Math.round(3400 * AF); i < nT; i++) tryAdd({ x: 6 + R() * (W - 12), y: 14 + R() * (H - 14) }, BI.mix, 54);
+    for (let i = 0, nE = Math.round(900 * (G.cfg.world ? 1.6 : 1)); i < nE; i++) { // marco: bosque y rocas densos en los bordes
       const side = (R() * 4) | 0, d = R() * 70, p = side === 0 ? { x: R() * W, y: 18 + d * 0.8 } : side === 1 ? { x: R() * W, y: H - 6 - d * 0.7 } : side === 2 ? { x: 6 + d, y: R() * H } : { x: W - 6 - d, y: R() * H };
       tryAdd(p, BI.edge, 30);
     }
-    for (let i = 0; i < 260; i++) { // juncos en las orillas
+    for (let i = 0, nJ = Math.round(260 * AF); i < nJ; i++) { // juncos en las orillas
       const p = { x: R() * W, y: R() * H }, a = R() * 6.28;
       if (!this.isLand(p.x, p.y) || this.isLand(p.x + Math.cos(a) * 34, p.y + Math.sin(a) * 34) || near(roadPts, p, 22)) continue;
       if (BI.snow || this.biomeId === 'desierto') { props.push({ ...p, t: 'rock', rk: BI.rock, s: 0.8 + R() * 0.6, pal: palette[0] }); continue; }
@@ -317,9 +318,13 @@ const Art = {
     if (this.pool) { P.moveTo(this.pool.x + this.pool.rx, this.pool.y); P.ellipse(this.pool.x, this.pool.y, this.pool.rx, this.pool.ry, 0, 0, 6.2832); }
     return P;
   },
+  // Cámara (Guerra Mundial): this.cam = { s, x, y } → s píxeles de lienzo por unidad de mundo, esquina superior izquierda de la vista
+  cam: null,
+  px(c) { if (!this.cam) c.setTransform(1, 0, 0, 1, 0, 0); else { const { s, x, y } = this.cam, f = s / this.K; c.setTransform(f, 0, 0, f, -x * s, -y * s); } },
+  wd(c) { if (!this.cam) c.setTransform(this.K, 0, 0, this.K, 0, 0); else { const { s, x, y } = this.cam; c.setTransform(s, 0, 0, s, -x * s, -y * s); } },
   drawBase(c, t, W, H, low) {
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.base, 0, 0);
-    c.setTransform(this.K, 0, 0, this.K, 0, 0); c.save(); c.clip(this.riverClip);
+    this.px(c); c.drawImage(this.base, 0, 0);
+    this.wd(c); c.save(); c.clip(this.riverClip);
     c.lineWidth = 2; c.lineCap = 'round';
     const nw = this.isl ? (low ? 22 : 70) : low ? 10 : 30;
     for (let i = 0; i < nw; i++) {
@@ -332,7 +337,7 @@ const Art = {
       for (const l of this.boatLines || []) { const x = (((t * 9 * l.dir + l.ph * W) % (W + 160)) + W + 160) % (W + 160) - 80; this.drawBoat(c, x, l.y, l.dir, l.c, t); }
     }
     c.restore();
-    if (this.top) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.top, 0, 0); }
+    if (this.top) { this.px(c); c.drawImage(this.top, 0, 0); }
     this.drawTrees(c, t, low);
   },
 
@@ -375,11 +380,13 @@ const Art = {
   },
   drawTrees(c, t, low) {
     const K = this.K, list = this.treeList || [];
+    const cm = this.cam, vx0 = cm ? cm.x - 60 : -1e9, vx1 = cm ? cm.x + cm.vw + 60 : 1e9, vy0 = cm ? cm.y : -1e9, vy1 = cm ? cm.y + cm.vh + 160 : 1e9;
     for (const p of list) {
+      if (p.x < vx0 || p.x > vx1 || p.y < vy0 || p.y > vy1) continue;
       const sp = p._sp || (p._sp = this.treeSprite(p));
       const amp = p.t === 'palm' ? 0.05 : p.t === 'pine' ? 0.022 : 0.032;
       const sw = low ? 0 : (Math.sin(t * 1.15 + p.x * 0.011 + p.y * 0.017) * 0.6 + Math.sin(t * 2.4 + p.x * 0.031) * 0.25) * amp;
-      c.setTransform(K, 0, -sw * K, K, p.x * K, p.y * K);
+      if (cm) c.setTransform(cm.s, 0, -sw * cm.s, cm.s, (p.x - cm.x) * cm.s, (p.y - cm.y) * cm.s); else c.setTransform(K, 0, -sw * K, K, p.x * K, p.y * K);
       c.drawImage(sp.cv, -sp.hw, -sp.up, sp.cv.width / K, sp.cv.height / K);
     }
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -450,7 +457,7 @@ const Art = {
   },
   findBridgesSea(G) { // caminos que cruzan el mar entre islas
     const out = [], N = 60;
-    for (const [a, b] of G.edges) {
+    for (const [a, b, , seaE] of G.edges) { if (seaE) continue;
       const pts = []; for (let i = 0; i <= N; i++) { const p = edgePoint(G.nodes, a, b, i / N); pts.push({ x: p.x, y: p.y + 8 }); }
       let s = -1;
       for (let i = 0; i <= N; i++) {
@@ -466,7 +473,7 @@ const Art = {
   },
   findBridges(G) {
     const out = [], N = 14;
-    for (const [a, b] of G.edges) {
+    for (const [a, b, , seaE] of G.edges) { if (seaE) continue;
       const pts = []; for (let i = 0; i <= N; i++) { const p = edgePoint(G.nodes, a, b, i / N); pts.push({ x: p.x, y: p.y + 8 }); }
       for (let e = 0; e < N; e++) for (const r of this.rivers) for (let i = 0; i < r.length - 1; i++) {
         const A = pts[e], B = pts[e + 1], p = r[i], q = r[i + 1], d1x = B.x - A.x, d1y = B.y - A.y, d2x = q.x - p.x, d2y = q.y - p.y;
@@ -711,7 +718,7 @@ const Art = {
     for (let i = 0; i < 10; i++) { const u = (t * 0.3 + i / 10) % 1; c.fillStyle = `rgba(255,255,255,${0.24 * Math.sin(u * Math.PI)})`; c.beginPath(); c.arc(x + Math.sin(i * 2.7) * 22 + u * 10, y - 6 - u * 44, 7 + u * 14, 0, 7); c.fill(); } // niebla
   },
   drawAmbient(c, t, W, H) { // clima / vida según el bioma
-    c.setTransform(this.K, 0, 0, this.K, 0, 0);
+    this.wd(c);
     const b = this.biomeId;
     if (b === 'nieve') {
       c.fillStyle = '#fff';
@@ -767,8 +774,8 @@ const Art = {
     c.restore();
   },
   drawWater(c, t, W, H) {
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.water, 0, 0);
-    c.setTransform(this.K, 0, 0, this.K, 0, 0);
+    this.px(c); c.drawImage(this.water, 0, 0);
+    this.wd(c);
     c.lineWidth = 2; c.lineCap = 'round';
     for (let i = 0; i < 46; i++) {
       const bx = (i * 173.7) % W, by = (i * 97.3) % H;
@@ -780,7 +787,7 @@ const Art = {
   },
 
   drawFlow(c, t) {
-    c.save(); c.setTransform(this.K, 0, 0, this.K, 0, 0); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.save(); this.wd(c); c.lineCap = 'round'; c.lineJoin = 'round';
     if (this.bridges && this.bridges.length) { // la corriente pasa por debajo de los puentes
       const clip = new Path2D(); clip.rect(-50, -50, 3000, 2000);
       for (const b of this.bridges) { const co = Math.cos(b.ang), si = Math.sin(b.ang), hl = b.len / 2, hw = 17; clip.moveTo(b.x - co * hl + si * hw, b.y - si * hl - co * hw); clip.lineTo(b.x + co * hl + si * hw, b.y + si * hl - co * hw); clip.lineTo(b.x + co * hl - si * hw, b.y + si * hl + co * hw); clip.lineTo(b.x - co * hl - si * hw, b.y - si * hl + co * hw); clip.closePath(); }

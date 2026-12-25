@@ -2,12 +2,12 @@
 /* BattleLands — estrategia casual en tiempo real. JS puro, sin dependencias. */
 
 // ───────────────────────── Datos ─────────────────────────
-let W = 1000; const H = 640; // el ancho del mundo se adapta a la proporción de la ventana (al empezar cada partida)
+let W = 1000, H = 640; // el ancho del mundo se adapta a la proporción de la ventana (al empezar cada partida)
 function fitWorld() { // ancho del mundo = proporción de la ventana (en táctil sin mínimos)
   const touch = matchMedia('(pointer: coarse)').matches, vw = touch ? window.innerWidth : Math.max(window.innerWidth, 900), vh = touch ? window.innerHeight : Math.max(window.innerHeight, 560);
   W = Math.max(840, Math.min(1400, Math.round(H * vw / vh)));
 }
-function refitWorld() { // si la ventana cambia de proporción en plena partida (p. ej. pantalla completa), el mapa se estira en horizontal para llenarla
+function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de proporción en plena partida (p. ej. pantalla completa), el mapa se estira en horizontal para llenarla
   const old = W; fitWorld(); if (!G || W === old) return;
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
@@ -20,6 +20,7 @@ const TYPES = {
   mine:    { name: 'Mina de oro', prod: [0.25, 0.4, 0.55, 0.7, 0.85], cap: [10, 20, 30, 40, 50], def: 1.0, info: 'da oro (+0.4/s por nivel) y pocas tropas' }, // solo en modos avanzados
   archers: { name: 'Cuartel de arqueros', prod: [0.3, 0.45, 0.6, 0.75, 0.9], cap: [10, 20, 30, 40, 50], def: 1.0, info: 'dispara rápido a los enemigos cercanos (alcance corto) y genera pocas tropas' }, // modos avanzados
   hospital: { name: 'Hospital', prod: [0.2, 0.3, 0.4, 0.5, 0.6], cap: [10, 20, 30, 40, 50], def: 1.0, info: 'cura a los edificios aliados cercanos y recupera parte de las bajas' }, // modos avanzados
+  port:    { name: 'Puerto', prod: [0.4, 0.6, 0.8, 1.0, 1.2], cap: [10, 20, 30, 40, 50], def: 1.0, info: 'único acceso por mar: envía barcos a otras islas' }, // Guerra Mundial
   tower:   { name: 'Torre',     prod: [0, 0, 0, 0, 0],         cap: [10, 20, 30, 40, 50],  def: 1.0, info: 'no genera: aloja tropas y dispara a los enemigos' },
   stable:  { name: 'Establo',   prod: [0.35, 0.5, 0.65, 0.8, 0.95], cap: [10, 20, 30, 40, 50],  def: 1.0, info: 'tus tropas salen a caballo (doble de rápidas)' },
   armory:  { name: 'Armería',   prod: [0.35, 0.5, 0.65, 0.8, 0.95], cap: [10, 20, 30, 40, 50],  def: 1.0, info: 'tus tropas salen con doble de fuerza' },
@@ -53,6 +54,7 @@ const MODES = [
   { id: 'koth', name: 'Rey de la Colina', desc: 'Domina el trono', ready: true },
   { id: 'daily', name: 'Desafío diario', desc: 'Un mapa por día', ready: true },
   { id: 'conquest', name: 'Conquista del Reino', desc: 'Meta-mapa por turnos', ready: true },
+  { id: 'mundial', name: 'Guerra Mundial', desc: 'Mapa enorme, islas y barcos', ready: true },
   { id: 'limitados', name: 'Soldados Limitados', desc: 'Reserva fija de soldados', ready: true },
   { id: 'imperio', name: 'Imperio', desc: 'Autonivel, murallas y edificios nuevos', ready: true },
   { id: 'rogue', name: 'Rogue-lite', desc: 'Reliquias', ready: false },
@@ -166,6 +168,78 @@ function generateMap(opts) {
   return { nodes, edges, adj, sea, decor: Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, s: 0.7 + R() * 0.8, k: R() < 0.8 ? 0 : 1 })) };
 }
 
+
+// Guerra Mundial: archipiélago enorme. Cada isla tiene su grupo de edificios unidos por caminos; las islas solo se comunican por PUERTOS (rutas marítimas).
+function worldMap(cfg) {
+  const R = rng(cfg.seed || 1), nIs = Math.max(4, Math.min(9, cfg.islands || 7));
+  const centers = []; let sp = 700;
+  for (let tr = 0; tr < 9000 && centers.length < nIs; tr++) {
+    if (tr && tr % 1500 === 0) sp -= 50;
+    const p = { x: 330 + R() * (W - 660), y: 300 + R() * (H - 600) };
+    if (centers.every((q) => dist(p, q) >= sp)) centers.push(p);
+  }
+  const nodes = [], isl = [];
+  centers.forEach((ct, ii) => {
+    const cnt = 5 + Math.floor(R() * 3), rad = 70 + cnt * 15, ids = [];
+    for (let tr = 0; tr < 400 && ids.length < cnt; tr++) {
+      const a = R() * 6.283, d = Math.sqrt(R()) * rad, p = { x: ct.x + Math.cos(a) * d, y: ct.y + Math.sin(a) * d * 0.8 };
+      if (ids.every((id) => dist(p, nodes[id]) >= 122)) { ids.push(nodes.length); nodes.push({ id: nodes.length, x: p.x, y: p.y, type: 'village', lvl: 1, owner: 0, troops: 0, isl: ii }); }
+    }
+    const cx = ids.reduce((s, id) => s + nodes[id].x, 0) / ids.length, cy = ids.reduce((s, id) => s + nodes[id].y, 0) / ids.length;
+    isl.push({ ids, cx, cy, x: cx, y: cy, links: 0 });
+  });
+  for (const nd of nodes) { const r = R(), t = cfg.towers || 0.14; nd.type = r < t ? 'tower' : r < t + 0.09 ? 'stable' : r < t + 0.18 ? 'armory' : 'village'; }
+  // caminos dentro de cada isla (grafo de Gabriel)
+  const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2, edges = [];
+  for (const I of isl) {
+    let es = [];
+    for (const i of I.ids) for (const j of I.ids) if (i < j) {
+      const dij = d2(nodes[i], nodes[j]); let ok = true;
+      for (const k of I.ids) if (k !== i && k !== j && d2(nodes[i], nodes[k]) + d2(nodes[k], nodes[j]) < dij) { ok = false; break; }
+      if (ok) es.push([i, j, Math.sqrt(dij)]);
+    }
+    const conn = (list) => { const seen = new Set([I.ids[0]]), st = [I.ids[0]]; while (st.length) { const c0 = st.pop(); for (const [a, b] of list) { const o = a === c0 ? b : b === c0 ? a : -1; if (o >= 0 && !seen.has(o)) { seen.add(o); st.push(o); } } } return seen.size === I.ids.length; };
+    es.sort((a, b) => b[2] - a[2]);
+    for (const e of es.slice()) { if (e[2] < 195) break; const rest = es.filter((x) => x !== e); if (conn(rest)) es = rest; }
+    edges.push(...es);
+  }
+  // rutas marítimas: árbol mínimo entre islas + algunos enlaces extra; cada uno acaba en un puerto de cada isla
+  const pairs = []; for (let i = 0; i < isl.length; i++) for (let j = i + 1; j < isl.length; j++) pairs.push([i, j, dist(isl[i], isl[j])]);
+  pairs.sort((a, b) => a[2] - b[2]);
+  const par = isl.map((_, i) => i), find = (x) => (par[x] === x ? x : (par[x] = find(par[x]))), links = [];
+  for (const p of pairs) if (find(p[0]) !== find(p[1])) { par[find(p[0])] = find(p[1]); links.push(p); isl[p[0]].links++; isl[p[1]].links++; }
+  for (const p of pairs) if (!links.includes(p) && p[2] < sp * 1.45 && isl[p[0]].links < 3 && isl[p[1]].links < 3) { links.push(p); isl[p[0]].links++; isl[p[1]].links++; }
+  const portFor = (I, toward) => { // el edificio de la isla más cercano a la otra isla
+    const ang = Math.atan2(toward.cy - I.cy, toward.cx - I.cx);
+    let best = null, bs = -1e9; for (const id of I.ids) { const n = nodes[id], s = (n.x - I.cx) * Math.cos(ang) + (n.y - I.cy) * Math.sin(ang) + (n.type === 'port' ? 80 : 0); if (s > bs) { bs = s; best = n; } }
+    return best;
+  };
+  for (const [i, j] of links) {
+    const A = portFor(isl[i], isl[j]), B = portFor(isl[j], isl[i]); A.type = 'port'; B.type = 'port';
+    if (!edges.some((e) => e[0] === Math.min(A.id, B.id) && e[1] === Math.max(A.id, B.id) && e[3])) edges.push([Math.min(A.id, B.id), Math.max(A.id, B.id), dist(A, B), true]);
+  }
+  const adj = nodes.map(() => []);
+  for (const [a, b, l, sea] of edges) { adj[a].push({ to: b, len: l, sea: !!sea }); adj[b].push({ to: a, len: l, sea: !!sea }); }
+  // reinos: islas lo más separadas posible, castillo en un edificio que no sea puerto
+  const starts = [isl.reduce((m, I, i) => (I.cx < isl[m].cx ? i : m), 0)];
+  while (starts.length < cfg.enemies + 1 && starts.length < isl.length) {
+    let best = -1, bd = -1; isl.forEach((I, i) => { if (starts.includes(i)) return; const md = Math.min(...starts.map((s) => dist(I, isl[s]))); if (md > bd) { bd = md; best = i; } });
+    starts.push(best);
+  }
+  starts.forEach((si, o) => {
+    const I = isl[si], cand = I.ids.map((id) => nodes[id]).filter((n) => n.type !== 'port').sort((a, b) => dist(a, I) - dist(b, I))[0];
+    cand.type = 'castle'; cand.owner = o + 1; cand.troops = 20;
+  });
+  for (const nd of nodes) if (!nd.owner) {
+    const r = cfg.lvlVar === 0 ? 1 : R(); nd.lvl = r > 0.94 ? 3 : r > 0.72 ? 2 : 1;
+    const cp = TYPES[nd.type].cap[nd.lvl - 1]; nd.troops = Math.min(cp, Math.round(cp * (cfg.neutral || 1)));
+  }
+  if (cfg.mines) for (const nd of nodes) if (!nd.owner && nd.type === 'village' && R() < cfg.mines) nd.type = 'mine';
+  if (cfg.archers) for (const nd of nodes) if (!nd.owner && nd.type === 'village' && R() < cfg.archers) nd.type = 'archers';
+  if (cfg.hospitals) for (const nd of nodes) if (!nd.owner && nd.type === 'village' && R() < cfg.hospitals) nd.type = 'hospital';
+  return { nodes, edges, adj, sea: null, decor: [] };
+}
+
 function customMap(m) {
   const R = rng(7);
   const sx = (W - 1000) / 2, nodes = m.nodes.map((n, i) => ({ id: i, lvl: 1, ...n, x: n.x + sx }));
@@ -178,8 +252,8 @@ function customMap(m) {
 let G = null; // partida actual
 
 function newGame(cfg) {
-  fitWorld();
-  const map = cfg.map ? customMap(cfg.map) : generateMap(cfg);
+  if (cfg.world) { W = WORLD_W; H = WORLD_H; } else { H = 640; fitWorld(); }
+  const map = cfg.map ? customMap(cfg.map) : cfg.world ? worldMap(cfg) : generateMap(cfg);
   G = {
     cfg, nodes: map.nodes, edges: map.edges, adj: map.adj, decor: map.decor, sea: map.sea || null, armies: [],
     owners: {}, time: 0, paused: false, speed: 1, selected: new Set(), pct: 0.5,
@@ -210,7 +284,10 @@ function newGame(cfg) {
   }
   $('#missionName').textContent = cfg.label || '';
   if (!cfg.demo) { Sound.music('game'); Sound.horn(); }
-  resize(); // ajusta el lienzo al nuevo ancho del mundo y construye el fondo
+  G.seaEdges = G.edges.filter((e) => e[3]); G.seaSet = new Set(); for (const [a, b] of G.seaEdges) { G.seaSet.add(a + '-' + b); G.seaSet.add(b + '-' + a); }
+  G.bgBuilt = false; cam.z = 1; resize(); // ajusta el lienzo al nuevo ancho del mundo y construye el fondo
+  if (cfg.world) { const home = G.nodes.find((n) => n.owner === 1) || G.nodes[0]; cam.z = Math.max(camBounds().minZ, Math.min(1, camBounds().maxZ)); cam.x = home.x - cv.clientWidth / cam.z / 2; cam.y = home.y - cv.clientHeight / cam.z / 2; clampCam(); }
+  $('#camUI').classList.toggle('hidden', !cfg.world);
   showHud(true);
   if (!cfg.demo) { G.speed = OPTS.speed || 1; $('#btnSpeed').textContent = 'x' + G.speed; }
   setPct(0.5);
@@ -446,7 +523,7 @@ function update(dt) {
       if (n.smoke <= 0) { n.smoke = 0.6 + Math.random() * 0.5; const ch = chimney(n); emit('smoke', ch.x, ch.y, { vx: 6 + Math.random() * 6, vy: -16 - Math.random() * 6, life: 1.8, col: '#ece6dc', size: 3 }); }
     }
   }
-  for (const a of G.armies) { a.dust = (a.dust || 0) - dt; if (a.dust <= 0) { a.dust = 0.16; emit('dust', a.x - (a.fx || 1) * 6, a.y + 9, { vy: -6, life: 0.6, col: '#d9c9a0', size: 4, drag: 1 }); } }
+  for (const a of G.armies) { a.dust = (a.dust || 0) - dt; if (a.dust <= 0 && a.path && G.seaSet && G.seaSet.has(a.path[a.seg] + '-' + a.path[a.seg + 1])) { a.dust = 0.22; emit('dust', a.x - (a.fx || 1) * 14, a.y + 14, { vy: -2, life: 0.9, col: '#ffffff', size: 4, drag: 1.5 }); } else if (a.dust <= 0) { a.dust = 0.16; emit('dust', a.x - (a.fx || 1) * 6, a.y + 9, { vy: -6, life: 0.6, col: '#d9c9a0', size: 4, drag: 1 }); } }
   for (const f of G.fx) f.t += dt;
   G.fx = G.fx.filter((f) => f.t < 1);
 
@@ -479,6 +556,25 @@ function hillTick(dt) {
   if (!h || !h.owner) return;
   G.hillTime[h.owner] += dt;
   if (G.hillTime[h.owner] >= G.goal) endGame(h.owner === 1);
+}
+function drawMini() { // minimapa de Guerra Mundial: terreno, edificios por dueño y recuadro de la vista
+  const mc = $('#mini'); if (!mc || !G || !G.mini) return;
+  if (mc.width !== G.mini.width) { mc.width = G.mini.width; mc.height = G.mini.height; }
+  const c = mc.getContext('2d'), f = mc.width / W; c.clearRect(0, 0, mc.width, mc.height); c.drawImage(G.mini, 0, 0);
+  for (const [a, b] of G.seaEdges || []) { c.strokeStyle = '#ffffff88'; c.lineWidth = 1; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(G.nodes[a].x * f, G.nodes[a].y * f); c.lineTo(G.nodes[b].x * f, G.nodes[b].y * f); c.stroke(); } c.setLineDash([]);
+  for (const n of G.nodes) { c.fillStyle = OWNER_COLOR[n.owner]; c.strokeStyle = '#000'; c.lineWidth = 1; const r = n.type === 'castle' ? 4 : n.type === 'port' ? 3.4 : 2.6; c.beginPath(); if (n.type === 'port') c.rect(n.x * f - r, n.y * f - r, r * 2, r * 2); else c.arc(n.x * f, n.y * f, r, 0, 7); c.fill(); c.stroke(); }
+  for (const a of G.armies) { c.fillStyle = OWNER_COLOR[a.owner]; c.fillRect(a.x * f - 1.5, a.y * f - 1.5, 3, 3); }
+  c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.strokeRect(cam.x * f, cam.y * f, cv.clientWidth / cam.z * f, cv.clientHeight / cam.z * f);
+}
+function miniJump(e) { const mc = $('#mini'), r = mc.getBoundingClientRect(), f = W / r.width; cam.x = (e.clientX - r.left) * f - cv.clientWidth / cam.z / 2; cam.y = (e.clientY - r.top) * f - cv.clientHeight / cam.z / 2; clampCam(); }
+{
+  const mc = $('#mini'); let down = false;
+  mc.addEventListener('pointerdown', (e) => { down = true; mc.setPointerCapture(e.pointerId); miniJump(e); e.stopPropagation(); });
+  mc.addEventListener('pointermove', (e) => { if (down) miniJump(e); });
+  mc.addEventListener('pointerup', () => { down = false; });
+  const zc = (f) => zoomAt(f, cv.clientWidth / 2, cv.clientHeight / 2);
+  $('#zIn').onclick = () => zc(1.3); $('#zOut').onclick = () => zc(1 / 1.3);
+  $('#zFit').onclick = () => { const home = G.nodes.find((n) => n.owner === 1); cam.z = camBounds().minZ; cam.x = 0; cam.y = 0; clampCam(); if (G.fitted && home) { cam.z = 1; cam.x = home.x - cv.clientWidth / 2; cam.y = home.y - cv.clientHeight / 2; clampCam(); } G.fitted = !G.fitted; };
 }
 function updateModeInfo() {
   const el = $('#modeInfo');
@@ -556,7 +652,7 @@ function aiThink(me, dt) {
       if (a >= 3) { srcs.push({ n, a, len: sp.len }); avail += a; }
     }
     if (avail < need) continue;
-    const val = { castle: 3, stable: 2.1, armory: 2.1, village: 1.6, tower: 1.4, mine: 1.9, archers: 1.8, hospital: 1.6 }[t.type] * (t.hill ? 4 : 1) * (t.owner === 1 ? 1.15 : 1);
+    const val = { castle: 3, stable: 2.1, armory: 2.1, village: 1.6, tower: 1.4, mine: 1.9, archers: 1.8, hospital: 1.6, port: 2.0 }[t.type] * (t.hill ? 4 : 1) * (t.owner === 1 ? 1.15 : 1);
     const score = val / (need + 5) * 30 / (1 + srcs.reduce((s, x) => s + x.len, 0) / srcs.length / 250);
     if (!best || score > best.score) best = { id, need, srcs, score };
   }
@@ -578,7 +674,27 @@ let scale = 1, terr = null, terrCtx = null;
 // Calidad adaptable: tope de resolución interna y bajada automática si los fps son bajos
 const Q = { cap: +(localStorage.getItem('battlelands.qcap') || 1.3), low: false, fixed: false };
 Q.low = Q.cap < 1.05;
+const WORLD_W = 2800, WORLD_H = 1800;
+const cam = { x: 0, y: 0, z: 1 }; // Guerra Mundial: cámara (z = píxeles CSS por unidad de mundo)
+const isWorld = () => !!(G && G.cfg && G.cfg.world);
+const camBounds = () => ({ minZ: Math.max(window.innerWidth / W, window.innerHeight / H), maxZ: 1.7 });
+function clampCam() { const vw = cv.clientWidth / cam.z, vh = cv.clientHeight / cam.z; cam.x = Math.max(0, Math.min(W - vw, cam.x)); cam.y = Math.max(0, Math.min(H - vh, cam.y)); }
+function zoomAt(f, sx, sy) { // sx, sy: posición en píxeles CSS dentro del lienzo
+  const wx = cam.x + sx / cam.z, wy = cam.y + sy / cam.z, b = camBounds();
+  cam.z = Math.max(b.minZ, Math.min(b.maxZ, cam.z * f)); cam.x = wx - sx / cam.z; cam.y = wy - sy / cam.z; clampCam();
+}
 function resize() {
+  if (isWorld()) { // el lienzo ocupa toda la ventana; el mapa se mueve con la cámara
+    const vw = window.innerWidth, vh = window.innerHeight, kk = Math.min(window.devicePixelRatio || 1, Q.cap);
+    scale = 1; cv.style.width = vw + 'px'; cv.style.height = vh + 'px'; cv.width = Math.round(vw * kk); cv.height = Math.round(vh * kk); cv._k = kk;
+    const hud = $('#hud'); hud.style.width = vw + 'px'; hud.style.height = vh + 'px';
+    const touch2 = matchMedia('(pointer: coarse)').matches, ui = touch2 ? 1 : Math.max(1, Math.min(1.15, Math.min(vw / 1400, vh / 820)));
+    document.documentElement.style.setProperty('--ui', ui.toFixed(2)); fitPin();
+    hud.style.fontSize = '16px'; hud.classList.toggle('narrow', vw < 700);
+    const b = camBounds(); cam.z = Math.max(b.minZ, Math.min(b.maxZ, cam.z)); clampCam();
+    if (!G.bgBuilt) { G.bgBuilt = true; buildBackground(); }
+    return;
+  }
   refitWorld();
   const touch = matchMedia('(pointer: coarse)').matches; // en táctil no hay mínimos: se ajusta a la pantalla
   const vw = touch ? window.innerWidth : Math.max(window.innerWidth, 900), vh = touch ? window.innerHeight : Math.max(window.innerHeight, 560); // ancho/alto mínimos solo en escritorio
@@ -598,9 +714,12 @@ let rsT = 0;
 window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(resize, 150); });
 
 function buildBackground() {
-  Art.build(G, cv._k, W, H);
+  Art.build(G, G.cfg.world ? 1.1 : cv._k, W, H);
+  if (G.cfg.world) { // minimapa: el terreno reducido, una sola vez
+    const mm = document.createElement('canvas'); mm.width = 220; mm.height = Math.round(220 * H / W); mm.getContext('2d').drawImage(Art.base, 0, 0, mm.width, mm.height); G.mini = mm;
+  }
   if (Art.isl && Art.bi.boats) Art.boats(W, H); else Art.boatLines = [];
-  terr = document.createElement('canvas'); terr.width = 200; terr.height = 128; terrCtx = terr.getContext('2d');
+  terr = document.createElement('canvas'); terr.width = G.cfg.world ? Math.round(W / 6) : 200; terr.height = G.cfg.world ? Math.round(H / 6) : 128; terrCtx = terr.getContext('2d');
   G.terrDirty = true;
 }
 
@@ -709,7 +828,21 @@ function armyPointAt(a, d) {
   const t = pos / dist(G.nodes[i], G.nodes[j]), p = edgePoint(G.nodes, i, j, t), q = edgePoint(G.nodes, i, j, Math.min(1, t + 0.03));
   return { x: p.x, y: p.y + 8, dx: q.x - p.x, dy: q.y - p.y };
 }
+function drawShip(c, a) { // ejército en el mar: viaja en barco
+  const col = OWNER_COLOR[a.owner], t = performance.now() / 1000, p = armyPointAt(a, 0) || { dx: 1, dy: 0 }, f = p.dx >= 0 ? 1 : -1, bob = Math.sin(t * 2.6 + a.x * 0.04) * 1.8, sc = 1 + Math.min(0.55, a.count / 120);
+  c.save(); c.translate(a.x, a.y + 6 + bob); c.scale(f * sc, sc); c.rotate(Math.sin(t * 2.2 + a.y * 0.03) * 0.04); c.lineJoin = 'round'; c.lineCap = 'round';
+  c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(-2, 9, 25, 4.5, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(0,30,60,.25)'; c.beginPath(); c.ellipse(0, 11, 20, 3, 0, 0, 7); c.fill();
+  c.fillStyle = '#7b4a22'; c.strokeStyle = '#1b1208'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-23, -5); c.lineTo(22, -5); c.quadraticCurveTo(19, 7, 7, 9); c.lineTo(-13, 9); c.quadraticCurveTo(-21, 6, -23, -5); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#a56d36'; c.fillRect(-22, -5, 43, 3.4); c.strokeRect(-22, -5, 43, 3.4);
+  c.fillStyle = col; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(-15 + i * 8, 1.5, 2.6, 0, 7); c.fill(); c.stroke(); } // escudos en el casco
+  c.strokeStyle = '#4a2f16'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-1, -5); c.lineTo(-1, -44); c.stroke();
+  c.fillStyle = '#f4eddb'; c.strokeStyle = '#1b1208'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(0, -42); c.quadraticCurveTo(17, -28, 15, -12); c.lineTo(0, -12); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = col; c.fillRect(2, -31, 11, 6); c.fillStyle = col; const wv = Math.sin(t * 6) * 1.6; c.beginPath(); c.moveTo(-1, -44); c.lineTo(-12, -41 + wv); c.lineTo(-1, -37); c.closePath(); c.fill(); c.stroke();
+  c.restore();
+  const t2 = String(Math.round(a.count)); c.font = 'bold 14px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3.5; c.strokeStyle = '#1b1208'; c.strokeText(t2, a.x, a.y - 56 * sc + 6); c.fillStyle = '#fff'; c.fillText(t2, a.x, a.y - 56 * sc + 6);
+}
 function drawArmy(c, a) {
+  if (a.path && G.seaSet && G.seaSet.has(a.path[a.seg] + '-' + a.path[a.seg + 1])) return drawShip(c, a);
   const f = a.fx || 1, t = performance.now() / 1000, col = OWNER_COLOR[a.owner];
   if (a.boss) { c.strokeStyle = '#ff3a2a'; c.lineWidth = 3; c.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 120); c.beginPath(); c.ellipse(a.x - 10 * f, a.y + 4, 40, 24, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
   const knights = a.fast, n = Math.max(1, Math.min(a.boss ? 24 : 150, Math.round(a.count))); // un soldado por cada unidad
@@ -802,9 +935,12 @@ function drawLabel(c, n, x, y) { // placa metálica con el color del dueño
 
 function render() {
   if (!G) return;
-  const c = ctx, k = cv._k, t = performance.now() / 1000;
+  const c = ctx, t = performance.now() / 1000, wm = isWorld(), k = wm ? cv._k * cam.z : cv._k;
+  const vwu = wm ? cv.clientWidth / cam.z : W, vhu = wm ? cv.clientHeight / cam.z : H, vx0 = wm ? cam.x : 0, vy0 = wm ? cam.y : 0;
+  const setW = () => (wm ? c.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k) : c.setTransform(k, 0, 0, k, 0, 0));
+  Art.cam = wm ? { s: k, x: cam.x, y: cam.y, vw: vwu, vh: vhu } : null;
   Art.drawBase(c, t, W, H, Q.low); Art.drawFalls(c, t);
-  c.setTransform(k, 0, 0, k, 0, 0);
+  setW();
   c.imageSmoothingEnabled = true;
   // Alcance de las torres: el único círculo del mapa
   for (const n of G.nodes) {
@@ -813,6 +949,13 @@ function render() {
     const r = towerRange(n), col = n.owner ? OWNER_COLOR[n.owner] : '#e8e2cc', cy = n.y + 16;
     c.fillStyle = col + (n.owner ? '1c' : '12'); c.beginPath(); c.arc(n.x, cy, r, 0, 7); c.fill();
     c.strokeStyle = col + (n.owner ? 'cc' : '88'); c.lineWidth = 2.6; c.setLineDash([9, 7]); c.lineDashOffset = -performance.now() / 90; c.beginPath(); c.arc(n.x, cy, r, 0, 7); c.stroke(); c.setLineDash([]);
+  }
+  // Rutas marítimas entre puertos
+  if (G.seaEdges) for (const [a, b] of G.seaEdges) {
+    const A = G.nodes[a], B = G.nodes[b]; if (Math.max(A.x, B.x) < vx0 - 80 || Math.min(A.x, B.x) > vx0 + vwu + 80 || Math.max(A.y, B.y) < vy0 - 80 || Math.min(A.y, B.y) > vy0 + vhu + 80) continue;
+    const sel = G.selected.has(a) || G.selected.has(b);
+    c.strokeStyle = sel ? '#ffffffdd' : '#ffffff66'; c.lineWidth = sel ? 4 : 3; c.lineCap = 'round'; c.setLineDash([1, 13]); c.lineDashOffset = -performance.now() / 70;
+    c.beginPath(); for (let i = 0; i <= 48; i++) { const p = edgePoint(G.nodes, a, b, i / 48); i ? c.lineTo(p.x, p.y + 8) : c.moveTo(p.x, p.y + 8); } c.stroke(); c.setLineDash([]);
   }
   // Línea de arrastre
   if (G.drag) {
@@ -873,7 +1016,7 @@ function render() {
     drawLabel(c, n, n.x, n.y + 31 + (n.wall ? 24 : 0));
   }
   if (!Q.low) { // clima y nubes: se desactivan en calidad baja
-    Art.drawAmbient(c, performance.now() / 1000, W, H); c.setTransform(k, 0, 0, k, 0, 0);
+    Art.drawAmbient(c, performance.now() / 1000, W, H); setW();
     const tt = performance.now() / 1000; c.fillStyle = 'rgba(0,25,50,0.09)';
     for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(((tt * 7 + i * 420) % (W + 500)) - 250, 130 + i * 190, 150, 52, 0, 0, 7); c.fill(); }
   }
@@ -897,16 +1040,18 @@ function render() {
   }
   if (G.casting === 'meteor') { c.strokeStyle = '#ff9f3a'; c.fillStyle = '#ff9f3a22'; c.lineWidth = 3; c.setLineDash([8, 6]); c.beginPath(); c.arc(G.mouse.x, G.mouse.y, 85, 0, 7); c.fill(); c.stroke(); c.setLineDash([]); }
   if (G.casting === 'eye') { const hn = nodeAt(G.mouse.x, G.mouse.y); if (hn && hn.owner !== 1) { c.strokeStyle = '#c58bff'; c.lineWidth = 4; c.beginPath(); c.ellipse(hn.x, hn.y + 16, 52, 28, 0, 0, 7); c.stroke(); } }
-  if (G.flash && performance.now() - G.flash < 350) { c.fillStyle = `rgba(255,240,200,${0.55 * (1 - (performance.now() - G.flash) / 350)})`; c.fillRect(0, 0, W, H); }
+  if (G.flash && performance.now() - G.flash < 350) { c.fillStyle = `rgba(255,240,200,${0.55 * (1 - (performance.now() - G.flash) / 350)})`; c.fillRect(vx0, vy0, vwu, vhu); }
   if (G.paused && !G.over) {
-    c.fillStyle = '#0008'; c.fillRect(0, 0, W, H);
-    c.fillStyle = '#fff'; c.font = 'bold 48px Georgia'; c.textAlign = 'center'; c.fillText('PAUSA', W / 2, H / 2);
+    c.fillStyle = '#0008'; c.fillRect(vx0, vy0, vwu, vhu);
+    c.fillStyle = '#fff'; c.font = 'bold 48px Georgia'; c.textAlign = 'center'; c.fillText('PAUSA', vx0 + vwu / 2, vy0 + vhu / 2);
   }
+  if (wm) drawMini();
 }
 
 // ───────────────────────── Entrada ─────────────────────────
 function toWorld(e) {
   const r = cv.getBoundingClientRect();
+  if (isWorld()) return { x: cam.x + (e.clientX - r.left) / cam.z, y: cam.y + (e.clientY - r.top) / cam.z };
   return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
 }
 function nodeAt(x, y) {
@@ -934,6 +1079,9 @@ function sendSelected(targetId) {
   return sent;
 }
 
+const ptrs = new Map();
+cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); if (G) { G.pan = null; G.pinch = 0; } });
+cv.addEventListener('wheel', (e) => { if (!isWorld()) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0014), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 cv.addEventListener('pointerdown', (e) => {
   if (!G || G.over || G.paused) return;
   cv.setPointerCapture(e.pointerId);
@@ -944,15 +1092,31 @@ cv.addEventListener('pointerdown', (e) => {
   const wb = G.casting ? null : wallBtnAt(p.x, p.y);
   if (wb) { if (buildWall(wb)) G.terrDirty = true; updateInfo(); return; }
   if (ub) { if (upgradeNode(ub)) { Sound.up(); G.terrDirty = true; } updateInfo(); return; }
+  if (isWorld()) { // cámara: dos dedos = zoom; arrastrar sobre terreno vacío (o botón central) = mover el mapa
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; G.pinch = Math.hypot(a.x - b.x, a.y - b.y); G.pan = null; G.pdown = null; G.drag = null; G.dragSel = null; return; }
+    if (e.button === 1 || (!n && !G.casting)) G.pan = { sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+  }
   if (G.casting) { G.pdown = { x: p.x, y: p.y, node: n }; return; }
   G.pdown = { x: p.x, y: p.y, node: n };
   if (n && n.owner === 1) { G.drag = { from: n.id }; G.dragSel = new Set([n.id]); }
 });
 cv.addEventListener('pointermove', (e) => {
-  if (!G) return; G.mouse = toWorld(e);
+  if (!G) return;
+  if (isWorld() && ptrs.has(e.pointerId)) {
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2 && G.pinch) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), r = cv.getBoundingClientRect(); zoomAt(d / G.pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); G.pinch = d; return; }
+  }
+  if (G.pan) {
+    const dx = e.clientX - G.pan.sx, dy = e.clientY - G.pan.sy;
+    if (G.pan.moved || Math.hypot(dx, dy) > 7) { G.pan.moved = true; G.drag = null; G.dragSel = null; cam.x = G.pan.cx - dx / cam.z; cam.y = G.pan.cy - dy / cam.z; clampCam(); }
+  }
+  G.mouse = toWorld(e);
   if (G.drag && G.dragSel) { const h = nodeAt(G.mouse.x, G.mouse.y); if (h && h.owner === 1) G.dragSel.add(h.id); } // al arrastrar sobre tus edificios se van sumando
 });
 cv.addEventListener('pointerup', (e) => {
+  ptrs.delete(e.pointerId); if (G && ptrs.size < 2) G.pinch = 0;
+  if (G && G.pan) { const mv = G.pan.moved; G.pan = null; if (mv) { G.pdown = null; return; } }
   if (!G || G.over || G.paused || !G.pdown) return;
   const p = toWorld(e), n = nodeAt(p.x, p.y), down = G.pdown;
   G.pdown = null; const drag = G.drag; G.drag = null;
@@ -989,6 +1153,8 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'u') upgradeSelected();
   else if (k === 'a') selectAll();
   else if (k === 'f') cycleSpeed();
+  else if (isWorld() && k.startsWith('arrow')) { e.preventDefault(); const d = 70 / cam.z; if (k === 'arrowleft') cam.x -= d; else if (k === 'arrowright') cam.x += d; else if (k === 'arrowup') cam.y -= d; else cam.y += d; clampCam(); }
+  else if (isWorld() && (k === '+' || k === '=' || k === '-' || k === '_')) zoomAt(k === '-' || k === '_' ? 1 / 1.25 : 1.25, cv.clientWidth / 2, cv.clientHeight / 2);
   else if (k === 'escape') { if (G.casting || G.selected.size) { G.casting = null; spellMarks(); G.selected.clear(); updateInfo(); } else pauseMenu(); }
   else if (k === 'q') castSpell('eye'); else if (k === 'w') castSpell('meteor'); else if (k === 'e') castSpell('haste');
 });
@@ -1337,11 +1503,11 @@ function trophyScreen() {
 }
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date());
-  const info = { survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', imperio: 'Autonivel · murallas · minas', limitados: 'Reserva fija', conquest: (() => { const q = cqLoad(); return q ? `Turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `✔ Hoy: ${fmtTime(s.daily[key])}` : `🔥 Racha ${dailyStreak(s)}` };
-  const icon = { survival: '🌊', koth: '👑', daily: '📅', conquest: '🗺', imperio: '🏯', limitados: '🪖', rogue: '🃏' };
+  const info = { survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', imperio: 'Autonivel · murallas · minas', limitados: 'Reserva fija', mundial: 'Islas y barcos', conquest: (() => { const q = cqLoad(); return q ? `Turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `✔ Hoy: ${fmtTime(s.daily[key])}` : `🔥 Racha ${dailyStreak(s)}` };
+  const icon = { survival: '🌊', koth: '👑', daily: '📅', conquest: '🗺', imperio: '🏯', limitados: '🪖', mundial: '🌍', rogue: '🃏' };
   const list = MODES.filter((m) => m.id !== 'campaign' && m.id !== 'skirmish');
   screen(`<h2>Modos avanzados</h2><p class="sub">Variantes con reglas propias de BattleLands. El Modo Original (Campaña y Escaramuza) no cambia.</p><div class="grid">${list.map((m) => `<div class="card mode ${m.ready ? '' : 'soon'}" data-id="${m.id}"><span class="bi">${icon[m.id]}</span><b>${m.name}</b><small>${m.ready ? info[m.id] : 'Próximamente'}</small></div>`).join('')}</div><button id="back">Volver</button>`);
-  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen, imperio: imperioScreen, limitados: limitedScreen })[el.dataset.id]());
+  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen, imperio: imperioScreen, limitados: limitedScreen, mundial: worldScreen })[el.dataset.id]());
   $('#back').onclick = menuScreen;
 }
 function survivalScreen() {
@@ -1493,6 +1659,18 @@ function limitedScreen() {
     <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
   $('#go').onclick = () => {
     hideScreen(); newGame({ mode: 'skirmish', label: 'Soldados Limitados', n: Math.max(+$('#sN').value, 2 * +$('#sEn').value + 8), enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 500, rules: { limited: +$('#sRes').value } });
+  };
+  $('#back').onclick = modesScreen;
+}
+function worldScreen() {
+  screen(`<h2>🌍 Guerra Mundial</h2><p class="sub">Un archipiélago <b>enorme</b>: mueve el mapa (arrastra el terreno, flechas o el minimapa) y acércate o aléjate con la rueda del ratón o los botones ＋ －. Cada reino nace en una isla; para llegar a otras islas hay que conquistar <b>puertos</b> ⚓ y enviar <b>barcos</b> por las rutas marítimas. Incluye minas, arqueros y hospitales.</p><div class="row">
+    <label>Enemigos<select id="sEn"><option>1</option><option selected>2</option><option>3</option></select></label>
+    <label>Islas<select id="sIs"><option>5</option><option selected>7</option><option>9</option></select></label>
+    <label>Dificultad<select id="sDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
+    <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
+    <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
+  $('#go').onclick = () => {
+    hideScreen(); newGame({ mode: 'skirmish', label: 'Guerra Mundial', world: true, biome: 'isla', n: 40, enemies: +$('#sEn').value, islands: +$('#sIs').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 900, mines: 0.12, archers: 0.1, hospitals: 0.08, rules: { world: true, mines: true, hospital: true } });
   };
   $('#back').onclick = modesScreen;
 }
@@ -1657,6 +1835,6 @@ menuScreen();
 requestAnimationFrame(frame);
 
 // Exponer para pruebas automáticas
-window.BL = { Q, rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
+window.BL = { Q, cam, zoomAt, clampCam, isWorld, worldMap,  rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
 
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button,.card,.cnode')) Sound.click(); }, true);

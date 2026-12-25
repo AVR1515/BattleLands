@@ -593,6 +593,55 @@
     fringe(c, R, 48, 16, 55);
   }
 
+
+  // ── Puerto (Guerra Mundial): almacén de madera con muelle, grúa y barco amarrado ──
+  function port(c, roof, lvl, owner, R) {
+    ground(c, R, 48, 14);
+    const bx = 14, bw = 48, wt = 58, bt = BASE - 2;
+    const plank = (x, y, w, h, base) => { for (let i = 0; i < w; i += 5) { c.fillStyle = shade(base, ((i / 5) % 2 ? -0.06 : 0.04) + (R() - 0.5) * 0.06); c.fillRect(x + i, y, Math.min(5, w - i), h); } c.strokeStyle = 'rgba(40,22,8,.35)'; c.lineWidth = 0.6; for (let i = 5; i < w; i += 5) { c.beginPath(); c.moveTo(x + i, y); c.lineTo(x + i, y + h); c.stroke(); } };
+    // muelle: tablones sobre pilotes que entran en el agua
+    const dockY = bt - 2, dockH = 9;
+    c.fillStyle = '#4a2f16'; c.strokeStyle = INK; c.lineWidth = 0.9; for (const px of [66, 80, 94, 106]) { c.fillRect(px - 1.8, dockY + dockH - 2, 3.6, 11); c.strokeRect(px - 1.8, dockY + dockH - 2, 3.6, 11); }
+    plank(60, dockY, 54, dockH, '#a87a44'); c.strokeStyle = INK; c.lineWidth = 1.1; c.strokeRect(60, dockY, 54, dockH);
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(60, dockY + dockH - 3, 54, 3);
+    // barco amarrado (a partir del nivel 2 más grande)
+    const bs = lvl >= 4 ? 1.25 : lvl >= 2 ? 1.05 : 0.85, bxm = 100, byw = dockY + dockH + 9;
+    c.save(); c.translate(bxm, byw); c.scale(bs, bs);
+    c.fillStyle = '#7b4a22'; c.strokeStyle = INK; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-17, -9); c.lineTo(15, -9); c.quadraticCurveTo(13, 3, 4, 5); c.lineTo(-10, 5); c.quadraticCurveTo(-16, 2, -17, -9); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#a56d36'; c.fillRect(-16, -9, 30, 3); c.strokeRect(-16, -9, 30, 3);
+    c.strokeStyle = '#4a2f16'; c.lineWidth = 2; c.beginPath(); c.moveTo(-1, -9); c.lineTo(-1, -42); c.stroke();
+    c.fillStyle = '#f1ead6'; c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.moveTo(0, -40); c.quadraticCurveTo(13, -28, 11, -14); c.lineTo(0, -14); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = roof; c.fillRect(1.5, -30, 8, 4);
+    c.fillStyle = roof; c.beginPath(); c.moveTo(-1, -42); c.lineTo(-9, -39); c.lineTo(-1, -36); c.closePath(); c.fill(); c.stroke();
+    c.restore();
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(bxm - 2, byw + 5, 22 * bs, 3, 0, 0, 7); c.fill();
+    // almacén de madera con zócalo de piedra
+    const body = () => { c.beginPath(); c.rect(bx, wt, bw, bt - wt); };
+    c.save(); body(); c.clip(); plank(bx, wt, bw, bt - wt, '#9a6a3a'); cyl(c, bx, wt, bw, bt - wt, 0.2, 0.34); aoBottom(c, bx, bt - 12, bw, 12, 0.4);
+    c.fillStyle = '#9a9488'; c.fillRect(bx, bt - 8, bw, 8); bricks(c, bx, bt - 8, bw, 8, '#9a9488', R, 4.5, 8); c.restore(); outline(c, body, 1.4);
+    c.fillStyle = '#4a2f16'; c.fillRect(bx, wt, 3, bt - wt); c.fillRect(bx + bw - 3, wt, 3, bt - wt);
+    const dx = 38; arch(c, dx, bt, 16, 22); c.fillStyle = '#2e2010'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1; c.stroke();
+    arch(c, dx, bt, 13, 20); c.fillStyle = lg(c, dx - 7, 0, dx + 7, 0, '#7c512a', '#4b2f16'); c.fill(); c.strokeStyle = 'rgba(30,16,6,.6)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(dx, bt - 20); c.lineTo(dx, bt); c.stroke();
+    c.fillStyle = '#dfe8ec'; c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.arc(dx, wt + 9, 4.4, 0, 7); c.fill(); c.stroke(); // ancla
+    c.strokeStyle = '#2b3a48'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(dx, wt + 6); c.lineTo(dx, wt + 13); c.moveTo(dx - 3, wt + 9); c.lineTo(dx + 3, wt + 9); c.moveTo(dx - 3.4, wt + 12); c.quadraticCurveTo(dx, wt + 15, dx + 3.4, wt + 12); c.stroke();
+    const rp = () => { c.beginPath(); c.moveTo(bx - 6, wt + 2); c.lineTo(bx + bw / 2, wt - 20); c.lineTo(bx + bw + 6, wt + 2); c.closePath(); };
+    tiles(c, rp, [bx - 6, wt - 20, bx + bw + 6, wt + 2], roof, R, 3.6, 5.4); roofShade(c, rp, bx + bw / 2, bx - 6, bx + bw + 6); outline(c, rp, 1.4);
+    if (lvl >= 3) { c.strokeStyle = '#e9c54a'; c.lineWidth = 2; c.beginPath(); c.moveTo(bx - 6, wt + 2); c.lineTo(bx + bw / 2, wt - 20); c.lineTo(bx + bw + 6, wt + 2); c.stroke(); }
+    // grúa de carga (nivel 3+)
+    if (lvl >= 3) {
+      c.strokeStyle = '#5e3d1c'; c.lineWidth = 3; c.beginPath(); c.moveTo(70, dockY + 1); c.lineTo(70, dockY - 36); c.stroke();
+      c.lineWidth = 2.4; c.beginPath(); c.moveTo(70, dockY - 36); c.lineTo(88, dockY - 30); c.moveTo(70, dockY - 22); c.lineTo(80, dockY - 31); c.stroke();
+      c.strokeStyle = '#d8c9a8'; c.lineWidth = 1; c.beginPath(); c.moveTo(87, dockY - 30); c.lineTo(87, dockY - 18); c.stroke();
+      c.fillStyle = '#8a5a2c'; c.strokeStyle = INK; c.lineWidth = 0.9; c.fillRect(83, dockY - 18, 9, 7); c.strokeRect(83, dockY - 18, 9, 7);
+    }
+    // cajas y barriles
+    c.fillStyle = '#b4854a'; c.strokeStyle = INK; c.lineWidth = 0.9; c.fillRect(64, dockY - 8, 9, 9); c.strokeRect(64, dockY - 8, 9, 9); c.beginPath(); c.moveTo(64, dockY - 8); c.lineTo(73, dockY + 1); c.moveTo(73, dockY - 8); c.lineTo(64, dockY + 1); c.stroke();
+    if (lvl >= 2) { c.fillRect(74, dockY - 5, 7, 6); c.strokeRect(74, dockY - 5, 7, 6); }
+    barrel(c, 8, bt + 3, 0.8);
+    if (lvl >= 5) { c.fillStyle = roof; c.strokeStyle = INK; c.lineWidth = 0.9; for (const sx of [bx + 8, bx + bw - 8]) { c.beginPath(); c.moveTo(sx - 3.5, wt - 2); c.lineTo(sx + 3.5, wt - 2); c.lineTo(sx + 3.5, wt + 10); c.lineTo(sx, wt + 7); c.lineTo(sx - 3.5, wt + 10); c.closePath(); c.fill(); c.stroke(); } }
+    fringe(c, R, 48, 16, 55);
+  }
+
   // ── Hospital (modos avanzados): casa encalada con cruz roja, huerto de hierbas y camilla ──
   function hospital(c, roof, lvl, owner, R) {
     ground(c, R, 48, 14);
@@ -638,6 +687,7 @@
     if (type === 'armory') return [55, 31];
     if (type === 'archers') return [54, 32];
     if (type === 'hospital') return [55, 28];
+    if (type === 'port') return [38, 34];
     return [54, 20];
   };
 
@@ -647,7 +697,7 @@
     const SZ = 110, SS = 1.5, o = mkCanvas(Math.ceil(SZ * this.K * SS), Math.ceil(SZ * this.K * SS)), c = o.getContext('2d');
     c.scale(this.K * SS, this.K * SS);
     const R = rngf(hash(key) || 1);
-    ({ village, farm, mine, tower, castle, stable, armory, archers, hospital })[type].call(Art, c, ROOF[owner], lvl, owner, R);
+    ({ village, farm, mine, tower, castle, stable, armory, archers, hospital, port })[type].call(Art, c, ROOF[owner], lvl, owner, R);
     return (this.sprites[key] = o);
   };
 

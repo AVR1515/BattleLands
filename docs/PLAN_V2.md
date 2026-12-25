@@ -30,3 +30,9 @@ Decisión: el juego actual pasa a llamarse **Modo Original** y se mantiene idén
 
 ## Fase 4 — Más modos avanzados
 Rogue-lite (reliquias), héroes, multijugador local, editor de mapas.
+
+## Guerra Mundial (modo avanzado) — HECHO
+- Mapa enorme (2800×1800) con cámara: arrastrar el terreno / flechas / minimapa para moverse; rueda, pellizco, `+`/`-` o botones ＋ － ⌂ para el zoom (0,46×–1,7×).
+- Archipiélago de 5–9 islas; cada isla tiene su red de caminos. Entre islas solo hay **rutas marítimas entre puertos** (`TYPES.port`, sprite propio); los ejércitos que las cruzan se dibujan como barcos.
+- La IA cruza el mar usando las mismas rutas. Reglas: `{ world, mines, hospital }` + arqueros/hospitales neutrales.
+- Pendiente: ajustar el balance (nº de puertos, velocidad de los barcos), puertos con defensa propia, niebla de guerra opcional.
