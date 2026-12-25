@@ -100,4 +100,4 @@ Se unificó la rejilla del HUD: la barra de dominio, la medalla de porcentaje y 
 - **Extra (hecho):** Modo daltónico en Opciones (paleta Okabe-Ito para edificios, ejércitos y barra de dominio; `OPTS.cb`).
 - **Extra (hecho):** Pista en Desafíos tácticos (botón «💡 Pista»: marca el siguiente envío de la solución registrada; con pista, máximo ★★). `tests/phase9.js`.
 - **Extra (hecho):** Campaña: corona 👑 en el jefe de cada región y botón «Repasar historia».
-- **Versionado (hecho):** desde `v1.9.0` el juego lleva número de versión (`VERSION` en `game.js`, `version.json`, caché del `sw.js`), visible en el menú y en Opciones. Historial y procedimiento en `CHANGELOG.md`. Tag git `v1.9.0`.
+- **Versionado (hecho):** desde `v1.9.0` el juego lleva número de versión (`VERSION` en `game.js`, `version.json`, caché del `sw.js`), visible en el menú y en Opciones. Historial y procedimiento en `CHANGELOG.md`. El tag git `v1.9.0` (commit `ade12a7`) debe crearse desde GitHub (Releases), porque desde la sesión no se pudo subir.
