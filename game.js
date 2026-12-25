@@ -208,7 +208,7 @@ function worldMap(cfg) {
   pairs.sort((a, b) => a[2] - b[2]);
   const par = isl.map((_, i) => i), find = (x) => (par[x] === x ? x : (par[x] = find(par[x]))), links = [];
   for (const p of pairs) if (find(p[0]) !== find(p[1])) { par[find(p[0])] = find(p[1]); links.push(p); isl[p[0]].links++; isl[p[1]].links++; }
-  for (const p of pairs) if (!links.includes(p) && p[2] < sp * 1.45 && isl[p[0]].links < 3 && isl[p[1]].links < 3) { links.push(p); isl[p[0]].links++; isl[p[1]].links++; }
+  for (const p of pairs) if (!links.includes(p) && p[2] < sp * 1.25 && isl[p[0]].links < 3 && isl[p[1]].links < 3) { links.push(p); isl[p[0]].links++; isl[p[1]].links++; }
   const portFor = (I, toward) => { // el edificio de la isla más cercano a la otra isla
     const ang = Math.atan2(toward.cy - I.cy, toward.cx - I.cx);
     let best = null, bs = -1e9; for (const id of I.ids) { const n = nodes[id], s = (n.x - I.cx) * Math.cos(ang) + (n.y - I.cy) * Math.sin(ang) + (n.type === 'port' ? 80 : 0); if (s > bs) { bs = s; best = n; } }
@@ -407,6 +407,7 @@ function hospitalRecover(owner, dead) { // el hospital devuelve una parte de las
 }
 function imperioTick(dt) {
   let inc = 0;
+  if (rule('walls')) for (const o in G.owners) if (+o !== 1 && G.owners[o].ai) G.owners[o].gold += 0.6 * dt; // ingresos de la IA para sus murallas
   if (G.rules.limited && G.time > 45) { // hambruna: pasado un tiempo, las guarniciones ociosas se van desgastando; hay que conquistar para sobrevivir
     const h = 0.025 * (1 + (G.time - 45) / 90) * dt;
     for (const n of G.nodes) { if (!n.owner || (G.surv && n.owner === 2)) continue; const fl = G.owners[n.owner].reserve < 1 ? 0 : 3; if (n.troops > fl) n.troops = Math.max(fl, n.troops - h * (0.5 + n.troops / 20)); }
@@ -630,6 +631,10 @@ function aiThink(me, dt) {
   const calm = (n) => !G.adj[n.id].some((e) => { const o = G.nodes[e.to]; return o.owner !== me && o.owner !== 0 && o.troops > n.troops * 0.8; });
   const ups = mine.filter((n) => canUpgrade(n) && n.troops >= nodeCap(n) * 0.9 && calm(n)).sort((a, b) => TYPES[b.type].prod[b.lvl - 1] - TYPES[a.type].prod[a.lvl - 1]);
   if (ups.length && G.time > 8) upgradeNode(ups[0]);
+  if (rule('walls') && me !== 1) { // Imperio: la IA también fortifica los edificios de la frontera con su oro
+    const wn = mine.filter((n) => (n.wall || 0) < 2 && n.troops >= 8 && G.adj[n.id].some((e) => { const o = G.nodes[e.to]; return o.owner && o.owner !== me; })).sort((a, b) => b.troops - a.troops)[0];
+    if (wn && ow.gold >= WALL_COST[wn.wall || 0]) { ow.gold -= WALL_COST[wn.wall || 0]; wn.wall = (wn.wall || 0) + 1; wn.pop = 0.4; addFx(wn.x, wn.y, '🧱', '#d8d0c0'); }
+  }
   const hostile = (n) => n.owner !== me;
   const isFront = (n) => G.adj[n.id].some((e) => hostile(G.nodes[e.to]));
   const front = mine.filter(isFront);
@@ -1669,6 +1674,9 @@ function limitedScreen() {
   };
   $('#back').onclick = modesScreen;
 }
+function loadingThen(msg, fn) { // el mapa enorme tarda unos segundos en construirse: se avisa antes de bloquear la pestaña
+  toast(msg); requestAnimationFrame(() => setTimeout(fn, 60));
+}
 function worldScreen() {
   screen(`<h2>🌍 Guerra Mundial</h2><p class="sub">Un archipiélago <b>enorme</b>: mueve el mapa (arrastra el terreno, flechas o el minimapa) y acércate o aléjate con la rueda del ratón o los botones ＋ －. Cada reino nace en una isla; para llegar a otras islas hay que conquistar <b>puertos</b> ⚓ y enviar <b>barcos</b> por las rutas marítimas. Incluye minas, arqueros y hospitales.</p><div class="row">
     <label>Enemigos<select id="sEn"><option>1</option><option selected>2</option><option>3</option></select></label>
@@ -1677,7 +1685,8 @@ function worldScreen() {
     <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
     <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
   $('#go').onclick = () => {
-    hideScreen(); newGame({ mode: 'skirmish', label: 'Guerra Mundial', world: true, biome: 'isla', n: 40, enemies: +$('#sEn').value, islands: +$('#sIs').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 900, mines: 0.12, archers: 0.1, hospitals: 0.08, rules: { world: true, mines: true, hospital: true } });
+    const go = () => { hideScreen(); newGame({ mode: 'skirmish', label: 'Guerra Mundial', world: true, biome: 'isla', n: 40, enemies: +$('#sEn').value, islands: +$('#sIs').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 900, mines: 0.12, archers: 0.1, hospitals: 0.08, rules: { world: true, mines: true, hospital: true } }); };
+    $('#go').disabled = true; $('#go').textContent = '⏳ Construyendo el mundo…'; loadingThen('🌍 Construyendo el mundo…', go);
   };
   $('#back').onclick = modesScreen;
 }
