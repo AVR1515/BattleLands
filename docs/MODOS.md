@@ -1,0 +1,33 @@
+# Modos de juego: análisis y decisiones
+
+Objetivo: que cada modo tenga un propósito claro y que la card del menú Modos lo explique sin abrirla (etiqueta, objetivo, datos rápidos y progreso).
+
+## Catálogo actual (8)
+
+| Modo | Etiqueta | Objetivo |
+|---|---|---|
+| Campaña | Historia | 54 niveles en 6 mundos (Bosque, Desierto, Iceberg, Islas, Volcán, Cerezos). Estrellas por rapidez. |
+| Expedición | Roguelike | Run de 8 batallas; tras cada victoria se elige 1 de 3 reliquias; si caes termina. Jefes en la 4 y la 8. |
+| Supervivencia | Resistencia | Oleadas con tipos distintos (horda, jinetes, blindada, enjambre) y jefe cada 5. Récord de oleada. |
+| Rey de la Colina | Territorio | Mantener el trono central N segundos. |
+| Desafío diario | Cada día | Mismo mapa para todos cada fecha; racha de 7 días y recompensa diaria. |
+| Conquista del Reino | Estrategia | Meta-mapa por turnos de 12 regiones con bonos permanentes. |
+| Guerra Mundial | Gran escala | Archipiélago enorme, puertos y barcos. |
+| Batalla personalizada | A tu medida | Partida configurable. Reglas: Clásicas, Imperio o Reserva limitada. |
+
+## Fusiones y eliminaciones
+
+- **Escaramuza** → renombrada **Batalla personalizada** (el nombre anterior no describía que es el modo configurable).
+- **Imperio** y **Soldados Limitados** eran la misma partida libre con un conjunto de reglas distinto. Se fusionan en Batalla personalizada como selector "Reglas". Se conserva toda la funcionalidad y se eliminan dos cards casi iguales.
+- **Campaña** entra en la lista de Modos (antes solo estaba en el botón Jugar del lobby).
+- Se mantienen separados Conquista del Reino y Campaña (uno es meta-mapa por turnos, el otro niveles sueltos) y Rey de la Colina (objetivo distinto: tiempo en el trono).
+
+## Desafío diario: estado
+
+Implementado: mapa y rivales deterministas por fecha, mejor tiempo del día, racha, estrellas, texto para compartir, recompensa de oro (50 + 10 por día de racha, máx. 100, una vez al día) y tira de 7 días.
+No implementado: **ranking global** (requiere servidor); hoy la comparación es compartir el resultado.
+
+## Expedición: reliquias
+
+Estandarte de guerra (+15 % fuerza), Botas aladas (+20 % velocidad), Cuerno de abundancia (+15 % producción), Escudo ancestral (+15 % defensa), Guardia real (+10 soldados), Cofre del tesoro (+60 oro por batalla), Grimorio (hechizos −30 %), Reclutas veteranos (+40 % soldados iniciales), Martillo del herrero (+25 % fuerza, −10 % velocidad).
+La run se guarda en `localStorage` (`battlelands.rogue`) y se puede continuar.

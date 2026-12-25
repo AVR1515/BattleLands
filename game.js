@@ -38,26 +38,26 @@ const WORLDS = [
   { id: 'desierto', name: 'Desierto', biome: 'desierto', icon: '🏜️', names: ['Primer oasis', 'Dunas ardientes', 'Ruinas de arena', 'Caravana perdida', 'Cañón rojo', 'Tormenta de arena', 'Ciudad dorada', 'Sol de plomo', 'El sultán'] },
   { id: 'iceberg',  name: 'Iceberg',  biome: 'nieve',    alt: { 0: 'glaciar', 5: 'glaciar' }, icon: '🧊', names: ['Banquisa', 'Viento blanco', 'Pico helado', 'Cueva de hielo', 'Ventisca', 'Paso congelado', 'Fortín de escarcha', 'Noche polar', 'Rey del hielo'] },
   { id: 'islas',    name: 'Islas',    biome: 'isla',     alt: { 5: 'volcan', 7: 'glaciar' }, icon: '🏝️', names: ['Playa tranquila', 'Archipiélago', 'Laguna azul', 'Bahía de piratas', 'Arrecife', 'Isla volcánica', 'Puerto fortificado', 'Marea alta', 'Señor de las islas'] },
+  { id: 'volcan',   name: 'Volcán',   biome: 'volcan',   alt: { 2: 'desierto', 6: 'glaciar' }, icon: '🌋', names: ['Falda ceniza', 'Río de lava', 'Cráter dormido', 'Forja infernal', 'Tormenta de ceniza', 'Puente de obsidiana', 'Fortaleza ígnea', 'Noche de brasas', 'El rey del fuego'] },
+  { id: 'sakura',   name: 'Cerezos',  biome: 'sakura',   alt: { 3: 'pantano', 5: 'pantano', 7: 'verde' }, icon: '🌸', names: ['Jardín del alba', 'Puente rojo', 'Templo flotante', 'Ciénaga de niebla', 'Pétalos al viento', 'Aldea escondida', 'Santuario antiguo', 'Luna de cerezos', 'La emperatriz'] },
 ];
 const MISSIONS = [];
 WORLDS.forEach((w, wi) => w.names.forEach((name, j) => {
-  const n = 8 + j + wi * 3, enemies = wi === 0 ? (j < 4 ? 1 : 2) : wi === 1 ? (j < 3 ? 1 : j < 6 ? 2 : 3) : (j < 2 ? 2 : j < 6 ? 3 : wi === 3 ? 5 : 4);
+  const n = Math.min(30, 8 + j + wi * 3), enemies = wi >= 4 ? (j < 2 ? 3 : j < 5 ? 4 : j < 8 ? 5 : 6) : wi === 0 ? (j < 4 ? 1 : 2) : wi === 1 ? (j < 3 ? 1 : j < 6 ? 2 : 3) : (j < 2 ? 2 : j < 6 ? 3 : wi === 3 ? 5 : 4);
   MISSIONS.push({ name, world: wi, level: j, biome: (w.alt && w.alt[j]) || w.biome, n, enemies, neutral: +(0.7 + 0.04 * j + 0.05 * wi).toFixed(2), towers: +(0.12 + 0.02 * wi + (j > 5 ? 0.04 : 0)).toFixed(2),
     par: 90 + n * 12 + enemies * 45, seed: 100 * wi + 7 * j + 13, diff: 0,
     desc: `${enemies} ${enemies > 1 ? 'ejércitos enemigos' : 'ejército enemigo'} · ${n} edificios.` });
 }));
 // Registro de modos: aquí se enchufarán los modos futuros (ver ROADMAP, Fase 4).
-const MODES = [
-  { id: 'campaign', name: 'Campaña', desc: '36 niveles', ready: true },
-  { id: 'skirmish', name: 'Escaramuza', desc: 'Mapa aleatorio', ready: true },
-  { id: 'survival', name: 'Supervivencia', desc: 'Oleadas infinitas', ready: true },
-  { id: 'koth', name: 'Rey de la Colina', desc: 'Domina el trono', ready: true },
-  { id: 'daily', name: 'Desafío diario', desc: 'Un mapa por día', ready: true },
-  { id: 'conquest', name: 'Conquista del Reino', desc: 'Meta-mapa por turnos', ready: true },
-  { id: 'mundial', name: 'Guerra Mundial', desc: 'Mapa enorme, islas y barcos', ready: true },
-  { id: 'limitados', name: 'Soldados Limitados', desc: 'Reserva fija de soldados', ready: true },
-  { id: 'imperio', name: 'Imperio', desc: 'Autonivel, murallas y edificios nuevos', ready: true },
-  { id: 'rogue', name: 'Rogue-lite', desc: 'Reliquias', ready: false },
+const MODES = [ // tag = etiqueta corta; goal = qué hay que hacer (se muestra en la card); meta = datos rápidos
+  { id: 'campaign', name: 'Campaña', tag: 'Historia', desc: '54 niveles en 6 mundos', goal: 'Conquista todos los edificios enemigos. Ganas estrellas según tu rapidez y desbloqueas el siguiente nivel.', meta: ['1 jugador', '5–10 min'], ready: true },
+  { id: 'rogue', name: 'Expedición', tag: 'Roguelike', desc: 'Una run, sin segundas oportunidades', goal: 'Encadena batallas cada vez más duras. Tras cada victoria eliges una reliquia con poderes. Si caes, la expedición termina.', meta: ['1 jugador', 'Run de 8 batallas'], ready: true },
+  { id: 'survival', name: 'Supervivencia', tag: 'Resistencia', desc: 'Oleadas y jefes', goal: 'Una horda te ataca en oleadas cada vez más fuertes, con jefes. Aguanta lo máximo posible y bate tu récord.', meta: ['1 jugador', 'Sin final'], ready: true },
+  { id: 'koth', name: 'Rey de la Colina', tag: 'Territorio', desc: 'Domina el trono', goal: 'El trono está en el centro del mapa. Conquístalo y mantenlo el tiempo indicado antes que tus rivales.', meta: ['Hasta 6 rivales', '3–6 min'], ready: true },
+  { id: 'daily', name: 'Desafío diario', tag: 'Cada día', desc: 'Un mapa por día', goal: 'Hoy todos juegan el mismo mapa. Gana lo más rápido que puedas, mantén tu racha y cobra una recompensa diaria.', meta: ['1 jugador', 'Racha diaria'], ready: true },
+  { id: 'conquest', name: 'Conquista del Reino', tag: 'Estrategia', desc: 'Mapa de regiones por turnos', goal: 'Elige qué región atacar en un mapa por turnos. Cada región conquistada da bonos permanentes. Unifica los 12 territorios.', meta: ['1 jugador', 'Campaña larga'], ready: true },
+  { id: 'mundial', name: 'Guerra Mundial', tag: 'Gran escala', desc: 'Islas, puertos y barcos', goal: 'Un archipiélago enorme: mueve el mapa, conquista puertos y envía barcos para dominar todas las islas.', meta: ['Hasta 3 rivales', '15–30 min'], ready: true },
+  { id: 'skirmish', name: 'Batalla personalizada', tag: 'A tu medida', desc: 'Tú pones las reglas', goal: 'Configura rivales, tamaño y bioma del mapa. Añade reglas especiales: Imperio (murallas, minas, hospital) o Reserva limitada.', meta: ['Hasta 6 rivales', 'Reglas a elegir'], ready: true },
 ];
 
 // Tutorial: mapa fijo y pasos guiados. Cada paso detecta por sí solo que lo hiciste.
@@ -266,7 +266,8 @@ function newGame(cfg) {
   const sv = loadSave();
   G.mods = { speed: 1 + 0.12 * (sv.speedLv || 0), str: 1 + 0.1 * (sv.strLv || 0) };
   G.haste = 0; G.spCd = {}; G.casting = null;
-  G.bonus = cfg.bonus || null;
+  G.bonus = cfg.bonus || null; G.spDisc = 1;
+  if (cfg.relics) { const R = relicFx(cfg.relics); G.bonus = R.bonus; G.mods.speed *= R.speed; G.mods.str *= R.str; G.spDisc = R.spell; if (R.start > 1) for (const n of G.nodes) if (n.owner === 1) n.troops = Math.round(n.troops * R.start); }
   G.rules = cfg.rules || null; if (G.rules && G.rules.limited) for (const o in G.owners) G.owners[o].reserve = G.rules.limited; // reglas extra de los modos avanzados; null = Modo Original (idéntico al juego de referencia)
   if (G.bonus) { // bonos permanentes de las regiones conquistadas
     G.owners[1].gold += G.bonus.gold || 0;
@@ -553,11 +554,13 @@ function update(dt) {
   checkEnd();
 }
 
+const SURV_TYPES = { normal: { name: 'Horda', n: 1, spd: 1, pow: 1, groups: 0 }, veloz: { name: 'Jinetes veloces', n: 0.75, spd: 1.8, pow: 1, groups: 0, fast: true }, blindada: { name: 'Vanguardia blindada', n: 0.6, spd: 0.85, pow: 1.7, groups: -1 }, enjambre: { name: 'Enjambre', n: 1.5, spd: 1.1, pow: 0.7, groups: 1 }, jefe: { name: 'JEFE', n: 1.7, spd: 0.9, pow: 1.5, groups: 0 } };
+function survType(w) { if (w % 5 === 0) return 'jefe'; return w === 1 ? 'normal' : ['normal', 'veloz', 'blindada', 'enjambre'][Math.floor(rng(w * 977 + (G ? G.cfg.seed : 0))() * 4)]; }
 function survTick(dt) {
   const S = G.surv; S.next -= dt;
   if (S.next > 0) return;
   S.wave++; S.next = Math.max(16, 38 - S.wave * 1.4);
-  const boss = S.wave % 5 === 0, total = Math.round((6 + S.wave * 4.2) * (boss ? 1.7 : 1)), groups = Math.min(4, 1 + Math.floor(S.wave / 4));
+  const ty = survType(S.wave), T = SURV_TYPES[ty], boss = ty === 'jefe', total = Math.round((6 + S.wave * 4.2) * T.n), groups = Math.max(1, Math.min(5, 1 + Math.floor(S.wave / 4) + T.groups));
   const mine = G.nodes.filter((n) => n.owner === 1);
   if (!mine.length) return;
   const cx = mine.reduce((s, n) => s + n.x, 0) / mine.length, cy = mine.reduce((s, n) => s + n.y, 0) / mine.length;
@@ -566,11 +569,13 @@ function survTick(dt) {
     const sp = spawns[(i + S.wave) % spawns.length], tg = mine[(Math.random() * mine.length) | 0];
     const sh = sp && shortestPath(sp.id, tg.id);
     if (!sh || sh.path.length < 2) continue;
-    G.armies.push({ owner: 2, count: Math.round(total / groups), path: sh.path, seg: 0, pos: 0, x: sp.x, y: sp.y, boss });
+    G.armies.push({ owner: 2, count: Math.round(total / groups), path: sh.path, seg: 0, pos: 0, x: sp.x, y: sp.y, boss, spd: T.spd, pow: T.pow, fast: !!T.fast });
     burst(sp.x, sp.y, true);
   }
-  for (const n of G.nodes) if (n.owner === 1) n.troops = Math.min(nodeCap(n), n.troops + 3);
-  toast(boss ? `👹 ¡Oleada ${S.wave}: JEFE! (+3 tropas)` : `🌊 Oleada ${S.wave} (+3 tropas)`);
+  const prevBoss = S.wave > 5 && (S.wave - 1) % 5 === 0, bonus = prevBoss ? 8 : 3; // tras un jefe: más refuerzos y hechizos listos
+  for (const n of G.nodes) if (n.owner === 1) n.troops = Math.min(nodeCap(n), n.troops + bonus);
+  if (prevBoss) G.spCd = {};
+  toast(boss ? `¡Oleada ${S.wave}: JEFE! (+${bonus} tropas)` : `Oleada ${S.wave}: ${T.name} (+${bonus} tropas${prevBoss ? ' y hechizos listos' : ''})`);
   Sound.lose();
 }
 function hillTick(dt) {
@@ -600,7 +605,7 @@ function miniJump(e) { const mc = $('#mini'), r = mc.getBoundingClientRect(), f 
 }
 function updateModeInfo() {
   const el = $('#modeInfo');
-  if (G.surv) { el.classList.remove('hidden'); el.textContent = `🌊 Oleada ${G.surv.wave} · próxima en ${Math.max(0, Math.ceil(G.surv.next))}s · 🏁 ${G.nodes.filter((n) => n.owner === 1).length}/${G.nodes.length}`; }
+  if (G.surv) { el.classList.remove('hidden'); el.textContent = `Oleada ${G.surv.wave} · ${Math.max(0, Math.ceil(G.surv.next))} s · Próx: ${SURV_TYPES[survType(G.surv.wave + 1)].name}`; }
   else if (G.rules && G.rules.limited) { el.classList.remove('hidden'); el.textContent = '🪖 Reserva: ' + Object.keys(G.owners).map((o) => `${+o === 1 ? 'Tú' : OWNER_NAME[o].replace('Reino ', '')} ${Math.max(0, Math.floor(G.owners[o].reserve))}`).join(' · '); }
   else if (G.hillTime) { el.classList.remove('hidden'); el.textContent = '👑 ' + Object.keys(G.hillTime).map((o) => `${+o === 1 ? 'Tú' : OWNER_NAME[o]} ${Math.floor(G.hillTime[o])}/${G.goal}`).join(' · '); }
   else el.classList.add('hidden');
@@ -1210,11 +1215,12 @@ function castSpell(id) {
   const sp = SPELLS.find((s) => s.id === id);
   if (G.casting === id) { G.casting = null; spellMarks(); return; }
   if ((G.spCd[id] || 0) > 0) { toast(`${sp.name}: recarga ${Math.ceil(G.spCd[id])} s`); return; }
-  if (wallet() < sp.cost) { toast(`Necesitas ${sp.cost} de oro (tienes ${wallet()}). Gana oro completando niveles.`); return; }
+  if (wallet() < spCost(sp)) { toast(`Necesitas ${spCost(sp)} de oro (tienes ${wallet()}). Gana oro completando niveles.`); return; }
   if (id === 'haste') { spendSpell(sp, () => { G.haste = 20; toast('⚡ ¡Frenesí! Producción x2 durante 20 s'); for (const n of G.nodes) if (n.owner === 1) { n.pop = 0.5; emit('ring', n.x, n.y + 16, { life: 0.8, col: '#ffe27a', size: 14 }); } }); return; }
   G.casting = id; G.selected.clear(); updateInfo(); toast(id === 'eye' ? '👁 Toca un edificio enemigo (Esc o ✖ cancela)' : '☄️ Toca la zona del impacto (Esc o ✖ cancela)'); spellMarks();
 }
-function spendSpell(sp, fn) { const s = loadSave(); s.gold -= sp.cost; s.stat = Object.assign({ spells: 0 }, s.stat); s.stat.spells++; writeSave(s); G.spCd[sp.id] = 15; fn(); Sound.spell(sp.id === 'meteor' ? 'meteor' : sp.id === 'eye' ? 'bolt' : 'magic'); }
+const spCost = (sp) => Math.round(sp.cost * ((G && G.spDisc) || 1));
+function spendSpell(sp, fn) { const s = loadSave(); s.gold -= spCost(sp); s.stat = Object.assign({ spells: 0 }, s.stat); s.stat.spells++; writeSave(s); G.spCd[sp.id] = 15; fn(); Sound.spell(sp.id === 'meteor' ? 'meteor' : sp.id === 'eye' ? 'bolt' : 'magic'); }
 function applySpellAt(p) {
   const id = G.casting, sp = SPELLS.find((s) => s.id === id);
   if (id === 'eye') {
@@ -1616,7 +1622,9 @@ const TROPHIES = [
   { id: 'cw0', icon: '🌲', name: 'Señor del Bosque', desc: 'Completa el Bosque', test: (s) => worldDone(s, 0) },
   { id: 'cw1', icon: '🏜', name: 'Señor del Desierto', desc: 'Completa el Desierto', test: (s) => worldDone(s, 1) },
   { id: 'cw2', icon: '❄', name: 'Señor del Hielo', desc: 'Completa el tercer mundo', test: (s) => worldDone(s, 2) },
-  { id: 'cw3', icon: '🌋', name: 'Señor del Fuego', desc: 'Completa el cuarto mundo', test: (s) => worldDone(s, 3) },
+  { id: 'cw3', icon: '🏝', name: 'Señor de las Islas', desc: 'Completa las Islas', test: (s) => worldDone(s, 3) },
+  { id: 'cw4', icon: '🌋', name: 'Señor del Fuego', desc: 'Completa el Volcán', test: (s) => worldDone(s, 4) },
+  { id: 'cw5', icon: '🌸', name: 'Emperador de los Cerezos', desc: 'Completa los Cerezos: campaña terminada', test: (s) => worldDone(s, 5) },
   { id: 'star30', icon: '⭐', name: 'Estrella naciente', desc: 'Reúne 30 estrellas', test: (s) => starTotal(s) >= 30 },
   { id: 'star100', icon: '🌟', name: 'Constelación', desc: 'Reúne 100 estrellas', test: (s) => starTotal(s) >= 100 },
   { id: 'gen', icon: '👑', name: 'General', desc: 'Gana un nivel de campaña como General', test: (s) => Object.keys(s.cBest || {}).some((k) => k.endsWith('_2')) },
@@ -1641,14 +1649,14 @@ function trophyScreen() {
 }
 // ── Vistas previas animadas de cada modo (se reproducen al pasar el ratón / siempre en táctil) ──
 const PV = { // escenas de vista previa: b = edificios [tipo, dueño, nivel, x, y, tamaño]; a = ejércitos [desde, hasta, dueño, n, velocidad, desfase, x0, y0]
-  skirmish: { bg: 'grass', b: [['castle', 1, 3, .2, .7, .46], ['village', 2, 2, .78, .3, .3], ['stable', 3, 2, .8, .8, .34], ['tower', 0, 1, .46, .36, .26]], a: [[0, 3, 1, 5, .12, 0], [2, 1, 3, 4, .1, .4], [0, 2, 1, 4, .11, .7]], hud: 'Escaramuza · mapa aleatorio' },
+  campaign: { bg: 'grass', b: [['castle', 1, 3, .2, .72, .44], ['village', 0, 2, .55, .45, .28], ['village', 2, 2, .82, .3, .3], ['tower', 2, 2, .8, .8, .28]], a: [[0, 1, 1, 5, .12, 0], [1, 2, 1, 4, .1, .4], [0, 3, 1, 4, .09, .7]], hud: 'Campaña · nivel 3 ★★☆' },
+  rogue: { bg: 'dusk', b: [['castle', 1, 3, .5, .66, .5], ['village', 2, 2, .15, .3, .28], ['tower', 2, 2, .86, .3, .28]], a: [[0, 1, 1, 5, .12, 0], [0, 2, 1, 5, .1, .5]], relic: true, hud: 'Expedición · batalla 3/8' },
+  skirmish: { bg: 'grass', b: [['castle', 1, 3, .2, .7, .46], ['village', 2, 2, .78, .3, .3], ['stable', 3, 2, .8, .8, .34], ['tower', 0, 1, .46, .36, .26]], a: [[0, 3, 1, 5, .12, 0], [2, 1, 3, 4, .1, .4], [0, 2, 1, 4, .11, .7]], hud: 'Batalla personalizada' },
   daily: { bg: 'grass', b: [['armory', 1, 3, .5, .55, .54], ['village', 1, 2, .15, .78, .28], ['village', 2, 2, .86, .28, .28]], a: [[1, 0, 1, 5, .13, 0], [2, 0, 2, 4, .11, .5]], hud: 'Reto de hoy · un mapa para todos' },
   survival: { bg: 'night', b: [['tower', 1, 4, .5, .6, .56]], a: [[null, 0, 2, 6, .1, 0, .05, .1], [null, 0, 2, 6, .1, .33, .95, .12], [null, 0, 2, 6, .1, .66, .5, .97]], ring: true, hud: 'wave' },
   koth: { bg: 'dusk', b: [['castle', 1, 4, .5, .6, .6]], a: [[null, 0, 1, 5, .11, 0, .05, .2], [null, 0, 2, 5, .11, .35, .95, .25], [null, 0, 3, 5, .11, .7, .5, .96]], crown: true, hud: 'throne' },
   conquest: { bg: 'parch', b: [['castle', 1, 2, .2, .75, .34], ['castle', 2, 3, .78, .3, .34], ['tower', 3, 2, .8, .82, .26], ['village', 0, 2, .45, .5, .24]], a: [[0, 3, 1, 5, .1, 0], [3, 1, 1, 4, .1, .4], [1, 2, 2, 4, .09, .5], [0, 2, 1, 4, .11, .8]], hud: 'Conquista del Reino · turno 3' },
   mundial: { bg: 'sea', b: [['port', 1, 4, .2, .66, .4], ['port', 2, 3, .82, .42, .36], ['village', 3, 2, .5, .86, .24]], ship: [0, 1], ship2: [1, 2], hud: 'Guerra Mundial · islas y barcos' },
-  limitados: { bg: 'forest', b: [['archers', 1, 4, .5, .6, .58]], a: [[null, 0, 2, 5, .09, 0, .95, .5], [null, 0, 2, 5, .09, .5, .05, .55]], arrows: true, hud: 'reserve' },
-  imperio: { bg: 'dirt', b: [['castle', 1, 5, .5, .6, .6]], a: [[null, 0, 2, 5, .09, 0, .06, .5], [null, 0, 2, 5, .09, .5, .94, .45]], wall: true, hud: 'Imperio · murallas, minas y hospital' },
 };
 function pvRng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 function pvBG(id, W, H, sc) { // terreno de la vista previa (se dibuja una vez y se reutiliza)
@@ -1699,6 +1707,7 @@ function drawPreview(cvs, id, t) {
   fx.forEach(([x, y, p, ow]) => { const k = (p - .8) / .2; for (let q = 0; q < 7; q++) { const ang = q * 0.9 + p * 9, r = 8 + k * 30; c.fillStyle = q % 2 ? '#ffd24a' : '#fff'; c.globalAlpha = 1 - k * .7; c.beginPath(); c.arc(x + Math.cos(ang) * r, y + Math.sin(ang) * r * .6, 2.6 * S, 0, 7); c.fill(); } c.globalAlpha = 1; c.font = `900 ${15 * S}px Georgia,serif`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = '#7a1008'; c.lineWidth = 3; c.strokeText('-' + (3 + Math.floor(p * 7) % 6), x, y - k * 26 - 10); c.fillText('-' + (3 + Math.floor(p * 7) % 6), x, y - k * 26 - 10); });
   if (sc.ring) { c.strokeStyle = '#ffd24acc'; c.lineWidth = 3; c.setLineDash([8, 8]); c.lineDashOffset = -t * 30; c.beginPath(); c.ellipse(B[0].x, B[0].y + 6, W * .3, W * .13, 0, 0, 7); c.stroke(); c.setLineDash([]); }
   if (sc.wall) { for (const [w, col] of [[11, '#6a5e48'], [7, '#a89c82'], [2, '#d4c8ae']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.ellipse(B[0].x, B[0].y + 14, W * .36, W * .16, 0, 0, 7); c.stroke(); } const g = Math.floor(t * 2) % 2 ? '+8' : '+12'; c.fillStyle = '#ffd23a'; c.font = `900 ${14 * S}px Georgia`; c.fillText(g, W * .88, H * .15 + Math.sin(t * 3) * 4); }
+  if (sc.relic) { for (let k = 0; k < 3; k++) { const x = W * (.25 + k * .25), y = H * .2 + Math.sin(t * 2 + k * 2) * 8, gl = c.createRadialGradient(x, y, 2, x, y, 26); gl.addColorStop(0, ['#ffd24acc', '#7ad8ffcc', '#d98affcc'][k]); gl.addColorStop(1, '#0000'); c.fillStyle = gl; c.fillRect(x - 28, y - 28, 56, 56); c.fillStyle = ['#ffd24a', '#7ad8ff', '#d98aff'][k]; c.strokeStyle = '#2a1608'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 11); c.lineTo(x + 8, y); c.lineTo(x, y + 11); c.lineTo(x - 8, y); c.closePath(); c.fill(); c.stroke(); } }
   if (sc.crown) { const y = B[0].y - B[0].s * .78 + Math.sin(t * 3) * 5, x = B[0].x; c.fillStyle = '#ffd23a'; c.strokeStyle = '#6a3d00'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 18, y + 14); c.lineTo(x - 20, y - 6); c.lineTo(x - 9, y + 3); c.lineTo(x, y - 12); c.lineTo(x + 9, y + 3); c.lineTo(x + 20, y - 6); c.lineTo(x + 18, y + 14); c.closePath(); c.fill(); c.stroke(); }
   if (sc.arrows) { c.strokeStyle = '#3a2a14'; c.lineWidth = 2; for (let k = 0; k < 6; k++) { const p = (t * 1.1 + k * .17) % 1, ang = k * 1.05 + .6, x = B[0].x + Math.cos(ang) * p * W * .4, y = B[0].y - 24 + Math.sin(ang) * p * W * .2 - Math.sin(p * Math.PI) * 30; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(ang) * 10, y + Math.sin(ang) * 4); c.stroke(); } }
   const ship = (pair, off) => { const [fa, ta] = pair, p = (Math.sin(t * .6 + off) + 1) / 2, x = B[fa].x + (B[ta].x - B[fa].x) * p, y = B[fa].y + (B[ta].y - B[fa].y) * p + 26 + Math.sin(t * 4 + off) * 3, dir = Math.cos(t * .6 + off) >= 0 ? 1 : -1; c.save(); c.translate(x, y); c.scale(dir * S * .9, S * .9); c.fillStyle = '#00000033'; c.beginPath(); c.ellipse(0, 9, 26, 5, 0, 0, 7); c.fill(); c.fillStyle = '#6a3d18'; c.strokeStyle = '#2a1608'; c.lineWidth = 2; c.beginPath(); c.moveTo(-22, -4); c.lineTo(24, -4); c.lineTo(16, 8); c.lineTo(-16, 8); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = '#3a2a14'; c.beginPath(); c.moveTo(0, -4); c.lineTo(0, -34); c.stroke(); c.fillStyle = '#f4f0e4'; c.beginPath(); c.moveTo(2, -32); c.lineTo(20, -8); c.lineTo(2, -8); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#2f6fdb'; c.fillRect(-1, -38, 9, 5); c.restore(); };
@@ -1713,14 +1722,14 @@ function drawPreview(cvs, id, t) {
   else if (sc.hud) pvChip(c, W / 2, 20 * S, sc.hud, S, '#e2c06a');
 }
 function modesScreen() {
-  const s = loadSave(), sb = s.survBest, key = dateKey(new Date());
-  const info = { skirmish: 'Mapa aleatorio', survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', imperio: 'Autonivel · murallas · minas', limitados: 'Reserva fija', mundial: 'Islas y barcos', conquest: (() => { const q = cqLoad(); return q ? `Turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `Hoy: ${fmtTime(s.daily[key])}` : `Racha ${dailyStreak(s)}` };
-  const list = MODES.filter((m) => m.id !== 'campaign');
-  const art = { skirmish: ['castle', 3], survival: ['tower', 1], koth: ['castle', 4], daily: ['armory', 3], conquest: ['castle', 2], imperio: ['castle', 5], limitados: ['archers', 4], mundial: ['port', 4] };
-  const nuevo = { imperio: 1, limitados: 1, mundial: 1 }, st = lbStats();
+  const s = loadSave(), sb = s.survBest, key = dateKey(new Date()), cdone = Object.values(s.cStars || {}).filter((x) => x > 0).length, rb = s.rogueBest;
+  const info = { campaign: `${cdone}/${MISSIONS.length} niveles`, rogue: rb ? `Mejor run: ${rb.won ? '¡completada!' : `batalla ${rb.battle}/${ROGUE_LEN}`}` : 'Sin runs aún', survival: sb ? `Récord: oleada ${sb.wave}` : 'Sin récord aún', koth: 'Trono: 100 s', conquest: (() => { const q = cqLoad(); return q ? `En curso: turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `Hoy: ${fmtTime(s.daily[key])}` : `Racha ${dailyStreak(s)} día(s)`, mundial: '40 edificios · islas', skirmish: 'Clásicas · Imperio · Reserva' };
+  const list = MODES.slice();
+  const art = { campaign: ['castle', 3], rogue: ['castle', 4], skirmish: ['castle', 3], survival: ['tower', 1], koth: ['castle', 4], daily: ['armory', 3], conquest: ['castle', 2], mundial: ['port', 4] };
+  const nuevo = { rogue: 1 }, st = lbStats();
   screen(`<div class="lobby lbModes mz">${lbTopHtml('modes', st.sv, st.rank, st.lvl)}
-    <div class="lbBody"><div class="gBanner big"><i></i><h3>Modos de juego</h3><i></i></div><p class="mzSub">Pasa el ratón (o mantén el dedo) sobre un modo para ver de qué va.</p>
-    <div class="mzWrap"><button class="mzArrow l" id="mzL">${ico('back')}</button><div class="mzRail">${list.map((m) => `<div class="card mode pc ${m.ready ? '' : 'soon'}" data-id="${m.id}">${nuevo[m.id] ? '<em class="pcNew">NUEVO</em>' : ''}<div class="pcArt"><canvas width="420" height="440"></canvas></div><div class="pcBody"><b>${m.name}</b><small>${m.ready ? m.desc : 'Próximamente'}</small><span class="pcInfo">${m.ready ? info[m.id] : 'En desarrollo'}</span></div><span class="pcGo">${m.ready ? `${ico('play')} Jugar` : ico('lock')}</span></div>`).join('')}</div><button class="mzArrow r" id="mzR">${ico('back')}</button></div>
+    <div class="lbBody"><div class="gBanner big"><i></i><h3>Modos de juego</h3><i></i></div><p class="mzSub">Elige cómo quieres jugar. Pasa el ratón por un modo para verlo en acción.</p>
+    <div class="mzWrap"><button class="mzArrow l" id="mzL">${ico('back')}</button><div class="mzRail">${list.map((m) => `<div class="card mode pc ${m.ready ? '' : 'soon'}" data-id="${m.id}">${nuevo[m.id] ? '<em class="pcNew">NUEVO</em>' : ''}<span class="pcTag">${m.tag}</span><div class="pcArt"><canvas width="420" height="440"></canvas></div><div class="pcBody"><b>${m.name}</b><p class="pcGoal">${m.goal}</p><div class="pcMeta">${m.meta.map((x) => `<span>${x}</span>`).join('')}</div><span class="pcInfo">${m.ready ? info[m.id] : 'En desarrollo'}</span></div><span class="pcGo">${m.ready ? `${ico('play')} Jugar` : ico('lock')}</span></div>`).join('')}</div><button class="mzArrow r" id="mzR">${ico('back')}</button></div>
     <button id="back" class="gbtn"><span>Volver</span></button></div></div>`);
   lbWire();
   const rail = scr.querySelector('.mzRail'), anim = new Set(); let raf = 0, last = 0;
@@ -1735,7 +1744,7 @@ function modesScreen() {
   const step = (d) => rail.scrollBy({ left: d * (rail.querySelector('.card').offsetWidth + 22), behavior: 'smooth' });
   $('#mzL').onclick = () => step(-1); $('#mzR').onclick = () => step(1);
   rail.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rail.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ skirmish: skirmishScreen, survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen, imperio: imperioScreen, limitados: limitedScreen, mundial: worldScreen })[el.dataset.id]());
+  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ campaign: campaignScreen, rogue: rogueScreen, skirmish: skirmishScreen, survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen, mundial: worldScreen })[el.dataset.id]());
   $('#back').onclick = menuScreen;
 }
 // ── Misiones diarias: 3 objetivos que se renuevan cada día y dan oro ──
@@ -1771,11 +1780,74 @@ function profileScreen() {
   try { scr.querySelector('.hero canvas').getContext('2d').drawImage(Art.sprite('castle', 1, Math.min(5, 1 + Math.floor(st.stars / 18))), 0, 0, 220, 220); } catch (e) { /* sin sprites */ }
   $('#back').onclick = menuScreen;
 }
+// ── Expedición (rogue-lite): 8 batallas seguidas, una reliquia tras cada victoria; si caes, la run termina ──
+const ROGUE_LEN = 8, ROGUE_KEY = 'battlelands.rogue';
+const RELICS = [
+  { id: 'estandarte', name: 'Estandarte de guerra', icon: 'sword', desc: '+15% fuerza de tus tropas', fx: (f) => { f.str *= 1.15; } },
+  { id: 'botas', name: 'Botas aladas', icon: 'speed', desc: '+20% velocidad de tropas', fx: (f) => { f.speed *= 1.2; } },
+  { id: 'cuerno', name: 'Cuerno de abundancia', icon: 'up', desc: '+15% producción de soldados', fx: (f) => { f.bonus.prod += 0.15; } },
+  { id: 'escudo', name: 'Escudo ancestral', icon: 'castle', desc: '+15% defensa de tus edificios', fx: (f) => { f.bonus.def += 0.15; } },
+  { id: 'guardia', name: 'Guardia real', icon: 'trophy', desc: '+10 soldados en tu fortaleza al empezar', fx: (f) => { f.bonus.troops += 10; } },
+  { id: 'cofre', name: 'Cofre del tesoro', icon: 'shop', desc: '+60 de oro en cada batalla', fx: (f) => { f.bonus.gold += 60; } },
+  { id: 'grimorio', name: 'Grimorio', icon: 'bolt', desc: 'Hechizos un 30% más baratos', fx: (f) => { f.spell *= 0.7; } },
+  { id: 'reclutas', name: 'Reclutas veteranos', icon: 'skull', desc: '+40% de soldados iniciales', fx: (f) => { f.start *= 1.4; } },
+  { id: 'martillo', name: 'Martillo del herrero', icon: 'star', desc: '+25% fuerza, −10% velocidad', fx: (f) => { f.str *= 1.25; f.speed *= 0.9; } },
+];
+function relicFx(ids) { const f = { speed: 1, str: 1, spell: 1, start: 1, bonus: { gold: 0, prod: 0, def: 0, troops: 0 } }; ids.forEach((id) => { const r = RELICS.find((x) => x.id === id); if (r) r.fx(f); }); return f; }
+const rogueLoad = () => { try { return JSON.parse(localStorage.getItem(ROGUE_KEY)); } catch (e) { return null; } };
+const rogueSave = (r) => { try { r ? localStorage.setItem(ROGUE_KEY, JSON.stringify(r)) : localStorage.removeItem(ROGUE_KEY); } catch (e) { /* ignorar */ } };
+function rogueCfg(r) { // configuración de la batalla actual de la run
+  const b = r.battle, boss = b === 4 || b === ROGUE_LEN, en = 1 + Math.floor((b - 1) / 3) + (boss ? 1 : 0);
+  return { mode: 'rogue', label: `Expedición · batalla ${b}/${ROGUE_LEN}${boss ? ' (jefe)' : ''}`, n: Math.max(9 + b + (boss ? 2 : 0), 2 * en + 8), enemies: en, diff: b <= 3 ? 0 : b <= 6 ? 1 : 2, neutral: 0.9, seed: r.seed + b * 37, par: 400, relics: r.relics, battle: b, gold: 0 };
+}
+function rogueRelicRow(ids) { return ids.length ? `<div class="rgRelics">${ids.map((id) => { const r = RELICS.find((x) => x.id === id); return `<span class="rgR" title="${r.name}: ${r.desc}">${ico(r.icon)}</span>`; }).join('')}</div>` : '<p class="sub">Aún no tienes reliquias.</p>'; }
+function rogueScreen() {
+  const r = rogueLoad(), rb = loadSave().rogueBest;
+  screen(`<div class="gscr"><div class="gBanner"><i></i><h3>Expedición</h3><i></i></div>
+    <div class="hero"><canvas width="200" height="200"></canvas></div>
+    <p class="rsSub">Ocho batallas seguidas. Tras cada victoria eliges una reliquia. Si caes, la expedición termina.</p>
+    <div class="rsTiles"><div class="rsTile">${ico('sword')}<b>${r ? r.battle : 1}/${ROGUE_LEN}</b><small>Batalla</small></div><div class="rsTile">${ico('star')}<b>${r ? r.relics.length : 0}</b><small>Reliquias</small></div><div class="rsTile">${ico('trophy')}<b>${rb ? (rb.won ? '8/8' : `${rb.battle}/${ROGUE_LEN}`) : '—'}</b><small>Mejor run</small></div></div>
+    ${r ? rogueRelicRow(r.relics) : ''}
+    <button class="gbtn main" id="go">${ico('play')}<span>${r ? 'Continuar expedición' : 'Empezar expedición'}</span></button>${r ? `<button class="gbtn" id="new">${ico('restart')}<span>Nueva expedición</span></button>` : ''}<button class="gbtn" id="back">${ico('back')}<span>Volver</span></button></div>`);
+  try { scr.querySelector('.hero canvas').getContext('2d').drawImage(Art.sprite('castle', 1, 4), 0, 0, 200, 200); } catch (e) { /* sin sprites */ }
+  const start = (run) => { rogueSave(run); hideScreen(); newGame(rogueCfg(run)); };
+  $('#go').onclick = () => start(r || { battle: 1, relics: [], seed: 1 + Math.floor(Math.random() * 90000) });
+  if (r) $('#new').onclick = () => gconfirm('Abandonarás la expedición actual.', () => start({ battle: 1, relics: [], seed: 1 + Math.floor(Math.random() * 90000) }), rogueScreen);
+  $('#back').onclick = modesScreen;
+}
+function rogueEnd(win) {
+  const r = rogueLoad() || { battle: G.cfg.battle || 1, relics: [], seed: 1 }, S = stats(), s = loadSave();
+  const best = s.rogueBest || { battle: 0 };
+  if (win) Sound.victory(); else Sound.defeat();
+  endGate(win, () => {
+    if (!win) { // fin de la run
+      rogueSave(null);
+      const gain = r.battle * 12; s.gold += gain; if (r.battle > best.battle || (r.battle === best.battle && !best.won)) s.rogueBest = { battle: r.battle, won: false }; writeSave(s);
+      screen(resultHtml({ win: false, title: 'La expedición termina', sub: `Caíste en la batalla ${r.battle} de ${ROGUE_LEN}.`, chips: [`<i class="coin"></i>+${gain}`, `${r.relics.length} reliquias`], tiles: [['sword', Math.round(S.killed), 'Enemigos abatidos'], ['skull', Math.round(S.lost), 'Soldados perdidos'], ['castle', S.cap, 'Edificios capturados'], ['clock', fmtTime(G.time), 'Tiempo']], btns: [{ id: 'again', t: 'Nueva expedición', ic: 'restart', cls: 'main' }, { id: 'menu', t: 'Menú', ic: 'door' }] }), true);
+      $('#again').onclick = () => { hideScreen(); const run = { battle: 1, relics: [], seed: 1 + Math.floor(Math.random() * 90000) }; rogueSave(run); newGame(rogueCfg(run)); }; $('#menu').onclick = menuScreen; return;
+    }
+    if (r.battle >= ROGUE_LEN) { // run completada
+      rogueSave(null); const gain = 200; s.gold += gain; s.rogueBest = { battle: ROGUE_LEN, won: true }; writeSave(s);
+      screen(resultHtml({ win: true, stars: 3, title: '¡Expedición completada!', sub: `Superaste las ${ROGUE_LEN} batallas con ${r.relics.length} reliquias.`, chips: [`<i class="coin"></i>+${gain}`], tiles: [['sword', Math.round(S.killed), 'Enemigos (última)'], ['star', r.relics.length, 'Reliquias'], ['castle', S.cap, 'Edificios capturados'], ['clock', fmtTime(G.time), 'Tiempo']], btns: [{ id: 'again', t: 'Nueva expedición', ic: 'restart', cls: 'main' }, { id: 'menu', t: 'Menú', ic: 'door' }] }), true);
+      $('#again').onclick = () => { hideScreen(); const run = { battle: 1, relics: [], seed: 1 + Math.floor(Math.random() * 90000) }; rogueSave(run); newGame(rogueCfg(run)); }; $('#menu').onclick = menuScreen; return;
+    }
+    // elegir reliquia
+    const owned = new Set(r.relics), pool = RELICS.filter((x) => !owned.has(x.id)), R = rng(r.seed + r.battle * 101), opts = [];
+    while (opts.length < 3 && pool.length) opts.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
+    screen(`<div class="gscr wide"><div class="gBanner"><i></i><h3>Elige una reliquia</h3><i></i></div><p class="rsSub">Batalla ${r.battle} superada · siguiente: ${r.battle + 1}/${ROGUE_LEN}${r.battle + 1 === 4 || r.battle + 1 === ROGUE_LEN ? ' (jefe)' : ''}</p>
+      <div class="rgPick">${opts.map((o) => `<button class="rgCard" data-id="${o.id}"><span class="hi">${ico(o.icon)}</span><b>${o.name}</b><small>${o.desc}</small></button>`).join('')}</div>${rogueRelicRow(r.relics)}</div>`, true);
+    scr.querySelectorAll('.rgCard').forEach((b) => b.onclick = () => { r.relics.push(b.dataset.id); r.battle++; rogueSave(r); Sound.capture(); hideScreen(); newGame(rogueCfg(r)); });
+  });
+}
 function survivalScreen() {
   const sb = loadSave().survBest;
-  screen(`<h2>🌊 Supervivencia</h2><p>Una horda ataca tu reino en oleadas cada vez más grandes. Cada 5 oleadas llega un <b>jefe</b>. Para <b>ganar</b>, conquista todos los edificios y derrota a la horda que quede en pie; si caes, se guarda tu mejor oleada.</p>
-    <p class="sub">${sb ? `Tu récord: oleada ${sb.wave} (${fmtTime(sb.time)})` : 'Aún no tienes récord.'} · Cada oleada te da oro extra.</p>
-    <button class="big" id="go">¡Resistir!</button><button id="back">Volver</button>`);
+  screen(`<div class="gscr"><div class="gBanner"><i></i><h3>Supervivencia</h3><i></i></div>
+    <div class="hero"><canvas width="200" height="200"></canvas></div>
+    <p class="rsSub">Una horda ataca tu reino en oleadas. Cada una trae un tipo de enemigo distinto, y cada 5 llega un <b>jefe</b>. Tras un jefe recibes refuerzos extra y tus hechizos quedan listos.</p>
+    <div class="rsTiles"><div class="rsTile">${ico('trophy')}<b>${sb ? sb.wave : '—'}</b><small>Récord de oleada</small></div><div class="rsTile">${ico('clock')}<b>${sb ? fmtTime(sb.time) : '—'}</b><small>Tiempo del récord</small></div><div class="rsTile"><i class="coin"></i><b>+6</b><small>Oro por oleada</small></div></div>
+    <p class="sub">Para ganar, conquista todos los edificios y derrota a la horda. Si caes, se guarda tu mejor oleada.</p>
+    <button class="gbtn main" id="go">${ico('play')}<span>¡Resistir!</span></button><button class="gbtn" id="back">${ico('back')}<span>Volver</span></button></div>`);
+  try { scr.querySelector('.hero canvas').getContext('2d').drawImage(Art.sprite('tower', 1, 4), 0, 0, 200, 200); } catch (e) { /* sin sprites */ }
   $('#go').onclick = () => { hideScreen(); newGame({ mode: 'survival', label: 'Supervivencia', n: 14, enemies: 1, diff: 1, neutral: 0.9, gold: 60, seed: 1 + Math.floor(Math.random() * 99999), par: 1 }); };
   $('#back').onclick = modesScreen;
 }
@@ -1789,10 +1861,15 @@ function kothScreen() {
   $('#back').onclick = modesScreen;
 }
 function dailyScreen() {
-  const s = loadSave(), key = dateKey(new Date()), best = s.daily && s.daily[key];
-  screen(`<h2>Desafío diario</h2><p>Hoy <b>${key}</b>: un mapa y rivales iguales para todos los jugadores. Intenta ganar lo más rápido posible y compara tu tiempo.</p>
-    <p class="sub">${best ? `Tu mejor tiempo hoy: ${fmtTime(best)}` : 'Aún no lo has completado hoy.'} · 🔥 Racha: ${dailyStreak(s)} día(s)</p>
-    <button class="big" id="go">Jugar el desafío</button><button id="back">Volver</button>`);
+  const s = loadSave(), key = dateKey(new Date()), best = s.daily && s.daily[key], streak = dailyStreak(s), reward = 50 + 10 * Math.min(streak, 5);
+  const days = [...Array(7)].map((_, k) => { const d = new Date(); d.setDate(d.getDate() - (6 - k)); return { d, ok: !!(s.daily && s.daily[dateKey(d)]), today: k === 6 }; });
+  screen(`<div class="gscr"><div class="gBanner"><i></i><h3>Desafío diario</h3><i></i></div>
+    <div class="hero"><canvas width="200" height="200"></canvas></div>
+    <p class="rsSub">Hoy ${key}: un mapa y rivales iguales para todos los jugadores. Gana lo más rápido que puedas.</p>
+    <div class="dyStrip">${days.map((x) => `<span class="${x.ok ? 'ok' : ''} ${x.today ? 'today' : ''}">${['D', 'L', 'M', 'X', 'J', 'V', 'S'][x.d.getDay()]}<i>${x.ok ? ico('check') : ''}</i></span>`).join('')}</div>
+    <div class="rsTiles"><div class="rsTile">${ico('clock')}<b>${best ? fmtTime(best) : '—'}</b><small>Mejor tiempo hoy</small></div><div class="rsTile">${ico('star')}<b>${streak}</b><small>Racha (días)</small></div><div class="rsTile"><i class="coin"></i><b>+${reward}</b><small>${best ? 'Ya cobrada hoy' : 'Recompensa de hoy'}</small></div></div>
+    <button class="gbtn main" id="go">${ico('play')}<span>${best ? 'Mejorar mi tiempo' : 'Jugar el desafío'}</span></button><button class="gbtn" id="back">${ico('back')}<span>Volver</span></button></div>`);
+  try { scr.querySelector('.hero canvas').getContext('2d').drawImage(Art.sprite('armory', 1, 3), 0, 0, 200, 200); } catch (e) { /* sin sprites */ }
   $('#go').onclick = () => {
     const seed = +key.replace(/-/g, ''); hideScreen();
     newGame({ mode: 'daily', daily: key, label: `Diario ${key}`, n: 12 + (seed % 7), enemies: 1 + (seed % 3), diff: seed % 5 === 0 ? 2 : 1, neutral: 1, seed, par: 380 });
@@ -1952,19 +2029,6 @@ function missionBrief(i) {
   draw();
 }
 const IMPERIO_RULES = { autolevel: true, transfer: true, walls: true, mines: true, hospital: true };
-function limitedScreen() {
-  screen(`<h2>🪖 Soldados Limitados</h2><p class="sub">Cada reino empieza con una <b>reserva fija de soldados</b>. Tus edificios solo producen mientras te quede reserva y <b>no se pueden mejorar</b>. Con el tiempo llega la <b>hambruna</b>: las guarniciones ociosas se desgastan, así que hay que atacar. Conquistar un edificio enemigo te da <b>botín</b> para tu reserva. Pierde quien se queda sin soldados y sin reserva.</p><div class="row">
-    <label>Reserva inicial<select id="sRes"><option value="60">60 (brutal)</option><option value="100">100</option><option value="150" selected>150</option><option value="250">250</option></select></label>
-    <label>Enemigos<select id="sEn"><option selected>1</option><option>2</option><option>3</option></select></label>
-    <label>Dificultad<select id="sDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
-    <label>Edificios<select id="sN"><option>10</option><option selected>14</option><option>18</option><option>22</option></select></label>
-    <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
-    <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
-  $('#go').onclick = () => {
-    hideScreen(); newGame({ mode: 'skirmish', label: 'Soldados Limitados', n: Math.max(+$('#sN').value, 2 * +$('#sEn').value + 8), enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 500, rules: { limited: +$('#sRes').value } });
-  };
-  $('#back').onclick = modesScreen;
-}
 function loadingThen(msg, fn) { // el mapa enorme tarda unos segundos en construirse: se avisa antes de bloquear la pestaña
   toast(msg); requestAnimationFrame(() => setTimeout(fn, 60));
 }
@@ -1981,28 +2045,25 @@ function worldScreen() {
   };
   $('#back').onclick = modesScreen;
 }
-function imperioScreen() {
-  screen(`<h2>🏯 Imperio</h2><p class="sub">Reglas extra: <b>autonivel</b> (un edificio lleno mejora solo, gratis) · <b>traspaso</b> (el excedente pasa al aliado vecino más flojo) · <b>murallas</b> (🧱 defensa +40 % por nivel, cuestan oro) · <b>minas de oro</b> (neutrales; dan oro) · <b>cuartel de arqueros</b> (tiro rápido de corto alcance) · <b>hospital</b> ✚ (cura a los vecinos y recupera bajas).</p><div class="row">
-    <label>Enemigos<select id="sEn"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
-    <label>Dificultad<select id="sDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
-    <label>Edificios<select id="sN"><option>14</option><option selected>18</option><option>22</option><option>28</option></select></label>
-    <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
-    <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
-  $('#go').onclick = () => {
-    hideScreen(); newGame({ mode: 'skirmish', label: 'Imperio', n: Math.max(+$('#sN').value, 2 * +$('#sEn').value + 8), enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 500, mines: 0.16, archers: 0.14, hospitals: 0.12, rules: IMPERIO_RULES });
-  };
-  $('#back').onclick = modesScreen;
-}
-function skirmishScreen() {
-  screen(`<h2>Escaramuza</h2><div class="row">
+function skirmishScreen() { // Batalla personalizada (antes Escaramuza): incluye las reglas de Imperio y Reserva limitada
+  screen(`<h2>Batalla personalizada</h2><div class="row">
+    <label>Reglas<select id="sRl"><option value="">Clásicas</option><option value="imperio">Imperio</option><option value="limited">Reserva limitada</option></select></label>
+    <label id="lRes" hidden>Reserva inicial<select id="sRes"><option value="60">60 (brutal)</option><option value="100">100</option><option value="150" selected>150</option><option value="250">250</option></select></label>
     <label>Enemigos<select id="sEn"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
     <label>Dificultad<select id="sDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
     <label>Edificios<select id="sN"><option>10</option><option selected>14</option><option>18</option><option>22</option><option>28</option></select></label>
     <label>Bioma<select id="sBi"><option value="">Aleatorio</option><option value="verde">Praderas</option><option value="otono">Bosque otoñal</option><option value="desierto">Desierto</option><option value="nieve">Nieve</option><option value="isla">Islas</option><option value="volcan">Isla volcánica</option><option value="glaciar">Glaciar</option><option value="pantano">Pantano</option><option value="sakura">Valle de cerezos</option></select></label>
     <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
+    <p class="sub" id="sRlInfo"></p>
     <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
+  const INFO = { '': 'Las reglas del juego original: sin añadidos.', imperio: 'Autonivel, traspaso de tropas, murallas, minas de oro, arqueros y hospitales.', limited: 'Reserva fija de soldados: producen solo mientras quede reserva, no se mejora y hay hambruna. Conquistar da botín.' };
+  const upd = () => { const r = $('#sRl').value; $('#lRes').hidden = r !== 'limited'; $('#sRlInfo').textContent = INFO[r]; };
+  scr.querySelectorAll('.chips').forEach((b) => b.addEventListener('click', upd)); upd();
   $('#go').onclick = () => {
-    const cfg = { mode: 'skirmish', n: Math.max(+$('#sN').value, 2 * +$('#sEn').value + 8), enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 400, biome: $('#sBi').value || undefined };
+    const r = $('#sRl').value, en = +$('#sEn').value;
+    const cfg = { mode: 'skirmish', label: r === 'imperio' ? 'Imperio' : r === 'limited' ? 'Reserva limitada' : 'Batalla personalizada', n: Math.max(+$('#sN').value, 2 * en + 8), enemies: en, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: r ? 500 : 400, biome: $('#sBi').value || undefined };
+    if (r === 'imperio') Object.assign(cfg, { mines: 0.16, archers: 0.14, hospitals: 0.12, rules: IMPERIO_RULES });
+    if (r === 'limited') cfg.rules = { limited: +$('#sRes').value };
     hideScreen(); newGame(cfg);
   };
   $('#back').onclick = modesScreen;
@@ -2048,14 +2109,15 @@ function endGame(win) {
     return;
   }
   if (c.mode === 'conquest') { cqBattleEnd(win); return; }
+  if (c.mode === 'rogue') { rogueEnd(win); return; }
   if (c.mode === 'survival') {
     const wave = G.surv.wave, s = loadSave(), prev = s.survBest || { wave: 0, time: 0 };
     const record = wave > prev.wave || (wave === prev.wave && G.time > prev.time);
-    if (record) { s.survBest = { wave, time: Math.round(G.time) }; writeSave(s); }
+    const gain = wave * 6 + (win ? 60 : 0); s.gold += gain; if (record) s.survBest = { wave, time: Math.round(G.time) }; writeSave(s);
     if (win) Sound.victory(); else Sound.defeat();
     endGate(win, () => {
       screen(resultHtml({ win, title: win ? '¡VICTORIA!' : '¡TU REINO CAYÓ!', sub: record ? '¡Nuevo récord!' : `Récord: oleada ${prev.wave} (${fmtTime(prev.time)})`,
-        chips: [`Oleada ${wave}`, `${ico('clock')} ${fmtTime(G.time)}`],
+        chips: [`Oleada ${wave}`, `${ico('clock')} ${fmtTime(G.time)}`, `<i class="coin"></i>+${gain}`],
         tiles: [['sword', Math.round(stats().killed), 'Enemigos abatidos'], ['skull', Math.round(stats().lost), 'Soldados perdidos'], ['castle', stats().cap, 'Edificios capturados'], ['rubble', stats().blost, 'Edificios perdidos']],
         btns: [{ id: 'retry', t: 'Reintentar', ic: 'restart', cls: 'main' }, { id: 'menu', t: 'Menú', ic: 'door' }] }), true);
       $('#retry').onclick = () => { hideScreen(); newGame(c); }; $('#menu').onclick = menuScreen;
@@ -2074,8 +2136,9 @@ function endGame(win) {
     }
     if (c.mode === 'skirmish') { const s = loadSave(), gain = Math.round(12 * DIFFS[c.diff].reward); s.gold += gain; writeSave(s); extra += ` · +🪙${gain}`; }
     if (c.mode === 'daily') {
-      const s = loadSave(); s.daily = s.daily || {};
-      if (!s.daily[c.daily] || G.time < s.daily[c.daily]) s.daily[c.daily] = Math.round(G.time);
+      const s = loadSave(); s.daily = s.daily || {}; const first = !s.daily[c.daily];
+      if (first || G.time < s.daily[c.daily]) s.daily[c.daily] = Math.round(G.time);
+      if (first) { const gain = 50 + 10 * Math.min(dailyStreak(s), 5); s.gold += gain; extra += ` · +🪙${gain}`; }
       writeSave(s);
       extra += ` · Mejor de hoy: ${fmtTime(s.daily[c.daily])} · 🔥 Racha: ${dailyStreak(s)} día(s)`;
       shareText = `BattleLands · Desafío diario ${c.daily} · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} · ${fmtTime(G.time)}`;
