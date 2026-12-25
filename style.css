@@ -160,3 +160,4 @@ button.seg:hover{filter:brightness(1.15)}
 #top,#bottom,#spells,#power,#tut,#toast{zoom:var(--ui)}
 .cside{flex:0 0 250px}
 .panel .cside button.big{min-width:0;width:100%;font-size:18px;padding:10px 12px}
+#info{pointer-events:none!important}

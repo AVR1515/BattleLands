@@ -7,15 +7,18 @@ const { chromium, devices } = require('playwright');
   await p.goto('file://'+require('path').resolve(__dirname,'..','index.html')+''); await p.waitForTimeout(600);
   await p.screenshot({ path: 'qa_m_menu.png' });
   await p.tap('#mSkirm').catch(async()=>{ console.log('no #mSkirmish; botones:', await p.$$eval('#screen button',bs=>bs.map(x=>x.id+':'+x.innerText))); });
+  if (process.env.SEED) await p.fill('#sSeed', process.env.SEED);
   await p.waitForTimeout(300);
   console.log('pantalla tras skirmish:', (await p.evaluate(()=>document.getElementById('screen').innerText)).replace(/\n+/g,' | ').slice(0,140));
   const go = await p.$('#go'); if (go) await go.tap(); await p.waitForTimeout(600);
-  const geo = await p.evaluate(() => { const G=BL.G, cv=document.getElementById('game')||document.querySelector('canvas'); const r=cv.getBoundingClientRect(); const me=G.nodes.find(n=>n.owner===1), en=G.nodes.find(n=>n.owner===0); return { r:[r.x,r.y,r.width,r.height], me:[me.x,me.y], en:[en.x,en.y], troops:me.troops, W:1000,H:640 }; });
+  const geo = await p.evaluate(() => { const G=BL.G, cv=document.getElementById('game')||document.querySelector('canvas'); const r=cv.getBoundingClientRect(); const me=G.nodes.find(n=>n.owner===1), en=G.nodes.find(n=>n.owner===0); return { r:[r.x,r.y,r.width,r.height], me:[me.x,me.y], en:[en.x,en.y], troops:me.troops, W:BL.W,H:640 }; });
   const pt = (n)=>[geo.r[0]+n[0]/geo.W*geo.r[2], geo.r[1]+n[1]/geo.H*geo.r[3]];
   const [mx,my]=pt(geo.me), [ex,ey]=pt(geo.en);
+  const hit=(x,y)=>p.evaluate(([x,y])=>{const e=document.elementFromPoint(x,y);return e?(e.id||e.tagName):null},[x,y]); console.log('toque en', await hit(mx,my), await hit(ex,ey), 'seed', await p.evaluate(()=>BL.G.cfg.seed));
   await p.touchscreen.tap(mx,my); await p.waitForTimeout(150); await p.touchscreen.tap(ex,ey); await p.waitForTimeout(400);
   console.log('móvil: ejércitos tras toque', await p.evaluate(()=>BL.G.armies.length), 'canvas', geo.r.map(Math.round));
   await p.screenshot({ path: 'qa_m_game.png' });
+  if (process.env.ONLY_MOBILE) { console.log('errores:', errs); await b.close(); return; }
   // rotar a horizontal
   await p.setViewportSize({ width: 915, height: 412 }); await p.waitForTimeout(500);
   console.log('tras rotar, canvas', await p.evaluate(()=>{const c=document.querySelector('canvas').getBoundingClientRect(); return [c.width,c.height].map(Math.round)}));
