@@ -268,7 +268,8 @@ function newGame(cfg) {
     owners: {}, time: 0, paused: false, speed: 1, selected: new Set(), pct: 0.5,
     demo: !!cfg.demo, over: null, passive: !!cfg.passive, tut: cfg.mode === 'tutorial' ? { step: -1 } : null, terrDirty: true, parts: [], aiTimers: {}, drag: null, mouse: { x: 0, y: 0 }, fx: [],
   };
-  G.puzzle = cfg.puzzle ? { min: cfg.puzzle.min, max: cfg.puzzle.min + 2, sends: 0 } : null;
+  G.puzzle = cfg.puzzle ? { min: cfg.puzzle.min, max: cfg.puzzle.min + 2, sends: 0, hints: 0 } : null;
+  pzHintBtn();
   G.duel = cfg.mode === 'duel'; G.selBy = {}; G.selT = {}; G.ptr = new Map();
   G.humans = new Set(cfg.humans || [1]); G.me = [...G.humans][0]; G.team = cfg.teams || {}; // reinos controlados por personas, reino activo en la entrada y equipos (reino -> id de equipo)
   for (let o = 1; o <= cfg.enemies + 1; o++) {
@@ -345,7 +346,7 @@ function sendArmy(from, toId, frac) {
   if (!sp) return false;
   const count = Math.floor(src.troops * frac);
   if (count < 1) return false;
-  if (G.puzzle && isHuman(src.owner)) { if (G.puzzle.sends >= G.puzzle.max) { toast('Sin envíos: reinicia el desafío'); return false; } G.puzzle.sends++; updateModeInfo(); }
+  if (G.puzzle && isHuman(src.owner)) { if (G.puzzle.sends >= G.puzzle.max) { toast('Sin envíos: reinicia el desafío'); return false; } const P = G.puzzle, st = PUZZLES[G.cfg.puzzle.index].sol[P.sends]; P.onSol = (P.sends === 0 || P.onSol) && !!st && st[0] === src.id && st[1] === toId && Math.abs(st[2] - frac) < 0.06; P.sends++; updateModeInfo(); }
   src.troops -= count;
   const mine = isHuman(src.owner);
   G.armies.push({ owner: src.owner, count, path: sp.path, seg: 0, pos: 0, x: src.x, y: src.y,
@@ -2331,8 +2332,21 @@ function startPuzzle(i) {
   const p = PUZZLES[i]; hideScreen();
   newGame({ mode: 'puzzle', label: `Desafío ${i + 1}: ${p.name}`, puzzle: { min: p.min, index: i }, map: p.map, enemies: 1, diff: 1, neutral: 1, seed: 1, par: 9999, biome: p.biome || 'verde', passive: true });
 }
+// Pista: marca el siguiente envío de la solución registrada (si ya te saliste de ella, avisa). Usarla limita la nota a ★★.
+function pzHintBtn() {
+  let b = document.getElementById('pzHint'); if (!G.puzzle) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'pzHint'; b.type = 'button'; b.textContent = '💡 Pista'; document.getElementById('app').appendChild(b); b.onclick = pzHint; }
+}
+function pzHint() {
+  const P = G.puzzle; if (!P || G.over) return; const sol = PUZZLES[G.cfg.puzzle.index].sol, st = sol[P.sends];
+  if (!st || (P.sends > 0 && !P.onSol)) { toast(P.sends ? 'Ya no estás en la solución guardada: reinicia el desafío.' : 'Sin pista disponible'); return; }
+  const [a, b, f] = st, A = G.nodes[a], B = G.nodes[b]; P.hints++;
+  for (const n of [A, B]) { emit('ring', n.x, n.y + 14, { life: 1.6, col: '#ffd24a', size: 46 }); emit('ring', n.x, n.y + 14, { life: 2.2, col: '#fff', size: 70 }); }
+  toast(`Pista: envía ${Math.round(f * 100)} % desde el edificio marcado (${TYPES[A.type].name}, ${Math.round(A.troops)} tropas) hacia ${TYPES[B.type].name}${B.owner === 2 ? ' enemigo' : B.owner ? '' : ' neutral'}. Con pista, máximo ★★.`);
+}
 function puzzleEnd(win) {
-  const c = G.cfg, P = G.puzzle, i = c.puzzle.index, stars = win ? (P.sends <= P.min ? 3 : P.sends <= P.min + 1 ? 2 : 1) : 0, s = loadSave();
+  const c = G.cfg, P = G.puzzle, i = c.puzzle.index, stars = win ? Math.min(P.hints ? 2 : 3, P.sends <= P.min ? 3 : P.sends <= P.min + 1 ? 2 : 1) : 0, s = loadSave();
+  document.getElementById('pzHint')?.remove();
   s.puz = s.puz || {}; const first = win && !s.puz[i]; if (win) s.puz[i] = Math.max(s.puz[i] || 0, stars); if (first) s.gold += 20 * stars; writeSave(s);
   if (win) Sound.victory(); else Sound.defeat();
   endGate(win, () => {
@@ -2608,7 +2622,7 @@ document.addEventListener('pointerdown', (e) => { if (e.target.closest('button:n
 requestAnimationFrame(frame);
 
 // Exponer para pruebas automáticas
-window.BL = { requireOnline, puzzleScreen, startPuzzle, editorScreen, duelScreen, skirmishScreen, parseMapCode, cleanMap, Q, cam, zoomAt, clampCam, isWorld, worldMap,  rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
+window.BL = { requireOnline, pzHint, puzzleScreen, startPuzzle, editorScreen, duelScreen, skirmishScreen, parseMapCode, cleanMap, Q, cam, zoomAt, clampCam, isWorld, worldMap,  rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
 
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button,.card,.cnode')) Sound.click(); }, true);
 
