@@ -671,6 +671,10 @@ function aiThink(me, dt) {
   if (!best) return;
   best.srcs.sort((a, b) => a.len - b.len);
   let remaining = best.need * 1.12;
+  if (G.cfg.world) { // mapa enorme: el objetivo se refuerza durante el viaje (sobre todo por mar), así que se ataca con holgura y los edificios que acumulan tropas de más las lanzan
+    remaining = best.need * 1.3 + 5;
+    for (const s of best.srcs) { const extra = Math.floor((s.n.troops - nodeCap(s.n)) * 0.8); if (extra >= 5) { const send = Math.min(s.a, extra); sendArmy(s.n, best.id, send / Math.max(1, s.n.troops)); remaining -= send; s.a -= send; } }
+  }
   for (const s of best.srcs) {
     if (remaining <= 0) break;
     const send = Math.min(s.a, Math.ceil(remaining));

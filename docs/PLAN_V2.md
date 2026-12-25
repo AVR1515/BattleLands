@@ -44,5 +44,7 @@ Se simulan partidas con las dos partes controladas por la IA (`G.owners[1].ai = 
 | Original | 24 | 10 / 13 (1 sin terminar) | 3–7 min |
 | Imperio | 24 | 15 / 8 (1 sin terminar) | 2–10 min |
 | Soldados Limitados | 8 | 3 / 5 | 3–6 min |
-| Guerra Mundial (3 reinos) | 6 | 2 / 1 (3 sin terminar a los 25 min) | 5–25 min |
+| Guerra Mundial (3 reinos) | 8 | J1 2 / J2 5 / J3 0 (1 sin terminar) | 4–19 min (mediana ~6) |
 Notas: Imperio favorece algo al jugador 1 (no concluyente con 24 partidas). En Guerra Mundial se subió la velocidad de marcha ×1,8, el alcance de recolección de la IA y la presión de ataque; aún quedan partidas a tres bandas que se alargan.
+
+Guerra Mundial: el estancamiento venía de que la IA mandaba ejércitos del tamaño justo y el objetivo se reforzaba durante el viaje por mar; ahora ataca con holgura y lanza el excedente de los edificios que acumulan tropas. Pendiente: el reino 3 no gana ninguna partida simulada (revisar su isla de inicio).
