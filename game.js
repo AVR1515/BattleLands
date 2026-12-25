@@ -1538,7 +1538,10 @@ const OPT_KEY = 'battlelands.opts.v1';
 const OPTS = Object.assign({ vol: 0.8, music: 0.5, sfx: 1, quality: 'auto', arrows: true, speed: 1, impact: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
 const QUALITY = { auto: { cap: 1.3, fixed: false }, alta: { cap: 2, fixed: true }, media: { cap: 1.3, fixed: true }, baja: { cap: 0.8, fixed: true } };
 function saveOpts() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); } catch (e) { /* ignorar */ } }
+const PAL_NORMAL = OWNER_COLOR.slice(), PAL_CB = ['#b9a98a', '#0072B2', '#E69F00', '#56B4E9', '#F0E442', '#CC79A7', '#009E73', '#D55E00']; // Okabe-Ito: distinguible con daltonismo
 function applyOpts() {
+  const pal = OPTS.cb ? PAL_CB : PAL_NORMAL;
+  if (OWNER_COLOR[1] !== pal[1]) { pal.forEach((c, i) => { OWNER_COLOR[i] = c; ROOF[i] = c; }); if (Art.sprites) for (const k of Object.keys(Art.sprites)) delete Art.sprites[k]; }
   Sound.vol = OPTS.vol; Sound.mvol = OPTS.music; Sound.svol = OPTS.sfx; Sound.apply();
   const q = QUALITY[OPTS.quality] || QUALITY.auto;
   if (OPTS.quality !== 'auto') { Q.cap = q.cap; Q.fixed = true; Q.low = q.cap < 1.05; } else Q.fixed = false;
@@ -1555,6 +1558,7 @@ function optionsScreen(back) {
       <h4>Juego</h4>
       ${sg('bolt', 'Sacudida y vibración', seg('impact', [[true, 'Sí'], [false, 'No']]))}
       ${sg('star', 'Calidad gráfica', seg('quality', [['auto', 'Auto'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']]))}
+      ${sg('eye', 'Modo daltónico', seg('cb', [[true, 'Sí'], [false, 'No']]))}
       ${sg('up', 'Flechas de selección', seg('arrows', [[true, 'Sí'], [false, 'No']]))}
       ${sg('speed', 'Velocidad inicial', seg('speed', [[1, 'x1'], [2, 'x2'], [3, 'x3']]))}
       <h4>Aplicación</h4>
