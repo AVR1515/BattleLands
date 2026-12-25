@@ -547,3 +547,51 @@ button.buy[disabled]{background:linear-gradient(#6a6a6a,#333)!important;color:#b
 .troph .ti .ic{width:26px;height:26px;color:#999}
 .troph b{font:900 15px Georgia,serif!important;color:#ffe9a8!important}.troph:not(.on) b{color:#9a8e78!important}
 @media(max-width:640px){.tgrid{grid-template-columns:repeat(2,1fr)}}
+
+/* ───── Pantallas de configuración: héroe, fichas y chips ───── */
+.gBanner.long h3{font-size:20px;letter-spacing:2px;padding:9px 28px}
+.hero{display:flex;align-items:center;justify-content:center;width:132px;height:132px;margin:-2px auto 0;border-radius:50%;background:radial-gradient(circle at 50% 35%,#5a8a46,#1d3a1a 75%);box-shadow:0 0 0 4px #120a03,0 0 0 7px #e2c06a,0 8px 18px #000b,0 0 30px #ffc83a44;overflow:hidden;position:relative}
+.hero canvas{width:150%;height:150%;margin-top:6%;filter:drop-shadow(0 4px 4px #000a)}
+.hero.big{width:240px;height:240px}
+.pin.frame>p,.pin.frame>.sub{max-width:560px;font-size:15.5px;line-height:1.4;color:#e8d5a0;text-align:center}
+.pin.frame>p b{color:#ffe9a8}
+.fields{display:grid!important;grid-template-columns:1fr 1fr;gap:12px 18px;width:min(100%,640px)}
+.fld{display:flex!important;flex-direction:column!important;align-items:stretch;gap:5px!important;font:700 12px Georgia,serif!important;letter-spacing:2px;text-transform:uppercase;color:#e2c06a!important;text-align:left}
+.fld .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;min-width:44px;padding:5px 13px;border-radius:20px;font:700 14px Georgia,serif;letter-spacing:.3px;text-transform:none;color:#ffe9a8;background:linear-gradient(#5a3d1c,#2a1a0a)!important;border:2.5px solid #120a03!important;box-shadow:0 0 0 2px #e2c06a77,0 3px 0 #120a03!important;cursor:pointer}
+.chip:active{transform:translateY(2px)}
+.chip.on{background:linear-gradient(#ffe27a,#e2b13e 55%,#a8741a)!important;color:#2a1604;text-shadow:0 1px 0 #fff8;box-shadow:0 0 0 2px #fff2b8,0 3px 0 #6a4510,0 0 12px #ffc83a88!important}
+.fld.seed{grid-column:1/-1}
+.fld.seed input{flex:1;height:44px;padding:0 14px;border-radius:22px;border:2.5px solid #120a03;background:#0008;color:#ffe9a8;font:700 17px Georgia,serif;box-shadow:0 0 0 2px #e2c06a77,inset 0 3px 6px #000a;min-width:0}
+.fld.seed{flex-direction:row!important;align-items:center;gap:10px!important}
+.fld.seed>:first-child{flex:none}
+.dice{flex:none;width:46px;height:46px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;color:#ffe9a8;background:radial-gradient(circle at 50% 28%,#6a4a22,#2a1a0a 72%)!important;border:3px solid #120a03!important;box-shadow:0 0 0 2.5px #e2c06a,0 4px 6px #000a!important}
+.dice .ic{width:24px;height:24px;color:#ffe9a8}.dice:active{transform:rotate(40deg) scale(.92)}
+.pin.frame>.gbtn.main{width:min(100%,460px)}.pin.frame>.gbtn:not(.main){min-width:200px;justify-content:center}
+.pin.frame .row .dsel{border-radius:22px;border:2.5px solid #120a03!important;background:linear-gradient(#4a3318,#24160a)!important;box-shadow:0 0 0 2px #e2c06a77!important;color:#ffe9a8;min-width:104px;min-height:56px;font:700 15px Georgia,serif;align-items:center;justify-content:center}
+.pin.frame .row .dsel.on{background:linear-gradient(#ffe27a,#e2b13e 55%,#a8741a)!important;color:#3a2004;box-shadow:0 0 0 2.5px #fff2b8,0 0 14px #ffc83a99!important}
+@media(max-width:640px){.fields{grid-template-columns:1fr}.hero{width:100px;height:100px}}
+/* diálogo de confirmación */
+.pm>.rsSub{text-align:center;font-size:18px}
+/* pantalla de inicio */
+.panel:has(.splash){background:radial-gradient(ellipse at 50% 40%,#2a4a22cc,#050a04f2 78%)!important}
+.splash{display:flex;flex-direction:column;align-items:center;gap:10px;animation:popIn .6s ease both;cursor:pointer}
+.spLogo{font:900 clamp(44px,9vw,84px)/1 Georgia,serif;letter-spacing:3px;background:linear-gradient(#fff0b0,#e2b13e 55%,#8a5a12);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #3a2004) drop-shadow(0 8px 14px #000c)}
+.spTag{padding:5px 22px;font:700 clamp(11px,2.2vw,15px) Georgia,serif;letter-spacing:5px;color:#ffe9a8;background:linear-gradient(#a83020,#6a1408);border:2px solid #120a03;box-shadow:inset 0 0 0 1.5px #e2c06a;border-radius:4px}
+.splash .hero.big{margin:8px 0;animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+.spTap{font:900 22px Georgia,serif;letter-spacing:5px;color:#ffe9a8;text-shadow:0 2px 0 #000,0 0 14px #ffc83a;opacity:0;transition:opacity .4s}
+.panel.ready .spTap{opacity:1;animation:pulseTap 1.1s ease-in-out infinite}
+@keyframes pulseTap{50%{opacity:.35;transform:scale(1.05)}}
+.spBar{width:min(70vw,320px);height:10px;border-radius:6px;background:#0008;border:2px solid #120a03;box-shadow:0 0 0 1.5px #e2c06a77;overflow:hidden}
+.spBar i{display:block;height:100%;width:0;background:linear-gradient(#ffe27a,#e2a91c);animation:fillBar .9s ease-out forwards}
+@keyframes fillBar{to{width:100%}}
+.panel.ready .spBar{display:none}
+/* con una pantalla encima, el HUD inferior y los hechizos se ocultan */
+#app:has(#screen:not(.hidden)) #hud #bottom,#app:has(#screen:not(.hidden)) #hud #spells,#app:has(#screen:not(.hidden)) #hud #camUI{visibility:hidden}
+/* tutorial estilo juego */
+#hud #tut{background:repeating-linear-gradient(90deg,#ffffff05 0 1px,#0000 1px 7px),linear-gradient(#3a2813,#1b1008)!important;border:3px solid #120a03!important;box-shadow:0 0 0 3px #e2c06a,0 10px 24px #000c,inset 0 0 20px #000a!important;border-radius:16px!important;color:#f4e6c0!important;padding:12px 22px 14px!important}
+#tut small{display:inline-block;padding:3px 14px;border-radius:12px;font:900 12px Georgia,serif!important;letter-spacing:3px;color:#3a2004!important;background:linear-gradient(#ffe27a,#d99a1c);border:2px solid #120a03;margin-bottom:6px}
+#tutText{font:17px/1.4 Georgia,serif;color:#f4e6c0}#tutText b{color:#ffd24a!important}
+#tutSkip{margin-top:8px;min-height:38px;padding:4px 18px;border-radius:20px;font:700 14px Georgia,serif;color:#ffe9a8;background:linear-gradient(#5a3d1c,#2a1a0a)!important;border:2.5px solid #120a03!important;box-shadow:0 0 0 2px #e2c06a77,0 3px 0 #120a03!important}
+#hud:has(#tut:not(.hidden)) #info{display:none}

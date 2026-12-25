@@ -1283,7 +1283,45 @@ function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s));
 
 // ───────────────────────── Pantallas ─────────────────────────
 const scr = $('#screen');
-function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); scr.innerHTML = `<div class="pin ${/class="lobby[ "]/.test(html) ? 'lobby' : /class="crest"/.test(html) ? 'menu' : /class="gate"/.test(html) ? 'gatep' : /class="(rs|pm)[ "]/.test(html) ? 'plain' : 'frame'}">${html}</div>`; scr.classList.remove('hidden'); fitPin(); }
+function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); scr.innerHTML = `<div class="pin ${/class="lobby[ "]/.test(html) ? 'lobby' : /class="crest"/.test(html) ? 'menu' : /class="gate"/.test(html) ? 'gatep' : /class="(rs|pm|splash)[ "]/.test(html) ? 'plain' : 'frame'}">${html}</div>`; scr.classList.remove('hidden'); gameify(scr.firstElementChild); fitPin(); }
+
+// ── "Gameify": convierte los formularios sencillos (h2 + selects + botones) en pantallas de videojuego ──
+const HERO = [[/Supervivencia/, 'tower', 1], [/Rey de la Colina/, 'castle', 4], [/diario/i, 'armory', 3], [/Imperio/, 'castle', 5], [/Limitados/, 'archers', 4], [/Mundial/, 'port', 4], [/Escaramuza/, 'castle', 2], [/:/, 'castle', 3]];
+function gameify(pin) {
+  if (!pin || !pin.classList.contains('frame')) return;
+  const h2 = pin.querySelector(':scope > h2'); if (!h2) return;
+  const title = h2.textContent.trim().replace(/^[^\p{L}\p{N}¡¿]+/u, '');
+  const long = title.length > 22, hero = HERO.find((x) => x[0].test(title));
+  h2.outerHTML = `<div class="gBanner ${long ? 'long' : ''}"><i></i><h3>${title}</h3><i></i></div>${hero ? '<div class="hero"><canvas width="220" height="220"></canvas></div>' : ''}`;
+  if (hero) { const c = pin.querySelector('.hero canvas'); try { c.getContext('2d').drawImage(Art.sprite(hero[1], 1, hero[2]), 0, 0, 220, 220); } catch (e) { /* sin sprites */ } }
+  pin.querySelectorAll('label').forEach((lb) => {
+    const sel = lb.querySelector('select'), inp = lb.querySelector('input[type=number]');
+    if (sel) {
+      sel.style.display = 'none'; lb.classList.add('fld');
+      const box = document.createElement('div'); box.className = 'chips';
+      [...sel.options].forEach((o) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (o.selected ? ' on' : ''); b.textContent = o.textContent; b.onclick = () => { sel.value = o.value; box.querySelectorAll('.chip').forEach((x) => x.classList.toggle('on', x === b)); Sound.click && Sound.click(); }; box.appendChild(b); });
+      lb.appendChild(box);
+    } else if (inp) {
+      lb.classList.add('fld', 'seed'); const d = document.createElement('button'); d.type = 'button'; d.className = 'dice'; d.title = 'Otra semilla'; d.innerHTML = ico('dice');
+      d.onclick = () => { inp.value = Math.floor(Math.random() * 99999); }; inp.after(d);
+    }
+  });
+  pin.querySelectorAll('.row:has(.fld)').forEach((r) => r.classList.add('fields'));
+  pin.querySelectorAll(':scope > button.big').forEach((b) => { b.className = 'gbtn main'; const t = b.textContent; b.innerHTML = `${b.id === 'go' ? ico('play') : ''}<span>${t}</span>`; });
+  pin.querySelectorAll(':scope > button#back').forEach((b) => { b.className = 'gbtn'; b.innerHTML = `${ico('back')}<span>${b.textContent}</span>`; });
+}
+function gconfirm(msg, yes, no) { // diálogo dentro del juego (sustituye a confirm() del navegador)
+  screen(`<div class="pm"><div class="pmTitle"><i></i><h3>¿SEGURO?</h3><i></i></div><p class="rsSub">${msg}</p>
+    <div class="pmGrid"><button class="gbtn red" id="cfYes">${ico('check')}<span>Sí</span></button><button class="gbtn" id="cfNo">${ico('close')}<span>No</span></button></div></div>`, true);
+  $('#cfYes').onclick = yes; $('#cfNo').onclick = no;
+}
+function splashScreen(after) { // pantalla de inicio: el toque también desbloquea el audio en iOS
+  screen(`<div class="splash"><div class="spLogo">BattleLands</div><div class="spTag">CONQUISTA TIERRAS · FUNDA TU REINO</div>
+    <div class="hero big"><canvas width="260" height="260"></canvas></div><div class="spTap">TOCA PARA JUGAR</div><div class="spBar"><i></i></div></div>`, true);
+  try { scr.querySelector('canvas').getContext('2d').drawImage(Art.sprite('castle', 1, 3), 0, 0, 260, 260); } catch (e) { /* sin sprites */ }
+  let done = false; const go = () => { if (done) return; done = true; scr.removeEventListener('pointerdown', go); document.removeEventListener('keydown', go); if (Sound.click) Sound.click(); after(); };
+  setTimeout(() => { scr.addEventListener('pointerdown', go); document.addEventListener('keydown', go); scr.classList.add('ready'); }, 900);
+}
 function fitPin() { // si el contenido de la pantalla no cabe en la ventana, se reduce su escala hasta que quepa
   const pin = scr.firstElementChild; if (!pin || scr.classList.contains('hidden') || pin.classList.contains('lobby')) return;
   pin.style.zoom = ''; const h = pin.getBoundingClientRect().height, avail = window.innerHeight - 24;
@@ -1415,10 +1453,10 @@ function pauseMenu() {
     </div></div>`, true);
   const resume = () => { G.pausedByMenu = false; G.paused = !!G.wasPaused; setIco($('#btnPause'), G.paused ? 'play' : 'pause'); hideScreen(); };
   $('#pmResume').onclick = resume;
-  $('#pmRestart').onclick = () => { if (confirm('¿Reiniciar el nivel?')) { hideScreen(); newGame(G.cfg); } };
+  $('#pmRestart').onclick = () => gconfirm('Perderás el progreso de esta partida.', () => { hideScreen(); newGame(G.cfg); }, pauseMenu);
   $('#pmOpts').onclick = () => optionsScreen(pauseMenu);
   $('#pmHelp').onclick = () => { helpScreen(); $('#back').onclick = pauseMenu; scr.classList.add('over'); };
-  $('#pmQuit').onclick = () => { if (confirm('¿Abandonar la partida?')) { G.pausedByMenu = false; menuScreen(); } };
+  $('#pmQuit').onclick = () => gconfirm('Abandonarás la partida en curso.', () => { G.pausedByMenu = false; menuScreen(); }, pauseMenu);
 }
 // ───────────────────────── Conquista del Reino ─────────────────────────
 const CQ_KEY = 'battlelands.conquest.v1';
@@ -1478,7 +1516,7 @@ function conquestScreen() {
   screen(`<h2>🗺 Conquista del Reino</h2><p>Tienes una campaña en curso: turno <b>${st.turn}</b>, regiones <b>${st.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}</b>.</p>
     <button class="big" id="cont">Continuar</button><button class="big" id="new">Nueva campaña</button><button id="back">Volver</button>`);
   $('#cont').onclick = () => { cqSel = -1; cqMapScreen(); };
-  $('#new').onclick = () => { if (confirm('¿Empezar una campaña nueva? Perderás tu progreso.')) { cqSave(cqNew()); cqSel = -1; cqMapScreen(); } };
+  $('#new').onclick = () => gconfirm('Empezarás una campaña nueva y perderás tu progreso.', () => { cqSave(cqNew()); cqSel = -1; cqMapScreen(); }, conquestScreen);
   $('#back').onclick = modesScreen;
 }
 function cqMapScreen() {
@@ -1926,7 +1964,9 @@ function frame(now) {
 }
 resize();
 applyOpts();
-menuScreen();
+if (navigator.webdriver) menuScreen(); else splashScreen(menuScreen);
+// Sonido de toque en todos los botones (se siente como un juego)
+document.addEventListener('pointerdown', (e) => { if (e.target.closest('button:not(:disabled), .card:not(.soon), .cnode:not(.locked)') && !e.target.closest('#hud #pctGrp .fan, #spells') && Sound.click) Sound.click(); }, true);
 requestAnimationFrame(frame);
 
 // Exponer para pruebas automáticas
