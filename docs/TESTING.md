@@ -21,3 +21,5 @@ Estado en el último commit: todas pasan sin errores de consola; rendimiento ~56
 
 Notas: los scripts guardan capturas PNG en el directorio actual. `tutorial.js` depende del tiempo simulado; si un paso devuelve un valor distinto la primera vez, repítelo.
 - `tests/modes_rules.js`: el Modo Original no activa reglas extra (`G.rules === null`); los modos avanzados las activan por partida.
+
+- `tests/ipad.js`: emulación de iPad (1180×820 y 820×1180, dpr 2, táctil). Comprueba tocar para seleccionar/enviar, botones Todos/Cancelar, tamaño mínimo de botones (≥ 40 px), arrastrar para mover el mapa y pellizcar para el zoom en Guerra Mundial.

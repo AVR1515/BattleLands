@@ -2,7 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BattleLands">
+<meta name="theme-color" content="#1d1a14">
 <title>BattleLands</title>
 <meta name="claude:search" content="BattleLands is a medieval real-time strategy game on a canvas: select your buildings and send half their troops to conquer neighbouring towers, stables and castles before rival kingdoms do. It has a 36-level campaign over four regions, a tutorial, skirmish and survival modes, and hand-drawn animated maps. Similar to LandGrabbers or other casual territory-conquest RTS games.">
 <link rel="stylesheet" href="style.css">
@@ -34,6 +39,7 @@
         <button data-pct="0.75">75%</button>
         <button data-pct="1">100%</button>
       </div>
+      <div class="grp" id="actGrp"><button id="btnAll" title="Seleccionar todos (A)">✔ Todos</button><button id="btnUp" title="Mejorar selección (U)">⬆ Mejorar</button><button id="btnCancel" title="Cancelar (Esc)">✖</button></div>
       <div id="info"></div>
     </div>
     <div id="camUI" class="hidden"><canvas id="mini" width="220" height="140"></canvas><div class="camBtns"><button class="ib" id="zIn" title="Acercar (+)">＋</button><button class="ib" id="zOut" title="Alejar (−)">－</button><button class="ib" id="zFit" title="Ver todo / volver a mi isla">⌂</button></div></div>
