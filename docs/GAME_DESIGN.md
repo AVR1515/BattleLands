@@ -55,7 +55,7 @@ Teniente / Coronel / General **[CONFIRMADO: nombres]**. Multiplicador de oro por
 Escaramuza, Supervivencia (oleadas), Rey de la Colina, Reto diario (semilla por fecha), Conquista del Reino (meta-mapa por turnos de 12 regiones). Corren con las mismas reglas clásicas.
 
 ## 9. IA
-Una instancia por reino. Cada `think` segundos evalúa objetivos con valor por tipo (`castle 3, stable/armory 2.1, village 1.6, tower 1.4`), concentra fuerzas, deja reserva (`keep`) y mejora edificios cuando está al 90 % de capacidad y sin amenaza. Detalles en `ARCHITECTURE.md`.
+Una instancia por reino. Cada `think` segundos evalúa objetivos con valor por tipo (`castle 3, stable/armory 2.1, village 1.6, tower 1.4`), concentra fuerzas de varios edificios, deja reserva (`keep`) y mejora edificios al 90 % de capacidad sin amenaza. **Presión:** a partir de `grace + 60 s` el margen exigido y la reserva bajan progresivamente (hasta ×0.4 en 180 s, margen mínimo 0.85) para evitar tablas eternas. Parámetros por dificultad (`DIFFS`): Teniente think 3.5 s / margen 1.7 / reserva 0.3 / gracia 60 s; Coronel 2.2 / 1.45 / 0.22 / 40; General 1.0 / 1.45 / 0.12 / 15. Todo **[PROPIO]**; el comportamiento real de la IA del original sigue sin medirse.
 
 ## 10. Interfaz
 HUD superior: Menu · nombre de misión · reloj · oro (cartera) · pausa · velocidad · sonido. Inferior: Enviar 25/50/75/100 %, panel de info del edificio, Todo, Mejorar. Columna de hechizos a la derecha. Barra de poder (proporción de edificios por dueño) en el borde inferior. **[PROPIO; la disposición exacta del original está sin verificar]**

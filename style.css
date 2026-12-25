@@ -134,3 +134,7 @@ svg.cqmap{width:min(1000px,96vw);max-height:62vh;background:radial-gradient(elli
 button.seg{font:inherit;font-size:15px;padding:6px 12px;border-radius:8px;border:2px solid #6b4a12;background:#3a2a10;color:#f4ead2;cursor:pointer;margin-left:4px}
 button.seg.on{background:linear-gradient(#f2c94c,#c9962a);color:#2a1a04;border-color:#fff3;font-weight:bold}
 button.seg:hover{filter:brightness(1.15)}
+
+/* Táctil: sin tamaño mínimo (el juego se ajusta a la pantalla) */
+@media (pointer:coarse){#app{min-width:0;min-height:0}html,body{overflow:hidden}}
+.narrow #power{top:44px;width:46%;height:10px;border-width:1px}

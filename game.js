@@ -16,9 +16,9 @@ const TYPES = {
 const MAX_LVL = 5;
 const ARMY_SPEED = 60; // px/s
 const DIFFS = [
-  { name: 'Teniente', think: 4.0, margin: 1.8,  goldMul: 1.0, reward: 1.0, stage: 1.1,  keep: 0.4,  grace: 75 },
-  { name: 'Coronel',  think: 2.2, margin: 1.3,  goldMul: 1.0, reward: 1.6, stage: 0.8,  keep: 0.22, grace: 40 },
-  { name: 'General',  think: 1.3, margin: 1.1,  goldMul: 1.0, reward: 2.4, stage: 0.62, keep: 0.12, grace: 20 },
+  { name: 'Teniente', think: 3.5, margin: 1.7,  goldMul: 1.0, reward: 1.0, stage: 0.95, keep: 0.3,  grace: 60 },
+  { name: 'Coronel',  think: 2.2, margin: 1.45, goldMul: 1.0, reward: 1.6, stage: 0.8,  keep: 0.22, grace: 40 },
+  { name: 'General',  think: 1.0, margin: 1.45, goldMul: 1.0, reward: 2.4, stage: 0.55, keep: 0.12, grace: 15 },
 ];
 // Campaña como en el original: 4 regiones de 9 niveles. La dificultad se elige al jugar.
 const WORLDS = [
@@ -447,6 +447,8 @@ function aiThink(me, dt) {
   if (G.aiTimers[me] > 0) return;
   const D = DIFFS[G.owners[me].diff];
   G.aiTimers[me] = D.think * (0.8 + Math.random() * 0.4);
+  // presión: si la partida se alarga, la IA se arriesga más (evita tablas eternas)
+  const press = Math.min(1, Math.max(0, G.time - D.grace - 60) / 180), margin = Math.max(0.85, D.margin * (1 - 0.6 * press)), keep = D.keep * (1 - 0.6 * press);
   const mine = G.nodes.filter((n) => n.owner === me);
   if (!mine.length) return;
   const ow = G.owners[me];
@@ -473,13 +475,13 @@ function aiThink(me, dt) {
   for (const id of cand) {
     const t = G.nodes[id];
     if (t.owner !== 0 && G.time < D.grace) continue; // periodo de gracia: solo expande a tierras neutrales
-    const need = t.troops * nodeDef(t) * D.margin + 3;
+    const need = t.troops * nodeDef(t) * margin + 3;
     let avail = 0; const srcs = [];
     for (const n of mine) {
       const sp = shortestPath(n.id, id);
       if (!sp || sp.len > 720) continue;
       const threatened = G.adj[n.id].some((e) => { const o = G.nodes[e.to]; return o.owner !== me && o.owner !== 0 && o.troops > n.troops * 0.8; });
-      const a = Math.floor(n.troops * (1 - (threatened ? 0.5 : D.keep)));
+      const a = Math.floor(n.troops * (1 - (threatened ? 0.5 : keep)));
       if (a >= 3) { srcs.push({ n, a, len: sp.len }); avail += a; }
     }
     if (avail < need) continue;
@@ -506,7 +508,8 @@ let scale = 1, terr = null, terrCtx = null;
 const Q = { cap: +(localStorage.getItem('battlelands.qcap') || 1.3), low: false, fixed: false };
 Q.low = Q.cap < 1.05;
 function resize() {
-  const vw = Math.max(window.innerWidth, 900), vh = Math.max(window.innerHeight, 560); // ancho/alto mínimos
+  const touch = matchMedia('(pointer: coarse)').matches; // en táctil no hay mínimos: se ajusta a la pantalla
+  const vw = touch ? window.innerWidth : Math.max(window.innerWidth, 900), vh = touch ? window.innerHeight : Math.max(window.innerHeight, 560); // ancho/alto mínimos solo en escritorio
   scale = Math.min(vw / W, vh / H);
   const dpr = window.devicePixelRatio || 1;
   cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
