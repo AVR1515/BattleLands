@@ -3,7 +3,15 @@
 
 // ───────────────────────── Datos ─────────────────────────
 let W = 1000; const H = 640; // el ancho del mundo se adapta a la proporción de la ventana (al empezar cada partida)
-function fitWorld() { W = Math.max(840, Math.min(1400, Math.round(H * Math.max(window.innerWidth, 900) / Math.max(window.innerHeight, 560)))); }
+function fitWorld() { // ancho del mundo = proporción de la ventana (en táctil sin mínimos)
+  const touch = matchMedia('(pointer: coarse)').matches, vw = touch ? window.innerWidth : Math.max(window.innerWidth, 900), vh = touch ? window.innerHeight : Math.max(window.innerHeight, 560);
+  W = Math.max(840, Math.min(1400, Math.round(H * vw / vh)));
+}
+function refitWorld() { // si la ventana cambia de proporción en plena partida (p. ej. pantalla completa), el mapa se estira en horizontal para llenarla
+  const old = W; fitWorld(); if (!G || W === old) return;
+  const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
+  G.terrDirty = true;
+}
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
 const TYPES = {
@@ -508,6 +516,7 @@ let scale = 1, terr = null, terrCtx = null;
 const Q = { cap: +(localStorage.getItem('battlelands.qcap') || 1.3), low: false, fixed: false };
 Q.low = Q.cap < 1.05;
 function resize() {
+  refitWorld();
   const touch = matchMedia('(pointer: coarse)').matches; // en táctil no hay mínimos: se ajusta a la pantalla
   const vw = touch ? window.innerWidth : Math.max(window.innerWidth, 900), vh = touch ? window.innerHeight : Math.max(window.innerHeight, 560); // ancho/alto mínimos solo en escritorio
   scale = Math.min(vw / W, vh / H);
