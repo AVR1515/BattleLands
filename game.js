@@ -57,6 +57,7 @@ const MODES = [ // tag = etiqueta corta; goal = qué hay que hacer (se muestra e
   { id: 'conquest', name: 'Conquista del Reino', tag: 'Estrategia', desc: 'Mapa de regiones por turnos', goal: 'Elige qué región atacar en un mapa por turnos. Cada región conquistada da bonos permanentes. Unifica los 12 territorios.', meta: ['1 jugador', 'Campaña larga'], ready: true },
   { id: 'mundial', name: 'Guerra Mundial', tag: 'Gran escala', desc: 'Islas, puertos y barcos', goal: 'Un archipiélago enorme: mueve el mapa, conquista puertos y envía barcos para dominar todas las islas.', meta: ['Hasta 3 rivales', '15–30 min'], ready: true },
   { id: 'duel', name: 'Duelo local', tag: '2 jugadores', desc: 'Dos personas, una pantalla', goal: 'Tú (azul) contra un amigo (rojo) en el mismo dispositivo. Cada uno toca sus edificios y luego el objetivo; los dos pueden jugar a la vez. Gana quien elimine al otro.', meta: ['2 jugadores', 'Mismo dispositivo'], ready: true },
+  { id: 'teams', name: 'Equipos', tag: 'Cooperativo', desc: '2 contra 2 y 3 contra 3', goal: 'Juegas junto a aliados controlados por la IA contra otro equipo. Los aliados te refuerzan y no te atacan. Gana tu equipo cuando no quede ningún rival.', meta: ['Tú + aliados', '4–8 min'], ready: true },
   { id: 'decap', name: 'Decapitación', tag: 'Rey y corona', desc: 'Pierde tu castillo, pierdes todo', goal: 'Cada reino tiene un castillo-rey marcado con una corona. Si cae, ese reino queda eliminado al instante. Protege el tuyo y decapita a los demás.', meta: ['Hasta 6 rivales', '3–6 min'], ready: true },
   { id: 'timeattack', name: 'Contrarreloj', tag: 'Puntuación', desc: 'Conquista lo máximo a tiempo', goal: 'Tienes 60, 90 o 120 segundos. Suma puntos por edificios conquistados, tropas y tiempo sobrante si eliminas a todos. Bate tu récord.', meta: ['1 jugador', '1–2 min'], ready: true },
   { id: 'skirmish', name: 'Batalla personalizada', tag: 'A tu medida', desc: 'Tú pones las reglas', goal: 'Configura rivales, tamaño y bioma del mapa. Añade reglas especiales: Imperio (murallas, minas, hospital) o Reserva limitada.', meta: ['Hasta 6 rivales', 'Reglas a elegir'], ready: true },
@@ -619,6 +620,7 @@ function updateModeInfo() {
   const el = $('#modeInfo');
   if (G.surv) { el.classList.remove('hidden'); el.textContent = `Oleada ${G.surv.wave} · ${Math.max(0, Math.ceil(G.surv.next))} s · Próx: ${SURV_TYPES[survType(G.surv.wave + 1)].name}`; }
   else if (G.rules && G.rules.limited) { el.classList.remove('hidden'); el.textContent = '🪖 Reserva: ' + Object.keys(G.owners).map((o) => `${+o === 1 ? 'Tú' : OWNER_NAME[o].replace('Reino ', '')} ${Math.max(0, Math.floor(G.owners[o].reserve))}`).join(' · '); }
+  else if (G.cfg.mode === 'teams') { const nm = (o) => (+o === 1 ? 'Tú' : OWNER_NAME[o].replace('Reino ', '')), al = Object.keys(G.owners).filter((o) => +o !== 1 && allied(1, o)).map(nm), en = Object.keys(G.owners).filter((o) => !allied(1, o) && !G.owners[o].out && G.owners[o].alive !== false).map(nm); el.classList.remove('hidden'); el.textContent = `🤝 Tú + ${al.join(', ')}  ⚔ ${en.join(', ')}`; }
   else if (G.tl) { el.classList.remove('hidden'); el.textContent = `⏱ ${Math.ceil(G.taLeft)} s · Puntos ${taScore()}`; }
   else if (G.decap) { el.classList.remove('hidden'); el.textContent = '👑 Reyes en pie: ' + Object.keys(G.owners).filter((o) => !G.owners[o].out && G.nodes.some((n) => n.king === +o && n.owner === +o)).length; }
   else if (G.hillTime) { el.classList.remove('hidden'); el.textContent = '👑 ' + Object.keys(G.hillTime).map((o) => `${+o === 1 ? 'Tú' : OWNER_NAME[o]} ${Math.floor(G.hillTime[o])}/${G.goal}`).join(' · '); }
@@ -1755,6 +1757,7 @@ const PV = { // escenas de vista previa: b = edificios [tipo, dueño, nivel, x, 
   rogue: { bg: 'dusk', b: [['castle', 1, 3, .5, .66, .5], ['village', 2, 2, .15, .3, .28], ['tower', 2, 2, .86, .3, .28]], a: [[0, 1, 1, 5, .12, 0], [0, 2, 1, 5, .1, .5]], relic: true, hud: 'Expedición · batalla 3/8' },
   skirmish: { bg: 'grass', b: [['castle', 1, 3, .2, .7, .46], ['village', 2, 2, .78, .3, .3], ['stable', 3, 2, .8, .8, .34], ['tower', 0, 1, .46, .36, .26]], a: [[0, 3, 1, 5, .12, 0], [2, 1, 3, 4, .1, .4], [0, 2, 1, 4, .11, .7]], hud: 'Batalla personalizada' },
   duel: { bg: 'grass', b: [['castle', 1, 3, .16, .6, .42], ['castle', 2, 3, .84, .4, .42], ['village', 0, 2, .5, .5, .28], ['tower', 0, 1, .5, .2, .24]], a: [[0, 2, 1, 5, .12, 0], [1, 2, 2, 5, .11, .5], [1, 0, 2, 4, .1, .2]], hud: 'Duelo local · J1 vs J2' },
+  teams: { bg: 'grass', b: [['castle', 1, 3, .18, .66, .4], ['castle', 3, 3, .34, .34, .36], ['castle', 2, 3, .82, .3, .4], ['castle', 4, 3, .68, .7, .36]], a: [[0, 2, 1, 5, .12, 0], [1, 3, 3, 4, .1, .4], [2, 0, 2, 4, .1, .7]], hud: 'Equipos · 2 contra 2' },
   decap: { bg: 'dusk', b: [['castle', 1, 4, .2, .66, .46], ['castle', 2, 4, .8, .34, .46], ['village', 0, 2, .5, .5, .26]], a: [[0, 2, 1, 5, .12, 0], [1, 0, 2, 4, .1, .4]], crown: true, hud: 'Decapitación' },
   timeattack: { bg: 'grass', b: [['castle', 1, 3, .2, .7, .44], ['village', 0, 2, .6, .35, .28], ['village', 0, 2, .82, .72, .28]], a: [[0, 1, 1, 5, .16, 0], [0, 2, 1, 5, .15, .5]], hud: 'Contrarreloj · 1:30' },
   survival: { bg: 'night', b: [['tower', 1, 4, .5, .6, .56]], a: [[null, 0, 2, 6, .1, 0, .05, .1], [null, 0, 2, 6, .1, .33, .95, .12], [null, 0, 2, 6, .1, .66, .5, .97]], ring: true, hud: 'wave' },
@@ -1827,9 +1830,9 @@ function drawPreview(cvs, id, t) {
 }
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date()), cdone = Object.values(s.cStars || {}).filter((x) => x > 0).length, rb = s.rogueBest;
-  const info = { campaign: `${cdone}/${MISSIONS.length} niveles`, rogue: rb ? `Mejor run: ${rb.won ? '¡completada!' : `batalla ${rb.battle}/${ROGUE_LEN}`}` : 'Sin runs aún', survival: sb ? `Récord: oleada ${sb.wave}` : 'Sin récord aún', koth: 'Trono: 100 s', conquest: (() => { const q = cqLoad(); return q ? `En curso: turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), mundial: '40 edificios · islas', skirmish: 'Clásicas · Imperio · Reserva', duel: 'Multitáctil · sin IA', decap: 'Castillo-rey 👑', timeattack: (() => { const t = loadSave().taBest || {}; return Object.keys(t).length ? 'Récord: ' + Math.max(...Object.values(t)) : 'Sin récord aún'; })() };
+  const info = { campaign: `${cdone}/${MISSIONS.length} niveles`, rogue: rb ? `Mejor run: ${rb.won ? '¡completada!' : `batalla ${rb.battle}/${ROGUE_LEN}`}` : 'Sin runs aún', survival: sb ? `Récord: oleada ${sb.wave}` : 'Sin récord aún', koth: 'Trono: 100 s', conquest: (() => { const q = cqLoad(); return q ? `En curso: turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), mundial: '40 edificios · islas', skirmish: 'Clásicas · Imperio · Reserva', duel: 'Multitáctil · sin IA', decap: 'Castillo-rey 👑', teams: '2v2 · 3v3', timeattack: (() => { const t = loadSave().taBest || {}; return Object.keys(t).length ? 'Récord: ' + Math.max(...Object.values(t)) : 'Sin récord aún'; })() };
   const list = MODES.slice();
-  const art = { campaign: ['castle', 3], rogue: ['castle', 4], skirmish: ['castle', 3], duel: ['castle', 3], decap: ['castle', 4], timeattack: ['castle', 2], survival: ['tower', 1], koth: ['castle', 4], conquest: ['castle', 2], mundial: ['port', 4] };
+  const art = { campaign: ['castle', 3], rogue: ['castle', 4], skirmish: ['castle', 3], duel: ['castle', 3], decap: ['castle', 4], teams: ['castle', 3], timeattack: ['castle', 2], survival: ['tower', 1], koth: ['castle', 4], conquest: ['castle', 2], mundial: ['port', 4] };
   const nuevo = { rogue: 1 }, st = lbStats();
   screen(`<div class="lobby lbModes mz">${lbTopHtml('modes', st.sv, st.rank, st.lvl)}
     <div class="lbBody"><div class="gBanner big"><i></i><h3>Modos de juego</h3><i></i></div><p class="mzSub">Elige cómo quieres jugar. Pasa el ratón por un modo para verlo en acción.</p>
@@ -1848,7 +1851,7 @@ function modesScreen() {
   const step = (d) => rail.scrollBy({ left: d * (rail.querySelector('.card').offsetWidth + 22), behavior: 'smooth' });
   $('#mzL').onclick = () => step(-1); $('#mzR').onclick = () => step(1);
   rail.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rail.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ campaign: campaignScreen, rogue: rogueScreen, skirmish: skirmishScreen, duel: duelScreen, decap: decapScreen, timeattack: taScreen, survival: survivalScreen, koth: kothScreen, conquest: conquestScreen, mundial: worldScreen })[el.dataset.id]());
+  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ campaign: campaignScreen, rogue: rogueScreen, skirmish: skirmishScreen, duel: duelScreen, teams: teamsScreen, decap: decapScreen, timeattack: taScreen, survival: survivalScreen, koth: kothScreen, conquest: conquestScreen, mundial: worldScreen })[el.dataset.id]());
   $('#back').onclick = menuScreen;
 }
 // ── Misiones diarias: 3 objetivos que se renuevan cada día y dan oro ──
@@ -2178,6 +2181,20 @@ function duelScreen() { // Duelo local: dos personas en el mismo dispositivo
   $('#go').onclick = () => { hideScreen(); newGame({ mode: 'duel', label: 'Duelo local', n: +$('#dN').value, enemies: 1, diff: 1, neutral: 1, humans: [1, 2], versus: true, seed: +$('#dSeed').value || 1, par: 9999, biome: $('#dBi').value || undefined }); };
   $('#back').onclick = modesScreen;
 }
+function teamsScreen() { // Equipos: tú y aliados de la IA contra otro equipo
+  screen(`<h2>Equipos</h2><p class="sub">Tú y tus <b>aliados</b> (controlados por la IA) contra el equipo rival. Los aliados no te atacan, refuerzan tus edificios y ayudan a conquistar. Ganáis cuando no quede ningún rival.</p>
+    <div class="row"><label>Formato<select id="tF"><option value="2">2 contra 2</option><option value="3">3 contra 3</option><option value="23">2 contra 3 (difícil)</option></select></label>
+    <label>Dificultad<select id="tD"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
+    <label>Edificios<select id="tN"><option>18</option><option selected>22</option><option>28</option></select></label>
+    <label>Bioma<select id="tB"><option value="">Aleatorio</option><option value="verde">Praderas</option><option value="otono">Bosque otoñal</option><option value="desierto">Desierto</option><option value="nieve">Nieve</option></select></label></div>
+    <button class="big" id="go">¡Al combate!</button><button id="back">Volver</button>`);
+  $('#go').onclick = () => {
+    const f = $('#tF').value, mine = f === '3' ? 3 : 2, foe = f === '2' ? 2 : 3, total = mine + foe, teams = {};
+    for (let o = 1; o <= total; o++) teams[o] = o <= mine ? 'a' : 'b';
+    hideScreen(); newGame({ mode: 'teams', label: `Equipos ${mine}v${foe}`, n: Math.max(+$('#tN').value, 2 * total + 8), enemies: total - 1, teams, diff: +$('#tD').value, neutral: 1, seed: 1 + Math.floor(Math.random() * 99999), par: 300, biome: $('#tB').value || undefined });
+  };
+  $('#back').onclick = modesScreen;
+}
 function decapScreen() {
   screen(`<h2>Decapitación</h2><p class="sub">Cada reino tiene un <b>castillo-rey</b> con una corona 👑. Si cae, ese reino queda <b>eliminado</b> y sus edificios pasan a neutrales. Gana el último rey en pie.</p>
     <div class="row"><label>Rivales<select id="dEn"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
@@ -2290,7 +2307,7 @@ function endGame(win) {
       const gain = Math.round(rewardOf(c.index, c.diff) * (0.75 + 0.25 * stars) * (first ? 1 : 0.4));
       s.gold += gain; writeSave(s); extra += ` · +🪙${gain}`;
     }
-    if (c.mode === 'skirmish') { const s = loadSave(), gain = Math.round(12 * DIFFS[c.diff].reward); s.gold += gain; writeSave(s); extra += ` · +🪙${gain}`; }
+    if (c.mode === 'skirmish' || c.mode === 'teams') { const s = loadSave(), gain = Math.round(12 * DIFFS[c.diff].reward); s.gold += gain; writeSave(s); extra += ` · +🪙${gain}`; }
     Sound.victory();
   } else Sound.defeat();
   const hasNext = win && c.mode === 'campaign' && c.index + 1 < MISSIONS.length;

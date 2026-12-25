@@ -84,3 +84,12 @@ La Fase 6 va al final porque reutiliza el formato y el editor de la Fase 5.
 ## Registro: alineación de la interfaz
 
 Se unificó la rejilla del HUD: la barra de dominio, la medalla de porcentaje y los botones Todos/Mejorar/Cancelar comparten la misma altura central (`--row`), los márgenes laterales son iguales (`--mx`), los botones de zoom quedan alineados con la medalla de porcentaje y los hechizos con el botón de la derecha. En pantallas pequeñas no se recoloca nada: toda la interfaz se reduce (`--ui`, mínimo 0,72) y conserva las mismas posiciones.
+- **Fase 4 (hecha):** Equipos (`mode: 'teams'`, 2v2 / 3v3 / 2v3): tú + aliados IA contra otro equipo, usando `G.team`. Prueba: `tests/phase4.js`.
+
+## Fase 8 · Modo sin conexión (pedido del usuario)
+
+- Revisar que la app instalada (PWA / «Añadir a pantalla de inicio» / escritorio) funcione **completa sin internet**: precaché de todos los archivos (`index.html`, `style.css`, `theme.css`, `art.js`, `buildings.js`, `audio.js`, `uiicons.js`, `game.js`, iconos, manifest) y arranque sin red.
+- Probar en navegador emulando `offline` tras la primera carga, y tras actualizar la versión del service worker.
+- Todo lo de un jugador (Campaña, Expedición, Supervivencia, Rey de la Colina, Conquista, Guerra Mundial, Batalla personalizada, Duelo local, Decapitación, Contrarreloj, Equipos, Creador de mapas, Desafíos) debe funcionar sin red.
+- Aviso al usuario cuando no hay conexión **solo** en funciones que la necesiten (multijugador en línea, si se implementa): indicador `navigator.onLine` + eventos `online/offline`, y mensaje claro («Sin conexión: el multijugador no está disponible»). Dejar preparada una utilidad `requireOnline(fn)` para futuras funciones de red.
+- Comprobar también guardados (localStorage) y que la actualización del service worker no deje la app a medias sin red.
