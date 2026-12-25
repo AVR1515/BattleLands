@@ -227,7 +227,7 @@ const Art = {
     const Rc = mkCanvas(w, h), rc = Rc.getContext('2d'); rc.scale(k, k); rc.lineCap = 'round'; rc.lineJoin = 'round';
     const roadPts = [];
     // Una pasada por capa para TODOS los caminos (un solo trazo por capa): los cruces se funden sin bordes encima del relleno
-    for (const [lw, col, j] of [[32, BI.road[0], 2.5], [27, BI.road[1], 2], [27, BI.road[1], -2], [15, BI.road[2], 0]]) {
+    for (const [lw, col, j] of [[34, BI.dirt[1], 2.5], [27, BI.road[1], 2], [27, BI.road[1], -2], [15, BI.road[2], 0]]) {
       rc.strokeStyle = col; rc.lineWidth = lw; rc.globalAlpha = lw === 15 ? 0.55 : 1; rc.beginPath();
       for (const [a, b] of G.edges) { const e = edgeBez(G.nodes, a, b, 8 + j); rc.moveTo(e.p0.x + j * 0.5, e.p0.y); rc.bezierCurveTo(e.c1.x, e.c1.y, e.c2.x, e.c2.y, e.p3.x, e.p3.y); }
       rc.stroke();
@@ -251,7 +251,7 @@ const Art = {
       }
     }
     rc.setTransform(1, 0, 0, 1, 0, 0); rc.globalCompositeOperation = 'destination-in'; rc.drawImage(M, 0, 0);
-    c.drawImage(Rc, 0, 0);
+    c.globalAlpha = 0.72; c.drawImage(Rc, 0, 0); c.globalAlpha = 1; // caminos más suaves, se funden con el suelo
     c.save(); c.scale(k, k); c.lineCap = 'round';
     this.bridges = isl ? this.findBridgesSea(G) : this.findBridges(G);
     for (const br of this.bridges) this.bridge(c, br, br.len || RW + 46);
