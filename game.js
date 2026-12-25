@@ -82,7 +82,7 @@ const TUTORIAL = {
     { text: 'Mejorar un edificio <b>cuesta la mitad de sus tropas</b>, pero sube su capacidad (10→20→30→40→50) y su producción. Pulsa la <b>flecha roja</b> que hay sobre tu fortaleza.', hl: [0], onEnter: (G) => { G.nodes[0].troops = Math.max(G.nodes[0].troops, 20); G.selected = new Set([0]); updateInfo(); }, done: (G) => G.nodes[0].lvl >= 2 },
     { text: 'El <b>establo</b>: las tropas que salen de él cabalgan al <b>doble de velocidad</b>. Selecciona tu fortaleza y toca el establo para tomarlo.', hl: [3], done: (G) => G.nodes[3].owner === 1 },
     { text: 'La <b>torre</b> no genera tropas, pero <b>dispara a los enemigos</b> dentro de su círculo. Tómala (lleva suficientes soldados).', hl: [4], done: (G) => G.nodes[4].owner === 1 },
-    { text: 'Pulsa <b>Espacio</b> (o ⏸) para pausar. Úsalo para planear con calma; pulsa de nuevo para reanudar.', el: '#btnPause', done: (G) => G.paused },
+    { text: 'Pulsa <b>Menu</b> (o la tecla <b>Espacio</b>) para pausar. Úsalo para planear con calma; reanuda desde el menú o con Espacio.', el: '#btnMenu', done: (G) => G.paused },
     { text: '¡Ahora el <b>Reino Rojo</b> despierta! La <b>armería</b> da <b>doble de fuerza</b> a las tropas que salen de ella. Conquista su fortaleza para ganar.', hl: [5], onEnter: (G) => { if (G.paused) togglePause(); G.passive = false; }, done: () => false },
   ],
 };
@@ -286,9 +286,9 @@ function newGame(cfg) {
   $('#missionName').textContent = cfg.label || '';
   if (!cfg.demo) { Sound.music('game'); Sound.horn(); }
   G.seaEdges = G.edges.filter((e) => e[3]); G.seaSet = new Set(); for (const [a, b] of G.seaEdges) { G.seaSet.add(a + '-' + b); G.seaSet.add(b + '-' + a); }
-  G.bgBuilt = false; cam.z = 1; resize(); // ajusta el lienzo al nuevo ancho del mundo y construye el fondo
+  G.bgBuilt = false; cam.z = 1; cam.x = 0; cam.y = 0; lastScale = 0; resize(); // ajusta el lienzo al nuevo ancho del mundo y construye el fondo
   if (cfg.world) { const home = G.nodes.find((n) => n.owner === G.me) || G.nodes[0]; cam.z = Math.max(camBounds().minZ, Math.min(1, camBounds().maxZ)); cam.x = home.x - cv.clientWidth / cam.z / 2; cam.y = home.y - cv.clientHeight / cam.z / 2; clampCam(); }
-  $('#camUI').classList.toggle('hidden', !cfg.world);
+  $('#camUI').classList.remove('hidden'); $('#camUI').classList.toggle('flat', !cfg.world);
   showHud(true);
   if (!cfg.demo) { G.speed = OPTS.speed || 1; $('#btnSpeed').textContent = 'x' + G.speed; }
   setPct(0.5);
@@ -603,7 +603,7 @@ function miniJump(e) { const mc = $('#mini'), r = mc.getBoundingClientRect(), f 
   mc.addEventListener('pointerup', () => { down = false; });
   const zc = (f) => zoomAt(f, cv.clientWidth / 2, cv.clientHeight / 2);
   $('#zIn').onclick = () => zc(1.3); $('#zOut').onclick = () => zc(1 / 1.3);
-  $('#zFit').onclick = () => { const home = G.nodes.find((n) => n.owner === G.me); cam.z = camBounds().minZ; cam.x = 0; cam.y = 0; clampCam(); if (G.fitted && home) { cam.z = 1; cam.x = home.x - cv.clientWidth / 2; cam.y = home.y - cv.clientHeight / 2; clampCam(); } G.fitted = !G.fitted; };
+  $('#zFit').onclick = () => { if (!isWorld()) { cam.z = camBounds().minZ; cam.x = 0; cam.y = 0; return; } const home = G.nodes.find((n) => n.owner === G.me); cam.z = camBounds().minZ; cam.x = 0; cam.y = 0; clampCam(); if (G.fitted && home) { cam.z = 1; cam.x = home.x - cv.clientWidth / 2; cam.y = home.y - cv.clientHeight / 2; clampCam(); } G.fitted = !G.fitted; };
 }
 function updateModeInfo() {
   const el = $('#modeInfo');
@@ -719,8 +719,12 @@ Q.low = Q.cap < 1.05;
 const WORLD_W = 2800, WORLD_H = 1800;
 const cam = { x: 0, y: 0, z: 1 }; // Guerra Mundial: cámara (z = píxeles CSS por unidad de mundo)
 const isWorld = () => !!(G && G.cfg && G.cfg.world);
-const camBounds = () => ({ minZ: Math.max(window.innerWidth / W, window.innerHeight / H), maxZ: 1.7 });
-function clampCam() { const vw = cv.clientWidth / cam.z, vh = cv.clientHeight / cam.z; cam.x = Math.max(0, Math.min(W - vw, cam.x)); cam.y = Math.max(0, Math.min(H - vh, cam.y)); }
+let lastScale = 0;
+const camBounds = () => (isWorld() ? { minZ: Math.max(window.innerWidth / W, window.innerHeight / H), maxZ: 1.7 } : { minZ: scale, maxZ: scale * 2.4 }); // mapas normales: zoom desde «ver todo» hasta x2,4
+function clampCam() { // en mapas normales se permite mover un poco más allá del borde para alcanzar edificios que quedan bajo la barra superior
+  const vw = cv.clientWidth / cam.z, vh = cv.clientHeight / cam.z, m = isWorld() ? 0 : 90;
+  cam.x = Math.max(-m, Math.min(Math.max(-m, W - vw + m), cam.x)); cam.y = Math.max(-m, Math.min(Math.max(-m, H - vh + m), cam.y));
+}
 function zoomAt(f, sx, sy) { // sx, sy: posición en píxeles CSS dentro del lienzo
   const wx = cam.x + sx / cam.z, wy = cam.y + sy / cam.z, b = camBounds();
   cam.z = Math.max(b.minZ, Math.min(b.maxZ, cam.z * f)); cam.x = wx - sx / cam.z; cam.y = wy - sy / cam.z; clampCam();
@@ -750,6 +754,7 @@ function resize() {
   const touch2 = matchMedia('(pointer: coarse)').matches, ui = touch2 ? 1 : Math.max(1, Math.min(1.15, Math.min(window.innerWidth / 1400, window.innerHeight / 820))); // interfaz más grande en pantallas grandes
   document.documentElement.style.setProperty('--ui', ui.toFixed(2)); fitPin();
   const fs = Math.max(11, Math.min(18, 16 * scale)); hud.style.fontSize = fs + 'px'; hud.classList.toggle('narrow', W * scale < (IS_TOUCH ? 900 : 700));
+  { const rel = lastScale && cam.z ? cam.z / lastScale : 1, b = camBounds(); lastScale = scale; cam.z = Math.max(b.minZ, Math.min(b.maxZ, scale * rel)); clampCam(); }
   if (G) buildBackground();
 }
 let rsT = 0;
@@ -977,10 +982,21 @@ function drawLabel(c, n, x, y) { // placa metálica con el color del dueño
 
 function render() {
   if (!G) return;
-  const c = ctx, t = performance.now() / 1000, wm = isWorld(), k = wm ? cv._k * cam.z : cv._k;
-  const vwu = wm ? cv.clientWidth / cam.z : W, vhu = wm ? cv.clientHeight / cam.z : H, vx0 = wm ? cam.x : 0, vy0 = wm ? cam.y : 0;
-  const setW = () => (wm ? c.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k) : c.setTransform(k, 0, 0, k, 0, 0));
-  Art.cam = wm ? { s: k, x: cam.x, y: cam.y, vw: vwu, vh: vhu } : null;
+  const c = ctx, t = performance.now() / 1000, wm = isWorld(), cw = cv.clientWidth || 1, ch = cv.clientHeight || 1, k = (cv.width / cw) * cam.z; // la cámara se usa en todos los mapas (en los normales, con z = «ver todo» se ve igual que antes)
+  const vwu = cw / cam.z, vhu = ch / cam.z, vx0 = cam.x, vy0 = cam.y;
+  const setW = () => c.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
+  Art.cam = { s: k, x: cam.x, y: cam.y, vw: vwu, vh: vhu };
+  if (!wm) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0c1410'; c.fillRect(0, 0, cv.width, cv.height); }
+  if (!wm && (cam.x < 0 || cam.y < 0 || cam.x + vwu > W || cam.y + vhu > H) && Art.base) { // margen: el terreno se refleja y se oscurece un poco, para que siempre se vea mapa aunque no se pueda ir más allá
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0c1410'; c.fillRect(0, 0, cv.width, cv.height);
+    for (let ix = -1; ix <= 1; ix++) for (let iy = -1; iy <= 1; iy++) {
+      if (!ix && !iy) continue; const x0 = ix < 0 ? -W : ix > 0 ? W : 0, y0 = iy < 0 ? -H : iy > 0 ? H : 0;
+      if (x0 + W < vx0 || x0 > vx0 + vwu || y0 + H < vy0 || y0 > vy0 + vhu) continue;
+      setW(); c.translate(ix ? (ix < 0 ? 0 : 2 * W) : 0, iy ? (iy < 0 ? 0 : 2 * H) : 0); c.scale(ix ? -1 : 1, iy ? -1 : 1);
+      c.drawImage(Art.base, 0, 0, W, H);
+    }
+    setW(); c.fillStyle = 'rgba(8,14,10,.38)'; c.fillRect(vx0 - 200, vy0 - 200, vwu + 400, vhu + 400);
+  }
   Art.drawBase(c, t, W, H, Q.low); Art.drawFalls(c, t);
   setW();
   c.imageSmoothingEnabled = true;
@@ -1094,8 +1110,7 @@ function render() {
 // ───────────────────────── Entrada ─────────────────────────
 function toWorld(e) {
   const r = cv.getBoundingClientRect();
-  if (isWorld()) return { x: cam.x + (e.clientX - r.left) / cam.z, y: cam.y + (e.clientY - r.top) / cam.z };
-  return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
+  return { x: cam.x + (e.clientX - r.left) / cam.z, y: cam.y + (e.clientY - r.top) / cam.z };
 }
 function nodeAt(x, y) {
   if (!G) return null;
@@ -1124,7 +1139,7 @@ function sendSelected(targetId) {
 
 const ptrs = new Map();
 cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); if (G) { G.pan = null; G.pinch = 0; } });
-cv.addEventListener('wheel', (e) => { if (!isWorld()) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0014), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0014), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 cv.addEventListener('pointerdown', (e) => {
   if (!G || G.over || G.paused) return;
   cv.setPointerCapture(e.pointerId);
@@ -1135,7 +1150,7 @@ cv.addEventListener('pointerdown', (e) => {
   const wb = G.casting ? null : wallBtnAt(p.x, p.y);
   if (wb) { if (buildWall(wb)) G.terrDirty = true; updateInfo(); return; }
   if (ub) { if (upgradeNode(ub)) { Sound.up(); G.terrDirty = true; } updateInfo(); return; }
-  if (isWorld()) { // cámara: dos dedos = zoom; arrastrar sobre terreno vacío (o botón central) = mover el mapa
+  if (true) { // cámara (todos los mapas): dos dedos = zoom; arrastrar sobre terreno vacío (o botón central) = mover el mapa
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; G.pinch = Math.hypot(a.x - b.x, a.y - b.y); G.pan = null; G.pdown = null; G.drag = null; G.dragSel = null; return; }
     if (e.button === 1 || (!n && !G.casting)) G.pan = { sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false };
@@ -1146,7 +1161,7 @@ cv.addEventListener('pointerdown', (e) => {
 });
 cv.addEventListener('pointermove', (e) => {
   if (!G) return;
-  if (isWorld() && ptrs.has(e.pointerId)) {
+  if (ptrs.has(e.pointerId)) {
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 2 && G.pinch) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), r = cv.getBoundingClientRect(); zoomAt(d / G.pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); G.pinch = d; return; }
   }
@@ -1196,8 +1211,8 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'u') upgradeSelected();
   else if (k === 'a') selectAll();
   else if (k === 'f') cycleSpeed();
-  else if (isWorld() && k.startsWith('arrow')) { e.preventDefault(); const d = 70 / cam.z; if (k === 'arrowleft') cam.x -= d; else if (k === 'arrowright') cam.x += d; else if (k === 'arrowup') cam.y -= d; else cam.y += d; clampCam(); }
-  else if (isWorld() && (k === '+' || k === '=' || k === '-' || k === '_')) zoomAt(k === '-' || k === '_' ? 1 / 1.25 : 1.25, cv.clientWidth / 2, cv.clientHeight / 2);
+  else if (k.startsWith('arrow')) { e.preventDefault(); const d = 70 / cam.z; if (k === 'arrowleft') cam.x -= d; else if (k === 'arrowright') cam.x += d; else if (k === 'arrowup') cam.y -= d; else cam.y += d; clampCam(); }
+  else if (k === '+' || k === '=' || k === '-' || k === '_') zoomAt(k === '-' || k === '_' ? 1 / 1.25 : 1.25, cv.clientWidth / 2, cv.clientHeight / 2);
   else if (k === 'escape') { if (G.casting || G.selected.size) { G.casting = null; spellMarks(); G.selected.clear(); updateInfo(); } else pauseMenu(); }
   else if (k === 'q') castSpell('eye'); else if (k === 'w') castSpell('meteor'); else if (k === 'e') castSpell('haste');
 });
@@ -1251,7 +1266,7 @@ function setPct(p) {
   document.querySelectorAll('#pctGrp button[data-pct]').forEach((b) => b.classList.toggle('on', +b.dataset.pct === p));
   $('#pctVal').textContent = Math.round(p * 100) + '%'; $('#pctGrp').style.setProperty('--p', p * 100); $('#pctGrp').classList.remove('open');
 }
-function togglePause() { if (G && !G.over) { G.paused = !G.paused; setIco($('#btnPause'), G.paused ? 'play' : 'pause'); } }
+function togglePause() { if (G && !G.over) { G.paused = !G.paused; } }
 function cycleSpeed() { if (!G) return; G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('#btnSpeed').textContent = 'x' + G.speed; }
 function selectAll() { G.selected = new Set(G.nodes.filter((n) => n.owner === G.me).map((n) => n.id)); updateInfo(); }
 function upgradeSelected() {
@@ -1483,7 +1498,7 @@ function pauseMenu() {
       <button class="gbtn" id="pmHelp">${ico('help')}<span>Cómo jugar</span></button>
       <button class="gbtn red" id="pmQuit">${ico('door')}<span>Abandonar</span></button>
     </div></div>`, true);
-  const resume = () => { G.pausedByMenu = false; G.paused = !!G.wasPaused; setIco($('#btnPause'), G.paused ? 'play' : 'pause'); hideScreen(); };
+  const resume = () => { G.pausedByMenu = false; G.paused = !!G.wasPaused; hideScreen(); };
   $('#pmResume').onclick = resume;
   $('#pmRestart').onclick = () => gconfirm('Perderás el progreso de esta partida.', () => { hideScreen(); newGame(G.cfg); }, pauseMenu);
   $('#pmOpts').onclick = () => optionsScreen(pauseMenu);
@@ -2135,7 +2150,6 @@ function endGame(win) {
   });
 }
 
-$('#btnPause').onclick = togglePause;
 $('#btnSpeed').onclick = cycleSpeed;
 $('#btnMute').onclick = () => { Sound.muted = !Sound.muted; Sound.apply(); setIco($('#btnMute'), Sound.muted ? 'mute' : 'sound'); };
 function toggleFullscreen() { // pantalla completa del navegador (F11 hace lo mismo); si el navegador la rechaza, se ignora

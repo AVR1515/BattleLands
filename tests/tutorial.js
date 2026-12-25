@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
   const wait = (s) => p.evaluate((s) => { for (let i = 0; i < s * 30; i++) BL.update(1 / 30); }, s);
   const fail = []; const expect = (name, ok) => { console.log(ok ? 'OK  ' : 'FALLA', name); if (!ok) fail.push(name); };
 
-  await p.evaluate(() => { if (BL.G.paused) document.getElementById('btnPause').click(); });
+  await p.evaluate(() => { if (BL.G.paused) togglePause(); });
   expect('paso 0 al iniciar', await step() === 0);
   await click(0); expect('seleccionar fortaleza -> paso 1', await step() === 1);
   await click(1); await wait(14); expect('capturar casas 1 -> paso 2', await step() === 2 && await p.evaluate(() => BL.G.nodes[1].owner === 1));

@@ -33,3 +33,6 @@ No implementado: **ranking global** (requiere servidor); hoy la comparación es 
 
 Estandarte de guerra (+15 % fuerza), Botas aladas (+20 % velocidad), Cuerno de abundancia (+15 % producción), Escudo ancestral (+15 % defensa), Guardia real (+10 soldados), Cofre del tesoro (+60 oro por batalla), Grimorio (hechizos −30 %), Reclutas veteranos (+40 % soldados iniciales), Martillo del herrero (+25 % fuerza, −10 % velocidad).
 La run se guarda en `localStorage` (`battlelands.rogue`) y se puede continuar.
+
+## Cámara en todos los mapas
+Todos los mapas admiten zoom (rueda, pellizco, +/−, ⌂ = ver todo) y arrastre; en mapas normales se puede mover hasta 90 unidades más allá del borde, donde se ve el terreno reflejado y atenuado. Se quitó el botón de pausa (Menu pausa; Espacio también). La barra de dominio está abajo al centro y el nombre de la partida arriba al centro.

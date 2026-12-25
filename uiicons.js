@@ -42,7 +42,7 @@ const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="c
 const setIco = (el, n, label) => { if (el) el.innerHTML = ico(n) + (label ? `<span class="lb">${label}</span>` : ''); };
 (() => {
   const S = (id, n, label) => setIco(document.getElementById(id), n, label);
-  S('btnPause', 'pause'); S('btnMute', 'sound'); S('btnFull', 'full');
+  S('btnMute', 'sound'); S('btnFull', 'full');
   S('btnAll', 'check', 'Todos'); S('btnUp', 'up', 'Mejorar'); S('btnCancel', 'close');
   S('zIn', 'plus'); S('zOut', 'minus'); S('zFit', 'home');
 })();

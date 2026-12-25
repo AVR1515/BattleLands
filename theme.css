@@ -731,3 +731,16 @@ button.lbChip{text-align:left}
 .dyStrip .today i{box-shadow:0 0 0 2px #ffd24a}
 .dyStrip .ic{width:16px;height:16px}
 label[hidden]{display:none!important}
+
+/* ── HUD v2: nombre de partida al centro arriba, barra de dominio abajo y más ancha; zoom en todos los mapas ── */
+#hud #top #missionName{position:absolute;left:50%;top:max(6px,var(--sat,0px));transform:translateX(-50%);margin:0;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;zoom:var(--ui)}
+.touch #hud #top #missionName{top:calc(var(--sat) + 6px)}
+#hud #modeInfo{position:absolute;left:50%;top:calc(max(6px,var(--sat,0px)) + 44px);transform:translateX(-50%);margin:0;zoom:var(--ui)}
+#hud #power,.touch #power,.touch .narrow #power,.narrow #power{top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:min(46vw,520px)!important;height:24px!important;border-width:2px!important}
+#power::before{top:-12px}
+#hud #info,#hud.narrow #info{bottom:calc(52px + env(safe-area-inset-bottom,0px))}
+#camUI.flat{top:auto;bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+#camUI.flat #mini{display:none}
+.touch #camUI.flat{top:auto}
+#camUI.flat .camBtns{flex-direction:column;opacity:.85}
+#camUI.flat button{min-width:40px;min-height:40px}
