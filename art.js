@@ -16,6 +16,10 @@ function tint(src, color) {
   c.drawImage(src, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = color; c.fillRect(0, 0, o.width, o.height);
   return o;
 }
+const HAS_FILTER = typeof CanvasRenderingContext2D !== 'undefined' && 'filter' in CanvasRenderingContext2D.prototype;
+function drawSoft(c, img, px, x = 0, y = 0, w, h) { // dibuja difuminado (si el navegador lo permite) para orillas suaves
+  if (HAS_FILTER && px > 0.2) { c.filter = `blur(${px}px)`; w ? c.drawImage(img, x, y, w, h) : c.drawImage(img, x, y); c.filter = 'none'; } else w ? c.drawImage(img, x, y, w, h) : c.drawImage(img, x, y);
+}
 function dilate(src, r, n = 16, dx = 0, dy = 0) {
   const o = mkCanvas(src.width, src.height), c = o.getContext('2d');
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; c.drawImage(src, Math.cos(a) * r + dx, Math.sin(a) * r + dy); }
@@ -193,10 +197,11 @@ const Art = {
 
     // Orillas de ríos y lagos
     const L = mkCanvas(w, h), c = L.getContext('2d');
-    const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), M2 = mkCanvas(hw, hh); M2.getContext('2d').drawImage(M, 0, 0, hw, hh);
-    const coast = (r, color, alpha, dy = 0) => { c.globalAlpha = alpha; c.drawImage(tint(dilate(M2, (r * k) / 2, 10, 0, (dy * k) / 2), color), 0, 0, w, h); c.globalAlpha = 1; };
-    const FC = BI.foam || '#9ff0ee'; coast(24, FC, 0.14); coast(16, FC, 0.22); coast(9, FC, 0.3);
-    coast(6, '#ffffff', 0.75); coast(7, BI.cliff, 1, 7); coast(5, BI.sand, 1);
+    const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), M2 = mkCanvas(hw, hh), m2c = M2.getContext('2d'); drawSoft(m2c, M, 1.1 * k / 2 + 0.4, 0, 0, hw, hh); // máscara suavizada: contornos redondeados, sin dientes
+    // orillas: el agua poco profunda se funde en degradado, la espuma es una línea blanda y la arena se mezcla con la hierba
+    const coast = (r, color, alpha, blur, dy = 0) => { c.globalAlpha = alpha; drawSoft(c, tint(dilate(M2, (r * k) / 2, 22, 0, (dy * k) / 2), color), blur * k, 0, 0, w, h); c.globalAlpha = 1; };
+    const FC = BI.foam || '#9ff0ee'; coast(26, FC, 0.13, 5); coast(17, FC, 0.2, 3.5); coast(10, FC, 0.28, 2.5);
+    coast(6.5, '#ffffff', 0.5, 1.6); coast(7, BI.cliff, 0.9, 1.1, 6); coast(5, BI.sand, 1, 1.3); coast(2.5, shade(BI.sand, 0.25), 0.55, 1);
 
     // Suelo: césped con manchas de color, matas densas y claros de tierra
     const g = tint(M, BI.grass), gc = g.getContext('2d');
@@ -215,7 +220,7 @@ const Art = {
       d.addColorStop(0, BI.dirt[0]); d.addColorStop(0.6, BI.dirt[1]); d.addColorStop(1, BI.dirt[2]);
       gc.fillStyle = d; gc.fillRect(n.x - 90, n.y - 70, 180, 180);
     }
-    c.drawImage(g, 0, 0);
+    { const gf = mkCanvas(w, h), gx = gf.getContext('2d'); gx.drawImage(g, 0, 0); gx.globalCompositeOperation = 'destination-in'; drawSoft(gx, M, 1.6 * k, 0, 0, w, h); c.drawImage(gf, 0, 0); } // la hierba se funde con la arena
 
     // Caminos anchos de tierra con bordes irregulares, piedrecillas y hierba en los lados
     const Rc = mkCanvas(w, h), rc = Rc.getContext('2d'); rc.scale(k, k); rc.lineCap = 'round'; rc.lineJoin = 'round';

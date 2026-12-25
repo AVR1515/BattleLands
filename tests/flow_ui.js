@@ -8,9 +8,9 @@ const { chromium } = require('playwright');
   // Menú -> Campaña: pestañas y brief
   await p.click('#mCamp'); await p.waitForTimeout(300);
   console.log('tabs:', await p.$$eval('.tab',ts=>ts.map(t=>t.innerText.trim()+(t.disabled?'(bloq)':''))));
-  console.log('niveles desbloqueados en Bosque:', await p.$$eval('.card:not(.locked)',c=>c.length), 'de', await p.$$eval('.card',c=>c.length));
+  console.log('niveles desbloqueados en Bosque:', await p.$$eval('.cnode:not(.locked)',c=>c.length), 'de', await p.$$eval('.cnode',c=>c.length));
   await p.screenshot({ path: 'f_camp.png' });
-  await p.click('.card[data-i="0"]'); await p.waitForTimeout(200); await p.click('.dsel[data-d="1"]'); await p.waitForTimeout(150);
+  await p.click('.cnode[data-i="0"]',{force:true}); await p.waitForTimeout(200); await p.click('.dsel[data-d="1"]'); await p.waitForTimeout(150);
   console.log('brief:', (await p.evaluate(()=>document.getElementById('screen').innerText)).replace(/\n+/g,' | '));
   await p.screenshot({ path: 'f_brief.png' });
   await p.click('#go'); await p.waitForTimeout(500);

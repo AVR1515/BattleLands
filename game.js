@@ -982,7 +982,7 @@ function tutCheck() {
 
 // ───────────────────────── Persistencia ─────────────────────────
 const SAVE_KEY = 'battlelands.save.v1';
-const SAVE_DEF = { unlocked: 1, stars: {}, gold: 150, speedLv: 0, strLv: 0, cUnlocked: 1, cStars: {} };
+const SAVE_DEF = { unlocked: 1, stars: {}, gold: 150, speedLv: 0, strLv: 0, cUnlocked: 1, cStars: {}, cBest: {} };
 function loadSave() { try { return Object.assign({}, SAVE_DEF, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { return Object.assign({}, SAVE_DEF); } }
 const wallet = () => loadSave().gold;
 function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* ignorar */ } }
@@ -1241,20 +1241,71 @@ function shopScreen(back) {
   });
   $('#back').onclick = back;
 }
-let campWorld = 0;
 const rewardOf = (i, d) => Math.round((20 + 4 * i) * DIFFS[d].reward);
-function campaignScreen(w) {
+// ── Mapa de campaña: pergamino con ruta serpenteante, nodos "?" / estrella / candado y panel con récords ──
+function campLayout(w) { // posiciones de los 9 nodos (en serpiente) con pequeña variación determinista por mundo
+  const R = rng(900 + w * 31), pts = [];
+  for (let i = 0; i < 9; i++) {
+    const r = Math.floor(i / 3), c = i % 3, x = r % 2 ? 600 - c * 250 : 100 + c * 250, y = [440, 270, 110][r];
+    pts.push({ x: x + (R() - 0.5) * 50, y: y + (R() - 0.5) * 40 });
+  }
+  return pts;
+}
+function campDecor(w, pts) { // adornos del mapa según la región
+  const R = rng(77 + w * 13), out = [];
+  for (let k = 0, t = 0; k < 16 && t < 200; t++) {
+    const x = 30 + R() * 640, y = 30 + R() * 480; if (pts.some((p) => Math.hypot(p.x - x, p.y - y) < 62)) continue; k++;
+    const s = 0.7 + R() * 0.7;
+    if (w === 0) out.push(`<g transform="translate(${x},${y}) scale(${s})"><rect x="-2" y="6" width="4" height="9" fill="#6b4423"/><path d="M0-22L-13 8H13Z" fill="#3f7a3a" stroke="#244a22" stroke-width="1.4"/><path d="M0-12L-10 12H10Z" fill="#4f9a48" stroke="#244a22" stroke-width="1.2" transform="translate(0,-2)"/></g>`);
+    else if (w === 1) out.push(R() < 0.5 ? `<g transform="translate(${x},${y}) scale(${s})"><rect x="-3" y="-16" width="6" height="30" rx="3" fill="#5f9a3e" stroke="#2f5a1e" stroke-width="1.3"/><rect x="-12" y="-6" width="5" height="12" rx="2.5" fill="#5f9a3e" stroke="#2f5a1e" stroke-width="1.2"/><rect x="7" y="-10" width="5" height="12" rx="2.5" fill="#5f9a3e" stroke="#2f5a1e" stroke-width="1.2"/></g>` : `<path d="M${x - 24 * s} ${y}q${12 * s}-${14 * s} ${24 * s} 0t${24 * s} 0" fill="none" stroke="#b58a45" stroke-width="2.2" stroke-linecap="round"/>`);
+    else if (w === 2) out.push(`<g transform="translate(${x},${y}) scale(${s})"><path d="M0-20L-14 10H14Z" fill="#dcecf8" stroke="#6b8db0" stroke-width="1.5"/><path d="M0-20L-5 -4L3 0L-2 10H-14Z" fill="#b8d4ea" opacity=".7"/></g>`);
+    else out.push(R() < 0.5 ? `<g transform="translate(${x},${y}) scale(${s})"><path d="M0 14Q-2 0 2-14" stroke="#7a5a2a" stroke-width="3" fill="none"/><path d="M2-14Q-12-22-20-10M2-14Q14-24 22-12M2-14Q-6-26-10-24M2-14Q10-26 14-26" stroke="#3f8a3a" stroke-width="3" fill="none" stroke-linecap="round"/></g>` : `<path d="M${x - 22 * s} ${y}q${5.5 * s}-${6 * s} ${11 * s} 0t${11 * s} 0t${11 * s} 0t${11 * s} 0" fill="none" stroke="#4a8fb8" stroke-width="2.4" stroke-linecap="round"/>`);
+  }
+  return out.join('');
+}
+let campWorld = 0, campSel = -1;
+function campaignScreen(w, sel) {
   const s = loadSave(), cu = s.cUnlocked;
   if (typeof w !== 'number') w = Math.min(WORLDS.length - 1, Math.floor((cu - 1) / 9));
   campWorld = w;
-  screen(`<h2>Campaña</h2><div class="tabs">${WORLDS.map((wd, i) => `<button class="tab ${i === w ? 'on' : ''}" data-w="${i}" ${i * 9 >= cu ? 'disabled' : ''}>${i * 9 >= cu ? '🔒' : wd.icon} ${wd.name}</button>`).join('')}</div>
-    <div class="grid">${WORLDS[w].names.map((nm, j) => {
-      const idx = w * 9 + j, locked = idx >= cu, st = s.cStars[idx] || 0;
-      return `<div class="card ${locked ? 'locked' : ''}" data-i="${idx}"><b>${j + 1}</b>${nm}<small>${locked ? '🔒' : '★'.repeat(st) + '☆'.repeat(3 - st)}</small></div>`;
-    }).join('')}</div><p class="sub">Oro: 🪙${s.gold}</p><button id="shop">🛒 Tienda</button><button id="back">Volver</button>`);
+  const first = w * 9, cur = Math.min(cu - 1, first + 8); // siguiente nivel por jugar de esta región
+  let selIdx = typeof sel === 'number' ? sel : (campSel >= first && campSel < first + 9 && campSel < cu ? campSel : Math.max(first, cur));
+  campSel = selIdx;
+  const pts = campLayout(w);
+  let d = ''; pts.forEach((p, i) => { d += i ? `Q${(pts[i - 1].x + p.x) / 2 + (i % 2 ? 40 : -40)} ${(pts[i - 1].y + p.y) / 2} ${p.x} ${p.y}` : `M${p.x} ${p.y}`; });
+  const nodes = pts.map((p, j) => {
+    const idx = first + j, locked = idx >= cu, done = !!s.cStars[idx], st = s.cStars[idx] || 0, on = idx === selIdx;
+    const face = locked ? '🔒' : done ? '★' : '?';
+    const fill = locked ? '#9a8e78' : done ? '#e9b830' : '#f4e2b0';
+    return `<g class="cnode ${locked ? 'locked' : ''} ${on ? 'sel' : ''} ${!locked && !done && idx === cur ? 'next' : ''}" data-i="${idx}" transform="translate(${p.x},${p.y})">
+      ${on ? '<circle r="34" fill="none" stroke="#b3261e" stroke-width="3" stroke-dasharray="6 5"/>' : ''}
+      <circle r="25" fill="#00000030" cx="2" cy="4"/><circle class="face" r="25" fill="${fill}" stroke="#5a3a14" stroke-width="3"/>
+      <text y="9" text-anchor="middle" font-size="${locked ? 20 : 26}" font-weight="700" fill="${locked ? '#5a4a30' : '#5a3a14'}">${face}</text>
+      <text y="-32" text-anchor="middle" font-size="14" font-weight="700" fill="#4a2e0e">${j + 1}</text>
+      ${done ? `<text y="42" text-anchor="middle" font-size="14" fill="#c98a00" stroke="#5a3a14" stroke-width=".6">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</text>` : ''}</g>`;
+  }).join('');
+  const m = MISSIONS[selIdx], wd = WORLDS[w];
+  let dd = Math.min(2, s.lastDiff || 0);
+  const best = (k) => s.cBest && s.cBest[selIdx + '_' + k];
+  const side = () => `<div class="cside"><h3>${wd.icon} ${wd.name} ${m.level + 1}</h3><b>${m.name}</b><p>${m.desc}</p>
+    <div class="drows">${DIFFS.map((D, k) => `<button class="dsel ${k === dd ? 'on' : ''}" data-d="${k}"><span>${D.name}</span><small>🪙×${D.reward}</small><em>${best(k) ? '⏱ ' + fmtTime(best(k)) : '—'}</em></button>`).join('')}</div>
+    <p class="sub">Tiempo para ★★★: ${fmtTime(m.par)} · Recompensa: 🪙${rewardOf(selIdx, dd)}+</p>
+    <button class="big" id="go">▶ Jugar</button></div>`;
+  screen(`<h2>Campaña</h2><div class="tabs">${WORLDS.map((wx, i) => `<button class="tab ${i === w ? 'on' : ''}" data-w="${i}" ${i * 9 >= cu ? 'disabled' : ''}>${i * 9 >= cu ? '🔒' : wx.icon} ${wx.name}</button>`).join('')}</div>
+    <div class="cmap"><svg class="parch" viewBox="0 0 700 520" preserveAspectRatio="xMidYMid meet">
+      <defs><radialGradient id="pg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#f5e6b8"/><stop offset=".7" stop-color="#e6cc92"/><stop offset="1" stop-color="#c9a15a"/></radialGradient></defs>
+      <rect x="6" y="6" width="688" height="508" rx="18" fill="url(#pg)" stroke="#7a4e1e" stroke-width="6"/>
+      ${campDecor(w, pts)}
+      <path d="${d}" fill="none" stroke="#7a4e1e" stroke-width="9" stroke-linecap="round" opacity=".25" transform="translate(2,4)"/>
+      <path d="${d}" fill="none" stroke="#8a5a26" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12"/>
+      ${nodes}</svg>${side()}</div>
+    <div class="row"><span class="sub">Oro: 🪙${s.gold}</span><button id="shop">🛒 Tienda</button><button id="back">Volver</button></div>`);
   scr.querySelectorAll('.tab:not([disabled])').forEach((el) => el.onclick = () => campaignScreen(+el.dataset.w));
-  scr.querySelectorAll('.card:not(.locked)').forEach((el) => el.onclick = () => missionBrief(+el.dataset.i));
-  $('#shop').onclick = () => shopScreen(() => campaignScreen(w)); $('#back').onclick = menuScreen;
+  scr.querySelectorAll('.cnode:not(.locked)').forEach((el) => el.onclick = () => { campSel = +el.dataset.i; campaignScreen(w, campSel); });
+  scr.querySelectorAll('.dsel').forEach((b) => b.onclick = () => { dd = +b.dataset.d; const sv = loadSave(); sv.lastDiff = dd; writeSave(sv); scr.querySelector('.cside').outerHTML = side(); rebind(); });
+  const rebind = () => { scr.querySelectorAll('.dsel').forEach((b) => b.onclick = () => { dd = +b.dataset.d; const sv = loadSave(); sv.lastDiff = dd; writeSave(sv); scr.querySelector('.cside').outerHTML = side(); rebind(); }); $('#go').onclick = () => { const sv = loadSave(); sv.lastDiff = dd; writeSave(sv); startMission(selIdx, dd); }; };
+  rebind();
+  $('#shop').onclick = () => shopScreen(() => campaignScreen(w, selIdx)); $('#back').onclick = menuScreen;
 }
 function missionBrief(i) {
   const m = MISSIONS[i], wd = WORLDS[m.world]; let d = loadSave().lastDiff || 0;
@@ -1327,6 +1378,7 @@ function endGame(win) {
     if (c.mode === 'campaign') {
       const s = loadSave(), first = !s.cStars[c.index];
       s.cStars[c.index] = Math.max(s.cStars[c.index] || 0, stars);
+      s.cBest = s.cBest || {}; { const k = c.index + '_' + c.diff, t = Math.round(G.time); if (!s.cBest[k] || t < s.cBest[k]) s.cBest[k] = t; }
       s.cUnlocked = Math.max(s.cUnlocked, Math.min(MISSIONS.length, c.index + 2));
       const gain = Math.round(rewardOf(c.index, c.diff) * (0.75 + 0.25 * stars) * (first ? 1 : 0.4));
       s.gold += gain; writeSave(s); extra += ` · +🪙${gain}`;

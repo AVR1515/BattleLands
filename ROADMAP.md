@@ -99,4 +99,5 @@ Objetivo: una partida completa jugable de principio a fin.
 
 **Modo Clásico fiel al original (reglas):** ✅ 5 tipos de edificio (fortaleza, casas, torre, establo ×2 velocidad, armería ×2 fuerza) · ✅ mejorar cuesta la mitad de las tropas (capacidades 10/20/30/50, 4 niveles) · ✅ exceso sobre la capacidad se pierde · ✅ oro solo al ganar niveles (×1 / ×1.6 / ×2.4 según Teniente / Coronel / General) · ✅ tienda (velocidad y fuerza de tropas) · ✅ hechizos (Ojo maligno, Meteorito, Frenesí) · ✅ campaña de 36 niveles en 4 regiones (Bosque, Desierto, Iceberg, Islas) · ✅ estrellas por tiempo.
 **Pendiente de fidelidad:** bioma volcán, más artefactos, ajuste fino de números con el original, música/sonidos.
+**Mapa de campaña en pergamino y orillas suaves:** ✅ ruta serpenteante con nodos ?/★/🔒, panel con dificultades y récord de tiempo por dificultad (`cBest`); orillas de ríos y lagos con degradado, espuma blanda y hierba que se funde con la arena.
 **Islas reales:** ✅ bioma Islas con archipiélago, mar con profundidad, olas, destellos, barcos y puentes de madera entre islas.

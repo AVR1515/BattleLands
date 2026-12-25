@@ -138,3 +138,18 @@ button.seg:hover{filter:brightness(1.15)}
 /* Táctil: sin tamaño mínimo (el juego se ajusta a la pantalla) */
 @media (pointer:coarse){#app{min-width:0;min-height:0}html,body{overflow:hidden}}
 .narrow #power{top:44px;width:46%;height:10px;border-width:1px}
+
+/* Mapa de campaña en pergamino */
+.cmap{display:flex;gap:16px;align-items:stretch;justify-content:center;max-width:96vw}
+.cmap .parch{width:min(640px,58vw);height:auto;filter:drop-shadow(0 6px 16px #000a)}
+.cnode{cursor:pointer}.cnode.locked{cursor:default;opacity:.8}
+.cnode:not(.locked):hover .face{filter:brightness(1.08)}
+.cnode.next .face{animation:cpulse 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes cpulse{50%{transform:scale(1.12)}}
+.cside{width:250px;background:linear-gradient(#3a2512f2,#27180af2);border:2px solid #e2c06a99;border-radius:14px;padding:12px 14px;text-align:center;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.cside h3{margin:0;color:#e9c46a}.cside p{font-size:14px;margin:2px 0}
+.drows{display:flex;flex-direction:column;gap:6px}
+.drows .dsel{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:6px 10px}
+.drows .dsel em{font-style:normal;font-size:13px;min-width:62px;text-align:right}
+@media (max-width:900px){.cmap{flex-direction:column;align-items:center}.cmap .parch{width:min(94vw,520px)}.cside{width:min(94vw,520px)}}
+.cside .big{min-width:0;width:100%;font-size:18px;padding:10px 12px}
