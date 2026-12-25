@@ -343,7 +343,7 @@ function upgradeNode(n) {
 }
 function finishUpgrade(n) {
   n.up = 0; n.lvl++; n.pop = 0.5; G.terrDirty = true;
-  addFx(n.x, n.y, '⬆', '#ffe27a'); celebrate(n.x, n.y, '#ffd24a'); if (n.owner === 1) Sound.up();
+  addFx(n.x, n.y, '▲', '#ffe27a'); celebrate(n.x, n.y, '#ffd24a'); if (n.owner === 1) Sound.up();
 }
 
 function emit(k, x, y, o) { G.parts.push(Object.assign({ k, x, y, vx: 0, vy: 0, t: 0, life: 1, col: '#fff', size: 3, rot: 0 }, o)); }
@@ -418,7 +418,7 @@ function imperioTick(dt) {
     n.fullT = full ? (n.fullT || 0) + dt : 0; n.xfer = Math.max(0, (n.xfer || 0) - dt);
     if (rule('mines') && n.type === 'mine' && n.owner === 1) inc += 0.4 * n.lvl;
     if (rule('autolevel') && full && n.fullT > 1.5 && n.lvl < MAX_LVL && !(n.up > 0)) { // sube de nivel solo (gratis) cuando está lleno
-      n.up = UPGRADE_TIME; n.fullT = 0; addFx(n.x, n.y, '⬆ auto', '#ffe27a'); n.pop = 0.3; continue;
+      n.up = UPGRADE_TIME; n.fullT = 0; addFx(n.x, n.y, '▲ auto', '#ffe27a'); n.pop = 0.3; continue;
     }
     if (rule('transfer') && full && n.fullT > 2 && n.xfer <= 0 && !(n.up > 0) && (n.lvl >= MAX_LVL || !rule('autolevel'))) { // el excedente pasa al aliado vecino más flojo
       let best = null, br = 0.6;
@@ -1178,15 +1178,15 @@ window.addEventListener('keydown', (e) => {
 
 // ───────────────────────── Hechizos (artefactos de los antiguos) ─────────────────────────
 const SPELLS = [
-  { id: 'eye',    icon: '👁', name: 'Ojo maligno', cost: 60,  key: 'q', desc: 'Elige un edificio enemigo: pierde la mitad de sus tropas.' },
-  { id: 'meteor', icon: '☄️', name: 'Meteorito',   cost: 100, key: 'w', desc: 'Elige una zona: destruye ejércitos y daña edificios enemigos.' },
-  { id: 'haste',  icon: '⚡', name: 'Frenesí',     cost: 50,  key: 'e', desc: 'Tus edificios producen el doble durante 20 s.' },
+  { id: 'eye',    icon: 'eye', name: 'Ojo maligno', cost: 60,  key: 'q', desc: 'Elige un edificio enemigo: pierde la mitad de sus tropas.' },
+  { id: 'meteor', icon: 'meteor', name: 'Meteorito',   cost: 100, key: 'w', desc: 'Elige una zona: destruye ejércitos y daña edificios enemigos.' },
+  { id: 'haste',  icon: 'bolt', name: 'Frenesí',     cost: 50,  key: 'e', desc: 'Tus edificios producen el doble durante 20 s.' },
 ];
 function renderSpells() {
   const box = $('#spells');
   if (!G || G.cfg.mode === 'tutorial' || G.cfg.mode === 'daily') { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
-  box.innerHTML = SPELLS.map((s) => `<button data-id="${s.id}" title="${s.name} (${s.key.toUpperCase()}): ${s.desc}"><span>${s.icon}</span><small>🪙${s.cost}</small></button>`).join('');
+  box.innerHTML = SPELLS.map((s) => `<button data-id="${s.id}" title="${s.name} (${s.key.toUpperCase()}): ${s.desc}"><span>${ico(s.icon)}</span><small><i class="coin"></i>${s.cost}</small></button>`).join('');
   box.querySelectorAll('button').forEach((b) => b.onclick = () => castSpell(b.dataset.id));
 }
 function spellMarks() { document.querySelectorAll('#spells button').forEach((b) => b.classList.toggle('on', G && G.casting === b.dataset.id)); cv.style.cursor = G && G.casting ? 'crosshair' : ''; }
@@ -1223,7 +1223,7 @@ function setPct(p) {
   G.pct = p;
   document.querySelectorAll('#pctGrp button').forEach((b) => b.classList.toggle('on', +b.dataset.pct === p));
 }
-function togglePause() { if (G && !G.over) { G.paused = !G.paused; $('#btnPause').textContent = G.paused ? '▶' : '⏸'; } }
+function togglePause() { if (G && !G.over) { G.paused = !G.paused; setIco($('#btnPause'), G.paused ? 'play' : 'pause'); } }
 function cycleSpeed() { if (!G) return; G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('#btnSpeed').textContent = 'x' + G.speed; }
 function selectAll() { G.selected = new Set(G.nodes.filter((n) => n.owner === 1).map((n) => n.id)); updateInfo(); }
 function upgradeSelected() {
@@ -1294,10 +1294,16 @@ function lbTopHtml(act, sv, rank, lvl) {
   return `<div class="lbTop">
       <div class="lbLogo"><svg viewBox="0 0 120 130" width="34" height="37"><defs><linearGradient id="lgd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#e2b13e"/><stop offset="1" stop-color="#8a5a12"/></linearGradient><linearGradient id="lrd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4392a"/><stop offset="1" stop-color="#7a1a10"/></linearGradient></defs><path d="M60 124C26 108 12 86 12 50V22L60 8l48 14v28c0 36-14 58-48 74z" fill="#1a0e04"/><path d="M60 118C30 104 18 84 18 52V27L60 14l42 13v25c0 32-12 52-42 66z" fill="url(#lgd)"/><path d="M60 110C34 98 25 80 25 54V32l35-10 35 10v22c0 26-9 44-35 56z" fill="url(#lrd)"/><g transform="translate(60 66) rotate(42)"><rect x="-3.5" y="-38" width="7" height="62" rx="2" fill="#e8edf2" stroke="#2a1a08" stroke-width="2"/></g><g transform="translate(60 66) rotate(-42)"><rect x="-3.5" y="-38" width="7" height="62" rx="2" fill="#e8edf2" stroke="#2a1a08" stroke-width="2"/></g></svg><b>BattleLands</b></div>
       <nav class="lbNav"><button class="${act === 'play' ? 'on' : ''}" id="mPlay">Jugar</button><button class="${act === 'modes' ? 'on' : ''}" id="mModes">Modos</button><button id="mShop">Tienda</button><button id="mTro">Trofeos</button><button id="mOpts">Opciones</button><button id="mHelp">Ayuda</button></nav>
-      <div class="lbRight"><span class="lbCoin"><i class="coin"></i>${wallet()}</span><button class="ib" id="mFull" title="Pantalla completa">⛶</button><div class="lbAvatar" title="${rank}"><svg viewBox="0 0 40 40" width="34" height="34"><circle cx="20" cy="20" r="19" fill="#27425f"/><path d="M8 34c2-9 8-12 12-12s10 3 12 12z" fill="#e0b050"/><circle cx="20" cy="15" r="7" fill="#f0cfa0"/><path d="M12 14c0-7 5-9 8-9s8 2 8 9c-3-3-5-4-8-4s-5 1-8 4z" fill="#b8c2cc"/></svg><em>${lvl}</em></div></div>
+      <div class="lbRight"><span class="lbCoin"><i class="coin"></i>${wallet()}</span><button class="ib" id="mReload" title="Buscar actualización y recargar">${ico('reload')}</button><button class="ib" id="mFull" title="Pantalla completa">${ico('full')}</button><div class="lbAvatar" title="${rank}"><svg viewBox="0 0 40 40" width="34" height="34"><circle cx="20" cy="20" r="19" fill="#27425f"/><path d="M8 34c2-9 8-12 12-12s10 3 12 12z" fill="#e0b050"/><circle cx="20" cy="15" r="7" fill="#f0cfa0"/><path d="M12 14c0-7 5-9 8-9s8 2 8 9c-3-3-5-4-8-4s-5 1-8 4z" fill="#b8c2cc"/></svg><em>${lvl}</em></div></div>
     </div>`;
 }
+async function forceReload() {
+  toast('Buscando actualización…');
+  try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (e) {}
+  location.replace(location.pathname + '?v=' + Date.now());
+}
 function lbWire() {
+  $('#mReload').onclick = forceReload;
   $('#mShop').onclick = () => shopScreen(menuScreen); $('#mTro').onclick = trophyScreen; $('#mModes').onclick = modesScreen; $('#mHelp').onclick = helpScreen; $('#mFull').onclick = toggleFullscreen; $('#mOpts').onclick = () => optionsScreen(menuScreen); $('#mPlay').onclick = menuScreen;
 }
 function lbStats() {
@@ -1318,7 +1324,7 @@ function menuScreen() {
       <button class="lbNews" id="mTut"><span class="lbNewsArt"></span><span class="lbNewsTxt"><small>${sv.tutDone ? 'Repasa lo básico' : 'Recomendado'}</small>🎓 Aprende a jugar</span></button>
       <div class="lbMode">
         <div class="lbModeArt"><canvas id="lbMC" width="200" height="200"></canvas><span class="lbTag">MODO ORIGINAL</span><b>Conquista<br>las tierras</b></div>
-        <button class="lbPlay" id="mCamp">▶ Campaña</button>
+        <button class="lbPlay" id="mCamp">${ico('play')} Campaña</button>
         <button class="lbAlt" id="mSkirm">🗺 Escaramuza</button>
         <button class="lbAlt" id="mDaily">📅 Desafío diario</button>
       </div>
@@ -1361,7 +1367,8 @@ function optionsScreen(back) {
       <div class="row">Calidad gráfica ${seg('quality', [['auto', 'Auto'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']])}</div>
       <div class="row">Flechas de selección ${seg('arrows', [[true, 'Sí'], [false, 'No']])}</div>
       <div class="row">Velocidad inicial ${seg('speed', [[1, 'x1'], [2, 'x2'], [3, 'x3']])}</div>
-      <div class="row">Pantalla <button class="seg" id="oFull">⛶ Pantalla completa</button></div>
+      <div class="row">Aplicación <button class="seg" id="oReload">${ico('reload')} Buscar actualización</button></div>
+      <div class="row">Pantalla <button class="seg" id="oFull">${ico('full')} Pantalla completa</button></div>
     </div>
     <button class="big" id="back">Volver</button>`, !!G && !G.cfg.demo && !$('#hud').classList.contains('hidden'));
   $('#oVol').oninput = (e) => { OPTS.vol = e.target.value / 100; $('#oVolT').textContent = e.target.value + '%'; Sound.vol = OPTS.vol; Sound.apply(); saveOpts(); };
@@ -1373,6 +1380,7 @@ function optionsScreen(back) {
     const k = b.dataset.k, raw = b.dataset.v; OPTS[k] = raw === 'true' ? true : raw === 'false' ? false : isNaN(+raw) ? raw : +raw;
     saveOpts(); applyOpts(); if (k === 'quality') resize(); optionsScreen(back);
   });
+  $('#oReload').onclick = forceReload;
   $('#oFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
   $('#back').onclick = back;
 }
@@ -1381,12 +1389,12 @@ function pauseMenu() {
   if (!G.pausedByMenu) G.wasPaused = G.paused;
   G.pausedByMenu = true; G.paused = true;
   screen(`<h2>Pausa</h2>
-    <button class="big" id="pmResume">▶ Reanudar</button>
+    <button class="big" id="pmResume">${ico('play')} Reanudar</button>
     <button class="big" id="pmRestart">↻ Reiniciar nivel</button>
     <button class="big" id="pmOpts">⚙ Opciones</button>
     <button class="big" id="pmHelp">❓ Cómo jugar</button>
     <button class="big" id="pmQuit">🚪 Abandonar partida</button>`, true);
-  const resume = () => { G.pausedByMenu = false; G.paused = !!G.wasPaused; $('#btnPause').textContent = G.paused ? '▶' : '⏸'; hideScreen(); };
+  const resume = () => { G.pausedByMenu = false; G.paused = !!G.wasPaused; setIco($('#btnPause'), G.paused ? 'play' : 'pause'); hideScreen(); };
   $('#pmResume').onclick = resume;
   $('#pmRestart').onclick = () => { if (confirm('¿Reiniciar el nivel?')) { hideScreen(); newGame(G.cfg); } };
   $('#pmOpts').onclick = () => optionsScreen(pauseMenu);
@@ -1671,7 +1679,7 @@ function campaignScreen(w, sel) {
   const side = () => `<div class="cside"><h3>${wd.icon} ${wd.name} ${m.level + 1}</h3><b>${m.name}</b><p>${m.desc}</p>
     <div class="drows">${DIFFS.map((D, k) => `<button class="dsel ${k === dd ? 'on' : ''}" data-d="${k}"><span>${D.name}</span><small>🪙×${D.reward}</small><em>${best(k) ? '⏱ ' + fmtTime(best(k)) : '—'}</em></button>`).join('')}</div>
     <p class="sub">Tiempo para ★★★: ${fmtTime(m.par)} · Recompensa: 🪙${rewardOf(selIdx, dd)}+</p>
-    <button class="big" id="go">▶ Jugar</button></div>`;
+    <button class="big" id="go">${ico('play')} Jugar</button></div>`;
   screen(`<h2>Campaña</h2><div class="tabs">${WORLDS.map((wx, i) => `<button class="tab ${i === w ? 'on' : ''}" data-w="${i}" ${i * 9 >= cu ? 'disabled' : ''}>${i * 9 >= cu ? '🔒' : wx.icon} ${wx.name}</button>`).join('')}</div>
     <div class="cmap"><svg class="parch" viewBox="0 0 700 520" preserveAspectRatio="xMidYMid meet">
       <defs><radialGradient id="pg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#f5e6b8"/><stop offset=".7" stop-color="#e6cc92"/><stop offset="1" stop-color="#c9a15a"/></radialGradient></defs>
@@ -1851,12 +1859,12 @@ function endGame(win) {
 
 $('#btnPause').onclick = togglePause;
 $('#btnSpeed').onclick = cycleSpeed;
-$('#btnMute').onclick = () => { Sound.muted = !Sound.muted; Sound.apply(); $('#btnMute').textContent = Sound.muted ? '🔇' : '🔊'; };
+$('#btnMute').onclick = () => { Sound.muted = !Sound.muted; Sound.apply(); setIco($('#btnMute'), Sound.muted ? 'mute' : 'sound'); };
 function toggleFullscreen() { // pantalla completa del navegador (F11 hace lo mismo); si el navegador la rechaza, se ignora
   try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => toast('Pulsa F11 para pantalla completa')); } catch (e) { toast('Pulsa F11 para pantalla completa'); }
 }
 $('#btnFull').onclick = toggleFullscreen;
-document.addEventListener('fullscreenchange', () => { $('#btnFull').textContent = document.fullscreenElement ? '🗗' : '⛶'; setTimeout(resize, 100); });
+document.addEventListener('fullscreenchange', () => { setIco($('#btnFull'), document.fullscreenElement ? 'exitfull' : 'full'); setTimeout(resize, 100); });
 $('#btnMenu').onclick = pauseMenu;
 $('#btnAll').onclick = () => { if (G && !G.over && !G.paused) { selectAll(); Sound.select(); } };
 $('#btnUp').onclick = () => { if (G && !G.over && !G.paused) { if (!G.selected.size) selectAll(); upgradeSelected(); updateInfo(); } };
@@ -1912,12 +1920,12 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigat
   const showHint = (html, withBtn) => {
     if (standalone() || localStorage.getItem('battlelands.pwaHint') || document.getElementById('pwaHint')) return;
     const d = document.createElement('div'); d.id = 'pwaHint';
-    d.innerHTML = `<span>${html}</span>${withBtn ? '<button id="pwaGo">Instalar</button>' : ''}<button id="pwaX" title="Cerrar">✖</button>`;
+    d.innerHTML = `<span>${html}</span>${withBtn ? '<button id="pwaGo">Instalar</button>' : ''}<button id="pwaX" title="Cerrar">${ico('close')}</button>`;
     document.body.appendChild(d);
     $('#pwaX').onclick = () => { localStorage.setItem('battlelands.pwaHint', '1'); d.remove(); };
     if (withBtn) $('#pwaGo').onclick = async () => { d.remove(); if (deferred) { deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; } };
   };
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; setTimeout(() => showHint('📲 Instala BattleLands para jugar a pantalla completa y sin conexión.', true), 2500); });
   window.addEventListener('appinstalled', () => { const d = document.getElementById('pwaHint'); if (d) d.remove(); });
-  if (ios && /^https?:$/.test(location.protocol)) setTimeout(() => showHint('📲 Para instalar: toca <b>Compartir</b> <span class="shareI">⬆︎</span> y luego <b>Añadir a pantalla de inicio</b>.', false), 3500);
+  if (ios && /^https?:$/.test(location.protocol)) setTimeout(() => showHint(`📲 Para instalar: toca <b>Compartir</b> <span class="shareI">${ico('share')}</span> y luego <b>Añadir a pantalla de inicio</b>.`, false), 3500);
 }

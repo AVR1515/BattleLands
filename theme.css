@@ -348,3 +348,16 @@ button,.card,.cnode{touch-action:manipulation}
 .touch .narrow #spells{top:auto}
 .touch #camUI{top:calc(var(--sat) + 84px)}
 .nofs #btnFull,.nofs #mFull{display:none!important}
+
+/* Iconos SVG */
+.ic{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em;display:inline-block;fill:currentColor}
+button.ib .ic{width:22px;height:22px;vertical-align:middle}
+button .lb{margin-left:6px}
+#spells button span{display:flex;align-items:center;justify-content:center}
+#spells button .ic{width:30px;height:30px;filter:drop-shadow(0 1px 2px #0008)}
+#spells button small{display:flex;align-items:center;justify-content:center;gap:3px}
+#spells button small .coin{width:11px;height:11px;display:inline-block;flex:none}
+#btnAll .ic,#btnUp .ic,#btnCancel .ic{width:18px;height:18px;vertical-align:-.25em}
+#btnUp .ic{color:#9be15a}#btnAll .ic{color:#7fd0ff}#btnCancel .ic{color:#ff8a7a}
+#pwaHint .ic{width:16px;height:16px}
+.pcGo .ic,.lbPlay .ic,button.big .ic{width:1em;height:1em;vertical-align:-.12em}
