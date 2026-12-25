@@ -744,3 +744,6 @@ label[hidden]{display:none!important}
 .touch #camUI.flat{top:auto}
 #camUI.flat .camBtns{flex-direction:column;opacity:.85}
 #camUI.flat button{min-width:40px;min-height:40px}
+
+/* Duelo local: sin oro, hechizos ni botones de selección; sin zoom */
+.duel #goldBox,.duel #spells,.duel #actGrp,.duel #camUI{display:none!important}

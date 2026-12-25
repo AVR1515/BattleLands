@@ -69,3 +69,4 @@ La Fase 6 va al final porque reutiliza el formato y el editor de la Fase 5.
 ## Registro de avance
 
 - **Fase 0 (hecha):** `G.humans`, `G.me`, `G.team`, `isHuman()` y `allied()`. Entrada/UI usa `G.me`; combate, torres, IA y llegada de ejércitos respetan aliados; `checkEnd` admite `cfg.versus` (último equipo en pie, `G.winner`). Quedan `owner === 1` a propósito solo en lo específico de un modo (pasos del tutorial, reliquias/bonos, Supervivencia). Prueba: `tests/phase0.js`.
+- **Fase 1 (hecha):** Duelo local (`mode: 'duel'`, `duelScreen`, `duelEnd`). Cada puntero tiene jugador y estado propios (`G.ptr`), selecciones por jugador (`G.selBy`, caducan a 6 s), sin IA/hechizos/cámara/oro. Atribución del toque: por el edificio tocado y por quién tiene selección; si ambos la tienen y se toca terreno neutral, se asigna al jugador cuyo castillo esté más cerca del dedo. Prueba: `tests/duel.js`. Sin probar con dos personas reales.

@@ -56,6 +56,7 @@ const MODES = [ // tag = etiqueta corta; goal = qué hay que hacer (se muestra e
   { id: 'koth', name: 'Rey de la Colina', tag: 'Territorio', desc: 'Domina el trono', goal: 'El trono está en el centro del mapa. Conquístalo y mantenlo el tiempo indicado antes que tus rivales.', meta: ['Hasta 6 rivales', '3–6 min'], ready: true },
   { id: 'conquest', name: 'Conquista del Reino', tag: 'Estrategia', desc: 'Mapa de regiones por turnos', goal: 'Elige qué región atacar en un mapa por turnos. Cada región conquistada da bonos permanentes. Unifica los 12 territorios.', meta: ['1 jugador', 'Campaña larga'], ready: true },
   { id: 'mundial', name: 'Guerra Mundial', tag: 'Gran escala', desc: 'Islas, puertos y barcos', goal: 'Un archipiélago enorme: mueve el mapa, conquista puertos y envía barcos para dominar todas las islas.', meta: ['Hasta 3 rivales', '15–30 min'], ready: true },
+  { id: 'duel', name: 'Duelo local', tag: '2 jugadores', desc: 'Dos personas, una pantalla', goal: 'Tú (azul) contra un amigo (rojo) en el mismo dispositivo. Cada uno toca sus edificios y luego el objetivo; los dos pueden jugar a la vez. Gana quien elimine al otro.', meta: ['2 jugadores', 'Mismo dispositivo'], ready: true },
   { id: 'skirmish', name: 'Batalla personalizada', tag: 'A tu medida', desc: 'Tú pones las reglas', goal: 'Configura rivales, tamaño y bioma del mapa. Añade reglas especiales: Imperio (murallas, minas, hospital) o Reserva limitada.', meta: ['Hasta 6 rivales', 'Reglas a elegir'], ready: true },
 ];
 
@@ -258,6 +259,7 @@ function newGame(cfg) {
     owners: {}, time: 0, paused: false, speed: 1, selected: new Set(), pct: 0.5,
     demo: !!cfg.demo, over: null, passive: !!cfg.passive, tut: cfg.mode === 'tutorial' ? { step: -1 } : null, terrDirty: true, parts: [], aiTimers: {}, drag: null, mouse: { x: 0, y: 0 }, fx: [],
   };
+  G.duel = cfg.mode === 'duel'; G.selBy = {}; G.selT = {}; G.ptr = new Map();
   G.humans = new Set(cfg.humans || [1]); G.me = [...G.humans][0]; G.team = cfg.teams || {}; // reinos controlados por personas, reino activo en la entrada y equipos (reino -> id de equipo)
   for (let o = 1; o <= cfg.enemies + 1; o++) {
     G.owners[o] = { gold: (cfg.gold || 0) + 30, ai: !G.humans.has(o), alive: true, diff: cfg.diffs && cfg.diffs[o] !== undefined ? cfg.diffs[o] : cfg.diff };
@@ -292,7 +294,7 @@ function newGame(cfg) {
   showHud(true);
   if (!cfg.demo) { G.speed = OPTS.speed || 1; $('#btnSpeed').textContent = 'x' + G.speed; }
   setPct(0.5);
-  renderSpells();
+  $('#hud').classList.toggle('duel', G.duel); renderSpells();
   updateInfo(); updateModeInfo();
   if (G.tut) tutGo(0); else $('#tut').classList.add('hidden');
 }
@@ -470,7 +472,7 @@ function update(dt) {
   if (G.surv) survTick(dt);
   if (G.hillTime) hillTick(dt);
   if (G.haste > 0) G.haste -= dt;
-  if (!G.demo && !G.passive && G.cfg.mode !== 'tutorial' && G.cfg.mode !== 'conquest') { // como en el original: +1 de oro por segundo de partida
+  if (!G.demo && !G.passive && !G.duel && G.cfg.mode !== 'tutorial' && G.cfg.mode !== 'conquest') { // como en el original: +1 de oro por segundo de partida
     G.goldAcc = (G.goldAcc || 0) + dt;
     if (G.goldAcc >= 1) { const k = Math.floor(G.goldAcc); G.goldAcc -= k; G.earned = (G.earned || 0) + k; const s = loadSave(); s.gold += k; writeSave(s); }
   }
@@ -1011,7 +1013,7 @@ function render() {
   // Rutas marítimas entre puertos
   if (G.seaEdges) for (const [a, b] of G.seaEdges) {
     const A = G.nodes[a], B = G.nodes[b]; if (Math.max(A.x, B.x) < vx0 - 80 || Math.min(A.x, B.x) > vx0 + vwu + 80 || Math.max(A.y, B.y) < vy0 - 80 || Math.min(A.y, B.y) > vy0 + vhu + 80) continue;
-    const sel = G.selected.has(a) || G.selected.has(b);
+    const sel = isSel(a) || isSel(b);
     c.strokeStyle = sel ? '#ffffffdd' : '#ffffff66'; c.lineWidth = sel ? 4 : 3; c.lineCap = 'round'; c.setLineDash([1, 13]); c.lineDashOffset = -performance.now() / 70;
     c.beginPath(); for (let i = 0; i <= 48; i++) { const p = edgePoint(G.nodes, a, b, i / 48); i ? c.lineTo(p.x, p.y + 8) : c.moveTo(p.x, p.y + 8); } c.stroke(); c.setLineDash([]);
   }
@@ -1026,7 +1028,7 @@ function render() {
   for (const n of [...G.nodes].sort((a, b) => a.y - b.y)) {
     const sc = nodeScale(n);
     const ring = (col, lw, grow) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(n.x, n.y + 16, 44 * sc + grow, 22 * sc + grow / 2, 0, 0, 7); c.stroke(); };
-    if (G.selected.has(n.id)) ring('#ffe27a', 5, 4); else if (hover === n) ring('#ffffffcc', 3.5, 3);
+    if (isSel(n.id)) ring('#ffe27a', 5, 4); else if (hover === n) ring('#ffffffcc', 3.5, 3);
     const pp = n.pop > 0 ? 1 + 0.16 * Math.sin((n.pop / 0.6) * Math.PI) : 1, ox = n.hit > 0 ? Math.sin(performance.now() / 18) * 3 * (n.hit / 0.4) : 0;
     const WL = n.wall ? Art.wall(n.wall, n.type === 'castle') : null, wsc = WL ? sc * (n.type === 'castle' ? 1.04 : 0.98) : 0; // muralla: mitad trasera
     if (WL) c.drawImage(WL.back, n.x - WL.cx * wsc, n.y + 18 - WL.cy * wsc, WL.w * wsc, WL.h * wsc);
@@ -1120,11 +1122,35 @@ function nodeAt(x, y) {
 }
 // Botón de mejora flotante sobre el edificio (como el original): flecha que aparece si se puede mejorar
 function upBtnPos(n) { const sc = nodeScale(n), fp = Art.flagPos(n.type, n.lvl); return { x: n.x + (fp[0] - 55) * sc, y: n.y + 16 + (fp[1] - 84) * sc - 30 }; }
-const upBtnOn = (n) => n.owner === G.me && canUpgrade(n);
+const upBtnOn = (n) => (G.duel ? isHuman(n.owner) : n.owner === G.me) && canUpgrade(n);
 function upBtnAt(x, y) {
   if (!G) return null;
   for (const n of G.nodes) if (upBtnOn(n)) { const b = upBtnPos(n); if (Math.hypot(b.x - x, b.y - y) < (IS_TOUCH ? 30 : 16)) return n; }
   return null;
+}
+
+// ── Duelo local: cada dedo es de un jugador; cada jugador tiene su propia selección ──
+const isSel = (id) => G.selected.has(id) || (G.duel && Object.values(G.selBy).some((s) => s.has(id)));
+function setMe(p) { if (!G || p === G.me) return; G.selBy[G.me] = G.selected; G.me = p; G.selected = G.selBy[p] || new Set(); }
+function selOf(h) { const s = h === G.me ? G.selected : G.selBy[h]; if (s && s.size && G.selT[h] && performance.now() - G.selT[h] > 6000) s.clear(); return s || new Set(); } // una selección sin usar caduca a los 6 s
+function duelPlayer(n, e) { // ¿qué jugador toca? Por el edificio tocado y por quién tiene algo seleccionado
+  const H = [...G.humans];
+  if (n && isHuman(n.owner)) { const q = H.find((x) => x !== n.owner); return q && selOf(q).size && !selOf(n.owner).size ? q : n.owner; }
+  const act = H.filter((h) => selOf(h).size); if (act.length === 1) return act[0];
+  const r = cv.getBoundingClientRect(); let best = H[0], bd = 1e9;
+  for (const h of H) { const c = G.nodes.find((x) => x.owner === h && x.type === 'castle') || G.nodes.find((x) => x.owner === h); if (c) { const d = Math.hypot(r.left + (c.x - cam.x) * cam.z - e.clientX, r.top + (c.y - cam.y) * cam.z - e.clientY); if (d < bd) { bd = d; best = h; } } }
+  return best;
+}
+{
+  const root = $('#app') || document.body, ld = (st) => { G.pdown = st.pdown || null; G.drag = st.drag || null; G.dragSel = st.dragSel || null; }, sv = (st) => { st.pdown = G.pdown; st.drag = G.drag; st.dragSel = G.dragSel; G.pdown = null; G.drag = null; G.dragSel = null; };
+  root.addEventListener('pointerdown', (e) => {
+    if (!G || !G.duel || G.over || G.paused || e.target !== cv) return;
+    const p = toWorld(e), st = { player: duelPlayer(nodeAt(p.x, p.y), e) }; G.ptr.set(e.pointerId, st); setMe(st.player); ld(st);
+  }, true);
+  root.addEventListener('pointermove', (e) => { if (!G || !G.duel) return; const st = G.ptr.get(e.pointerId); if (st) { setMe(st.player); ld(st); } }, true);
+  root.addEventListener('pointerup', (e) => { if (!G || !G.duel) return; const st = G.ptr.get(e.pointerId); if (st) { setMe(st.player); ld(st); } }, true);
+  const post = (e) => { if (!G || !G.duel) return; const st = G.ptr.get(e.pointerId); if (!st) return; sv(st); if (G.selected.size) G.selT[G.me] = performance.now(); if (e.type !== 'pointermove') updateInfo(); if (e.type === 'pointerup' || e.type === 'pointercancel') G.ptr.delete(e.pointerId); };
+  ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((t) => root.addEventListener(t, post, false));
 }
 let lastTap = { id: -1, t: 0 };
 function sendSelected(targetId) {
@@ -1139,7 +1165,7 @@ function sendSelected(targetId) {
 
 const ptrs = new Map();
 cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); if (G) { G.pan = null; G.pinch = 0; } });
-cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0014), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+cv.addEventListener('wheel', (e) => { e.preventDefault(); if (G && G.duel) return; const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0014), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 cv.addEventListener('pointerdown', (e) => {
   if (!G || G.over || G.paused) return;
   cv.setPointerCapture(e.pointerId);
@@ -1152,8 +1178,8 @@ cv.addEventListener('pointerdown', (e) => {
   if (ub) { if (upgradeNode(ub)) { Sound.up(); G.terrDirty = true; } updateInfo(); return; }
   if (true) { // cámara (todos los mapas): dos dedos = zoom; arrastrar sobre terreno vacío (o botón central) = mover el mapa
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; G.pinch = Math.hypot(a.x - b.x, a.y - b.y); G.pan = null; G.pdown = null; G.drag = null; G.dragSel = null; return; }
-    if (e.button === 1 || (!n && !G.casting)) G.pan = { sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+    if (ptrs.size === 2 && !G.duel) { const [a, b] = [...ptrs.values()]; G.pinch = Math.hypot(a.x - b.x, a.y - b.y); G.pan = null; G.pdown = null; G.drag = null; G.dragSel = null; return; }
+    if (!G.duel && (e.button === 1 || (!n && !G.casting))) G.pan = { sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false };
   }
   if (G.casting) { G.pdown = { x: p.x, y: p.y, node: n }; return; }
   G.pdown = { x: p.x, y: p.y, node: n };
@@ -1211,6 +1237,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'u') upgradeSelected();
   else if (k === 'a') selectAll();
   else if (k === 'f') cycleSpeed();
+  else if (G.duel && (k.startsWith('arrow') || k === '+' || k === '=' || k === '-' || k === '_')) { /* sin cámara en el duelo */ }
   else if (k.startsWith('arrow')) { e.preventDefault(); const d = 70 / cam.z; if (k === 'arrowleft') cam.x -= d; else if (k === 'arrowright') cam.x += d; else if (k === 'arrowup') cam.y -= d; else cam.y += d; clampCam(); }
   else if (k === '+' || k === '=' || k === '-' || k === '_') zoomAt(k === '-' || k === '_' ? 1 / 1.25 : 1.25, cv.clientWidth / 2, cv.clientHeight / 2);
   else if (k === 'escape') { if (G.casting || G.selected.size) { G.casting = null; spellMarks(); G.selected.clear(); updateInfo(); } else pauseMenu(); }
@@ -1225,7 +1252,7 @@ const SPELLS = [
 ];
 function renderSpells() {
   const box = $('#spells');
-  if (!G || G.cfg.mode === 'tutorial') { box.classList.add('hidden'); return; }
+  if (!G || G.cfg.mode === 'tutorial' || G.duel) { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
   box.innerHTML = SPELLS.map((s) => `<button data-id="${s.id}" title="${s.name} (${s.key.toUpperCase()}): ${s.desc}"><span>${ico(s.icon)}</span><small><i class="coin"></i>${s.cost}</small></button>`).join('');
   box.querySelectorAll('button').forEach((b) => b.onclick = () => castSpell(b.dataset.id));
@@ -1666,6 +1693,7 @@ const PV = { // escenas de vista previa: b = edificios [tipo, dueño, nivel, x, 
   campaign: { bg: 'grass', b: [['castle', 1, 3, .2, .72, .44], ['village', 0, 2, .55, .45, .28], ['village', 2, 2, .82, .3, .3], ['tower', 2, 2, .8, .8, .28]], a: [[0, 1, 1, 5, .12, 0], [1, 2, 1, 4, .1, .4], [0, 3, 1, 4, .09, .7]], hud: 'Campaña · nivel 3 ★★☆' },
   rogue: { bg: 'dusk', b: [['castle', 1, 3, .5, .66, .5], ['village', 2, 2, .15, .3, .28], ['tower', 2, 2, .86, .3, .28]], a: [[0, 1, 1, 5, .12, 0], [0, 2, 1, 5, .1, .5]], relic: true, hud: 'Expedición · batalla 3/8' },
   skirmish: { bg: 'grass', b: [['castle', 1, 3, .2, .7, .46], ['village', 2, 2, .78, .3, .3], ['stable', 3, 2, .8, .8, .34], ['tower', 0, 1, .46, .36, .26]], a: [[0, 3, 1, 5, .12, 0], [2, 1, 3, 4, .1, .4], [0, 2, 1, 4, .11, .7]], hud: 'Batalla personalizada' },
+  duel: { bg: 'grass', b: [['castle', 1, 3, .16, .6, .42], ['castle', 2, 3, .84, .4, .42], ['village', 0, 2, .5, .5, .28], ['tower', 0, 1, .5, .2, .24]], a: [[0, 2, 1, 5, .12, 0], [1, 2, 2, 5, .11, .5], [1, 0, 2, 4, .1, .2]], hud: 'Duelo local · J1 vs J2' },
   survival: { bg: 'night', b: [['tower', 1, 4, .5, .6, .56]], a: [[null, 0, 2, 6, .1, 0, .05, .1], [null, 0, 2, 6, .1, .33, .95, .12], [null, 0, 2, 6, .1, .66, .5, .97]], ring: true, hud: 'wave' },
   koth: { bg: 'dusk', b: [['castle', 1, 4, .5, .6, .6]], a: [[null, 0, 1, 5, .11, 0, .05, .2], [null, 0, 2, 5, .11, .35, .95, .25], [null, 0, 3, 5, .11, .7, .5, .96]], crown: true, hud: 'throne' },
   conquest: { bg: 'parch', b: [['castle', 1, 2, .2, .75, .34], ['castle', 2, 3, .78, .3, .34], ['tower', 3, 2, .8, .82, .26], ['village', 0, 2, .45, .5, .24]], a: [[0, 3, 1, 5, .1, 0], [3, 1, 1, 4, .1, .4], [1, 2, 2, 4, .09, .5], [0, 2, 1, 4, .11, .8]], hud: 'Conquista del Reino · turno 3' },
@@ -1736,9 +1764,9 @@ function drawPreview(cvs, id, t) {
 }
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date()), cdone = Object.values(s.cStars || {}).filter((x) => x > 0).length, rb = s.rogueBest;
-  const info = { campaign: `${cdone}/${MISSIONS.length} niveles`, rogue: rb ? `Mejor run: ${rb.won ? '¡completada!' : `batalla ${rb.battle}/${ROGUE_LEN}`}` : 'Sin runs aún', survival: sb ? `Récord: oleada ${sb.wave}` : 'Sin récord aún', koth: 'Trono: 100 s', conquest: (() => { const q = cqLoad(); return q ? `En curso: turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), mundial: '40 edificios · islas', skirmish: 'Clásicas · Imperio · Reserva' };
+  const info = { campaign: `${cdone}/${MISSIONS.length} niveles`, rogue: rb ? `Mejor run: ${rb.won ? '¡completada!' : `batalla ${rb.battle}/${ROGUE_LEN}`}` : 'Sin runs aún', survival: sb ? `Récord: oleada ${sb.wave}` : 'Sin récord aún', koth: 'Trono: 100 s', conquest: (() => { const q = cqLoad(); return q ? `En curso: turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), mundial: '40 edificios · islas', skirmish: 'Clásicas · Imperio · Reserva', duel: 'Multitáctil · sin IA' };
   const list = MODES.slice();
-  const art = { campaign: ['castle', 3], rogue: ['castle', 4], skirmish: ['castle', 3], survival: ['tower', 1], koth: ['castle', 4], conquest: ['castle', 2], mundial: ['port', 4] };
+  const art = { campaign: ['castle', 3], rogue: ['castle', 4], skirmish: ['castle', 3], duel: ['castle', 3], survival: ['tower', 1], koth: ['castle', 4], conquest: ['castle', 2], mundial: ['port', 4] };
   const nuevo = { rogue: 1 }, st = lbStats();
   screen(`<div class="lobby lbModes mz">${lbTopHtml('modes', st.sv, st.rank, st.lvl)}
     <div class="lbBody"><div class="gBanner big"><i></i><h3>Modos de juego</h3><i></i></div><p class="mzSub">Elige cómo quieres jugar. Pasa el ratón por un modo para verlo en acción.</p>
@@ -1757,7 +1785,7 @@ function modesScreen() {
   const step = (d) => rail.scrollBy({ left: d * (rail.querySelector('.card').offsetWidth + 22), behavior: 'smooth' });
   $('#mzL').onclick = () => step(-1); $('#mzR').onclick = () => step(1);
   rail.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rail.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ campaign: campaignScreen, rogue: rogueScreen, skirmish: skirmishScreen, survival: survivalScreen, koth: kothScreen, conquest: conquestScreen, mundial: worldScreen })[el.dataset.id]());
+  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ campaign: campaignScreen, rogue: rogueScreen, skirmish: skirmishScreen, duel: duelScreen, survival: survivalScreen, koth: kothScreen, conquest: conquestScreen, mundial: worldScreen })[el.dataset.id]());
   $('#back').onclick = menuScreen;
 }
 // ── Misiones diarias: 3 objetivos que se renuevan cada día y dan oro ──
@@ -2065,6 +2093,26 @@ function skirmishScreen() { // Batalla personalizada (antes Escaramuza): incluye
   };
   $('#back').onclick = modesScreen;
 }
+function duelScreen() { // Duelo local: dos personas en el mismo dispositivo
+  screen(`<h2>Duelo local</h2><p class="sub">Jugador 1 (azul) y Jugador 2 (rojo) comparten la pantalla. Cada uno toca sus edificios y luego el objetivo; <b>podéis jugar a la vez</b>. Gana quien elimine al otro. Sin IA, sin hechizos ni cámara: todo el mapa se ve de un vistazo.</p>
+    <div class="row">
+    <label>Edificios<select id="dN"><option>10</option><option selected>14</option><option>18</option><option>22</option></select></label>
+    <label>Bioma<select id="dBi"><option value="">Aleatorio</option><option value="verde">Praderas</option><option value="otono">Bosque otoñal</option><option value="desierto">Desierto</option><option value="nieve">Nieve</option></select></label>
+    <label>Semilla<input id="dSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
+    <button class="big" id="go">Empezar duelo</button><button id="back">Volver</button>`);
+  $('#go').onclick = () => { hideScreen(); newGame({ mode: 'duel', label: 'Duelo local', n: +$('#dN').value, enemies: 1, diff: 1, neutral: 1, humans: [1, 2], versus: true, seed: +$('#dSeed').value || 1, par: 9999, biome: $('#dBi').value || undefined }); };
+  $('#back').onclick = modesScreen;
+}
+function duelEnd() {
+  const w = G.winner || 1, nm = ['', 'Jugador 1', 'Jugador 2'][w] || OWNER_NAME[w], c = G.cfg;
+  Sound.victory();
+  endGate(true, () => {
+    screen(resultHtml({ win: true, title: `¡Gana ${nm}!`, sub: w === 1 ? 'Reino azul' : 'Reino rojo', chips: [`${ico('clock')} ${fmtTime(G.time)}`],
+      btns: [{ id: 'retry', t: 'Revancha', ic: 'restart', cls: 'main' }, { id: 'menu', t: 'Menú', ic: 'home' }] }), true);
+    $('#retry').onclick = () => { hideScreen(); newGame({ ...c, seed: (c.seed || 1) + 1 }); };
+    $('#menu').onclick = menuScreen;
+  });
+}
 function startTutorial() {
   hideScreen(); newGame(TUTORIAL);
   $('#missionName').textContent = 'Tutorial';
@@ -2086,7 +2134,7 @@ function endGate(win, fn) {
 function endGame(win) {
   if (G.over) return;
   G.over = win ? 'win' : 'lose'; impact(win ? 7 : 10, 0.7, win ? [30, 40, 30, 40, 90] : [120]);
-  if (!G.demo && G.cfg.mode !== 'tutorial') { // estadísticas acumuladas para los trofeos
+  if (!G.demo && G.cfg.mode !== 'tutorial' && !G.duel) { // estadísticas acumuladas para los trofeos
     const s = loadSave(), st = (s.stat = Object.assign({ games: 0, wins: 0, killed: 0, cap: 0, lost: 0, spells: 0, koth: 0, time: 0 }, s.stat)), S = stats();
     st.games++; if (win) st.wins++; st.killed += Math.round(S.killed); st.cap += S.cap; st.lost += Math.round(S.lost); st.time += Math.round(G.time);
     if (win && G.cfg.mode === 'koth') st.koth++;
@@ -2105,6 +2153,7 @@ function endGame(win) {
     }, 900);
     return;
   }
+  if (c.mode === 'duel') { duelEnd(); return; }
   if (c.mode === 'conquest') { cqBattleEnd(win); return; }
   if (c.mode === 'rogue') { rogueEnd(win); return; }
   if (c.mode === 'survival') {
