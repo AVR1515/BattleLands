@@ -422,3 +422,52 @@ button.ib .ic{filter:drop-shadow(0 1px 1px #000a)}
 #hud.narrow #spells button{width:60px!important}
 #hud.narrow #actGrp{gap:24px}
 #hud.narrow #info{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+
+/* ───── Pausa y resultado estilo videojuego ───── */
+.pin.plain{background:none;border:0;box-shadow:none;padding:0;gap:0}
+.panel:has(.pm),.panel:has(.rs){background:radial-gradient(ellipse at 50% 45%,#0009,#000d 80%)!important;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.pm,.rs{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(94vw,560px);padding:26px 26px 24px;border-radius:20px;position:relative;
+  background:repeating-linear-gradient(90deg,#ffffff05 0 1px,#0000 1px 7px),linear-gradient(#35240f,#170e06);border:3px solid #120a03;box-shadow:0 0 0 3px #e2c06a,0 0 0 7px #120a03,0 22px 50px #000d,inset 0 0 40px #000a;animation:popIn .35s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes popIn{from{transform:scale(.85) translateY(20px);opacity:0}}
+.pmTitle,.rsBanner{display:flex;align-items:center;gap:0;margin-top:-52px;filter:drop-shadow(0 6px 6px #000a)}
+.pmTitle h3,.rsBanner h3{margin:0;padding:10px 38px;font:900 28px/1 Georgia,serif;letter-spacing:4px;color:#ffe9a8;text-shadow:0 2px 0 #000;background:linear-gradient(#a83020,#6a1408);border:3px solid #120a03;box-shadow:inset 0 0 0 2px #e2c06a;border-radius:6px}
+.pmTitle i,.rsBanner i{width:30px;height:38px;background:linear-gradient(#7a1c10,#3e0a04);border:3px solid #120a03}
+.pmTitle i:first-child,.rsBanner i:first-child{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,40% 50%);margin-right:-3px}
+.pmTitle i:last-child,.rsBanner i:last-child{clip-path:polygon(0 0,100% 0,60% 50%,100% 100%,0 100%);margin-left:-3px}
+.rs.win .rsBanner h3{background:linear-gradient(#ffd75a,#e0a92e 50%,#a8681c);color:#3a2004;text-shadow:0 1px 0 #fff8;font-size:34px;padding:12px 46px}
+.rs.win .rsBanner i{background:linear-gradient(#b47a1c,#7a4a0c)}
+.rs.lose .rsBanner h3{background:linear-gradient(#6a6a6a,#2a2a2a);color:#ddd}
+.rs.lose .rsBanner i{background:linear-gradient(#444,#1c1c1c)}
+.pmChips,.rsChips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pmChips span,.rsChips span{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;background:#0007;border:1.5px solid #e2c06a88;color:#ffe9a8;font:700 15px Georgia,serif}
+.pmChips .ic,.rsChips .ic{width:16px;height:16px}.pmChips .coin,.rsChips .coin{width:15px;height:15px}
+/* botones gruesos de videojuego */
+.gbtn{position:relative;display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 24px 6px 8px;border-radius:32px;cursor:pointer;color:#ffe9a8;font:700 19px Georgia,serif;letter-spacing:1px;text-shadow:0 2px 0 #000;
+  background:linear-gradient(#5a3d1c,#2a1a0a)!important;border:3px solid #120a03!important;box-shadow:0 0 0 2.5px #e2c06a,0 6px 0 #120a03,0 10px 14px #000a,inset 0 3px 5px #ffffff30!important;transition:transform .12s}
+.gbtn:active{transform:translateY(3px);box-shadow:0 0 0 2.5px #e2c06a,0 2px 0 #120a03,inset 0 3px 5px #ffffff30!important}
+.gbtn .ic{box-sizing:content-box;width:26px;height:26px;padding:7px;border-radius:50%;background:radial-gradient(circle at 50% 28%,#7a5428,#2a1a0a 75%);box-shadow:inset 0 0 0 2px #e2c06a,inset 0 -4px 6px #0008;vertical-align:0}
+.gbtn span{flex:1;text-align:center;padding-right:10px}
+.gbtn.main{width:100%;justify-content:center;min-height:68px;font-size:24px;background:linear-gradient(#ffe27a,#e2b13e 55%,#a8741a)!important;color:#3a2004;text-shadow:0 1px 0 #fff8;box-shadow:0 0 0 2.5px #fff2b8,0 6px 0 #6a4510,0 10px 18px #000a,0 0 24px #ffc83a66!important}
+.gbtn.main .ic{background:radial-gradient(circle at 50% 28%,#5a3d1c,#24160a 75%);color:#ffe9a8;width:30px;height:30px}
+.gbtn.red{background:linear-gradient(#a8362a,#4a0e08)!important}
+.pm>.gbtn.main{max-width:none}
+.pmGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.pmGrid .gbtn{font-size:16px;padding-right:14px}.pmGrid .gbtn span{padding-right:6px}
+/* resultado */
+.rsStars{display:flex;gap:6px;margin:-4px 0 2px}
+.rsStars span{width:84px;height:84px;filter:drop-shadow(0 4px 0 #3a2208);transform:scale(.001);animation:starIn .5s cubic-bezier(.3,1.7,.5,1) var(--d) forwards}
+.rsStars span:nth-child(2){margin-top:-14px;transform:scale(.001)}
+.rsStars .ic{width:100%;height:100%;color:#3b2f22;stroke:#120a03;stroke-width:1.5}
+.rsStars .on .ic{color:#ffd23a;filter:drop-shadow(0 0 12px #ffc83acc)}
+@keyframes starIn{to{transform:scale(1) rotate(0)}from{transform:scale(2.4) rotate(-25deg);opacity:0}}
+.rsSub{margin:0;color:#e8d5a0;font:italic 17px Georgia,serif}
+.rsTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%}
+.rsTile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:12px;background:#0006;border:1.5px solid #e2c06a55;color:#ffe9a8}
+.rsTile .ic{width:26px;height:26px;color:#e2c06a}.rsTile b{font:900 24px Georgia,serif;text-shadow:0 2px 0 #000}.rsTile small{font:11px/1.15 Georgia,serif;color:#cdbb92;text-align:center}
+.rsTrophy{margin:0;display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;background:linear-gradient(#5a3d1c,#2a1a0a);border:1.5px solid #ffd24a;color:#ffe9a8;font:700 15px Georgia,serif}
+.rsTrophy .ic{width:20px;height:20px;color:#ffd23a}
+.rsBtns{display:flex;flex-direction:column;gap:12px;width:100%}
+.rsBtns .gbtn:not(.main){font-size:17px;min-height:50px}
+.rsBtns:has(#share){display:grid;grid-template-columns:1fr 1fr}.rsBtns:has(#share) .main{grid-column:1/-1}
+@media(max-width:640px){.rsTiles{grid-template-columns:repeat(2,1fr)}.rsStars span{width:66px;height:66px}.pmTitle h3,.rsBanner h3{padding:9px 24px;font-size:22px}.rs.win .rsBanner h3{font-size:26px;padding:10px 28px}.pm,.rs{padding:22px 16px 18px}}
+@media(max-height:620px){.pm,.rs{gap:8px;padding-top:18px}.rsStars span{width:56px;height:56px}.rsTile{padding:5px 2px}}

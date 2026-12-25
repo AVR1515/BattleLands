@@ -1283,7 +1283,7 @@ function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s));
 
 // ───────────────────────── Pantallas ─────────────────────────
 const scr = $('#screen');
-function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); scr.innerHTML = `<div class="pin ${/class="lobby[ "]/.test(html) ? 'lobby' : /class="crest"/.test(html) ? 'menu' : /class="gate"/.test(html) ? 'gatep' : 'frame'}">${html}</div>`; scr.classList.remove('hidden'); fitPin(); }
+function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); scr.innerHTML = `<div class="pin ${/class="lobby[ "]/.test(html) ? 'lobby' : /class="crest"/.test(html) ? 'menu' : /class="gate"/.test(html) ? 'gatep' : /class="(rs|pm)[ "]/.test(html) ? 'plain' : 'frame'}">${html}</div>`; scr.classList.remove('hidden'); fitPin(); }
 function fitPin() { // si el contenido de la pantalla no cabe en la ventana, se reduce su escala hasta que quepa
   const pin = scr.firstElementChild; if (!pin || scr.classList.contains('hidden') || pin.classList.contains('lobby')) return;
   pin.style.zoom = ''; const h = pin.getBoundingClientRect().height, avail = window.innerHeight - 24;
@@ -1385,16 +1385,31 @@ function optionsScreen(back) {
   $('#oFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
   $('#back').onclick = back;
 }
+
+function resultHtml(o) { // pantalla de resultado estilo videojuego
+  const stars = o.stars != null ? `<div class="rsStars">${[0, 1, 2].map((i) => `<span class="${i < o.stars ? 'on' : ''}" style="--d:${0.35 + i * 0.35}s">${ico('star')}</span>`).join('')}</div>` : '';
+  const tiles = (o.tiles || []).map(([ic, v, l]) => `<div class="rsTile">${ico(ic)}<b>${v}</b><small>${l}</small></div>`).join('');
+  return `<div class="rs ${o.win ? 'win' : 'lose'}"><div class="rsBanner"><i></i><h3>${o.title}</h3><i></i></div>
+    ${stars}${o.sub ? `<p class="rsSub">${o.sub}</p>` : ''}
+    ${o.chips ? `<div class="rsChips">${o.chips.map((c) => `<span>${c}</span>`).join('')}</div>` : ''}
+    <div class="rsTiles">${tiles}</div>
+    ${o.trophy ? `<p class="rsTrophy">${ico('trophy')} ¡Trofeo desbloqueado! ${o.trophy}</p>` : ''}
+    <div class="rsBtns">${o.btns.map((b) => `<button class="gbtn ${b.cls || ''}" id="${b.id}">${b.ic ? ico(b.ic) : ''}<span>${b.t}</span></button>`).join('')}</div></div>`;
+}
 function pauseMenu() {
   if (!G || G.over || $('#hud').classList.contains('hidden') || G.cfg.demo) return;
   if (!G.pausedByMenu) G.wasPaused = G.paused;
   G.pausedByMenu = true; G.paused = true;
-  screen(`<h2>Pausa</h2>
-    <button class="big" id="pmResume">${ico('play')} Reanudar</button>
-    <button class="big" id="pmRestart">↻ Reiniciar nivel</button>
-    <button class="big" id="pmOpts">⚙ Opciones</button>
-    <button class="big" id="pmHelp">❓ Cómo jugar</button>
-    <button class="big" id="pmQuit">🚪 Abandonar partida</button>`, true);
+  const sv = loadSave(), st = stats();
+  screen(`<div class="pm"><div class="pmTitle"><i></i><h3>PAUSA</h3><i></i></div>
+    <div class="pmChips"><span>${ico('clock')} ${fmtTime(G.time)}</span><span><i class="coin"></i>${Math.floor(G.gold || 0)}</span><span>${ico('sword')} ${Math.round(st.killed)}</span><span>${ico('castle')} ${st.cap}</span></div>
+    <button class="gbtn main" id="pmResume">${ico('play')}<span>Reanudar</span></button>
+    <div class="pmGrid">
+      <button class="gbtn" id="pmRestart">${ico('restart')}<span>Reiniciar</span></button>
+      <button class="gbtn" id="pmOpts">${ico('gear')}<span>Opciones</span></button>
+      <button class="gbtn" id="pmHelp">${ico('help')}<span>Cómo jugar</span></button>
+      <button class="gbtn red" id="pmQuit">${ico('door')}<span>Abandonar</span></button>
+    </div></div>`, true);
   const resume = () => { G.pausedByMenu = false; G.paused = !!G.wasPaused; setIco($('#btnPause'), G.paused ? 'play' : 'pause'); hideScreen(); };
   $('#pmResume').onclick = resume;
   $('#pmRestart').onclick = () => { if (confirm('¿Reiniciar el nivel?')) { hideScreen(); newGame(G.cfg); } };
@@ -1813,9 +1828,10 @@ function endGame(win) {
     if (record) { s.survBest = { wave, time: Math.round(G.time) }; writeSave(s); }
     if (win) Sound.victory(); else Sound.defeat();
     endGate(win, () => {
-      screen(`<h2 class="${win ? 'win' : 'lose'}">${win ? '¡Victoria! Dominas todo el reino' : '¡Tu reino cayó!'}</h2><p>${win ? 'Conquistaste todos los edificios y derrotaste a la horda en la' : 'Llegaste a la'} <b>oleada ${wave}</b> · Tiempo: ${fmtTime(G.time)}</p>
-        <p>${record ? '🏆 ¡Nuevo récord!' : `Récord: oleada ${prev.wave} (${fmtTime(prev.time)})`}</p>
-        <button class="big" id="retry">Reintentar</button><button class="big" id="menu">Menú</button>`, true);
+      screen(resultHtml({ win, title: win ? '¡VICTORIA!' : '¡TU REINO CAYÓ!', sub: record ? '¡Nuevo récord!' : `Récord: oleada ${prev.wave} (${fmtTime(prev.time)})`,
+        chips: [`Oleada ${wave}`, `${ico('clock')} ${fmtTime(G.time)}`],
+        tiles: [['sword', Math.round(stats().killed), 'Enemigos abatidos'], ['skull', Math.round(stats().lost), 'Soldados perdidos'], ['castle', stats().cap, 'Edificios capturados'], ['rubble', stats().blost, 'Edificios perdidos']],
+        btns: [{ id: 'retry', t: 'Reintentar', ic: 'restart', cls: 'main' }, { id: 'menu', t: 'Menú', ic: 'door' }] }), true);
       $('#retry').onclick = () => { hideScreen(); newGame(c); }; $('#menu').onclick = menuScreen;
     });
     return;
@@ -1843,16 +1859,14 @@ function endGame(win) {
   const hasNext = win && c.mode === 'campaign' && c.index + 1 < MISSIONS.length;
   endGate(win, () => {
     const tro = checkTrophies();
-    screen(`<h2 class="${win ? 'win' : 'lose'}">${win ? '¡Victoria!' : 'Derrota'}</h2>
-      ${win ? `<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : '<p>Tu reino ha caído...</p>'}
-      <p>Tiempo: ${fmtTime(G.time)}${extra}</p>
-      ${tro.length ? `<p class="trophy">🏆 ¡Trofeo desbloqueado! ${tro.map((t) => t.icon + ' ' + t.name).join(' · ')}</p>` : ''}
-      <p class="sub">⚔ Enemigos abatidos: <b>${Math.round(stats().killed)}</b> · ☠ Soldados perdidos: <b>${Math.round(stats().lost)}</b><br>🏰 Edificios capturados: <b>${stats().cap}</b> · 💔 Perdidos: <b>${stats().blost}</b></p>
-      ${shareText ? '<button id="share">📋 Copiar resultado</button>' : ''}
-      ${hasNext ? '<button class="big" id="next">Siguiente misión</button>' : ''}
-      <button class="big" id="retry">Reintentar</button><button class="big" id="menu">Menú</button>`, true);
+    const sx = stats(), gm = (extra.match(/\+🪙(\d+)/) || [])[1], dm = (extra.match(/Mejor de hoy: ([\d:]+)/) || [])[1], sk = (extra.match(/Racha: (\d+)/) || [])[1];
+    screen(resultHtml({ win, title: win ? '¡VICTORIA!' : 'DERROTA', stars: win ? stars : null, sub: win ? '' : 'Tu reino ha caído…',
+      chips: [`${ico('clock')} ${fmtTime(G.time)}`, gm ? `<i class="coin"></i>+${gm}` : '', dm ? `Mejor de hoy ${dm}` : '', sk ? `🔥 Racha ${sk}` : ''].filter(Boolean),
+      tiles: [['sword', Math.round(sx.killed), 'Enemigos abatidos'], ['skull', Math.round(sx.lost), 'Soldados perdidos'], ['castle', sx.cap, 'Edificios capturados'], ['rubble', sx.blost, 'Edificios perdidos']],
+      trophy: tro.length ? tro.map((t) => t.icon + ' ' + t.name).join(' · ') : '',
+      btns: [hasNext ? { id: 'next', t: 'Siguiente misión', ic: 'next', cls: 'main' } : null, { id: 'retry', t: 'Reintentar', ic: 'restart', cls: hasNext ? '' : 'main' }, shareText ? { id: 'share', t: 'Copiar resultado', ic: 'copy' } : null, { id: 'menu', t: 'Menú', ic: 'door' }].filter(Boolean) }), true);
     if (hasNext) $('#next').onclick = () => startMission(c.index + 1, c.diff);
-    if (shareText) $('#share').onclick = () => { try { navigator.clipboard.writeText(shareText); } catch (e) { /* sin portapapeles */ } $('#share').textContent = '¡Copiado!'; };
+    if (shareText) $('#share').onclick = () => { try { navigator.clipboard.writeText(shareText); } catch (e) { /* sin portapapeles */ } $('#share span').textContent = '¡Copiado!'; };
     $('#retry').onclick = () => (c.mode === 'campaign' ? startMission(c.index, c.diff) : (hideScreen(), newGame(c)));
     $('#menu').onclick = menuScreen;
   });
