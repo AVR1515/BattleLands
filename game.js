@@ -12,6 +12,7 @@ function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
 }
+const VERSION = '1.9.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
 const TYPES = {
@@ -1508,7 +1509,7 @@ function menuScreen() {
   const RANKS = [[0, 'Escudero'], [6, 'Soldado'], [15, 'Capitán'], [30, 'Comandante'], [50, 'General'], [80, 'Rey']], rank = RANKS.filter((r) => stars >= r[0]).pop()[1];
   const lvl = Math.max(1, (sv.unlocked || 1) + Math.floor(stars / 4)), tro = Object.keys(sv.tro || {}).length;
   const pct = Math.min(1, (stars % 4) / 4 + 0.04);
-  screen(`<div class="lobby">
+  screen(`<div class="lobby"><span class="verTag" id="verTag">v${VERSION}</span>
     ${lbTopHtml('play', sv, rank, lvl)}
     <div class="lbLeft">
       <button class="lbNews" id="mTut"><span class="lbNewsTxt"><small>${sv.tutDone ? 'Repasar' : 'Primeros pasos'}</small>Aprende a jugar</span></button>
@@ -1563,6 +1564,7 @@ function optionsScreen(back) {
       ${sg('up', 'Flechas de selección', seg('arrows', [[true, 'Sí'], [false, 'No']]))}
       ${sg('speed', 'Velocidad inicial', seg('speed', [[1, 'x1'], [2, 'x2'], [3, 'x3']]))}
       <h4>Aplicación</h4>
+      ${sg('star', 'Versión', `<span class="seg on" id="oVer">v${VERSION}</span>`)}
       ${sg('reload', 'Actualización', `<button class="seg" id="oReload">Buscar actualización</button>`)}
       ${sg('full', 'Pantalla', `<button class="seg" id="oFull">Pantalla completa</button>`)}
     </div>
@@ -2624,7 +2626,7 @@ document.addEventListener('pointerdown', (e) => { if (e.target.closest('button:n
 requestAnimationFrame(frame);
 
 // Exponer para pruebas automáticas
-window.BL = { requireOnline, pzHint, puzzleScreen, startPuzzle, editorScreen, duelScreen, skirmishScreen, parseMapCode, cleanMap, Q, cam, zoomAt, clampCam, isWorld, worldMap,  rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
+window.BL = { VERSION, requireOnline, pzHint, puzzleScreen, startPuzzle, editorScreen, duelScreen, skirmishScreen, parseMapCode, cleanMap, Q, cam, zoomAt, clampCam, isWorld, worldMap,  rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
 
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button,.card,.cnode')) Sound.click(); }, true);
 

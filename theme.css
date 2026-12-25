@@ -813,3 +813,6 @@ label[hidden]{display:none!important}
 #netBadge.on{display:block}
 
 #pzHint{position:absolute;left:50%;top:calc(96px*var(--ui,1));transform:translateX(-50%);padding:5px 14px;border-radius:14px;border:2px solid #e2c06a;background:linear-gradient(#5a3a16,#2c1a08);color:#ffe9c0;font:700 13px Georgia,serif;z-index:30;cursor:pointer}
+
+/* Versión */
+.verTag{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px*var(--ui,1));font:700 12px Georgia,serif;color:#e2c06acc;text-shadow:0 1px 2px #000;z-index:5;pointer-events:none;letter-spacing:.5px}

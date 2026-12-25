@@ -18,7 +18,7 @@ y entra a http://localhost:8000.
 - Clic derecho sobre un edificio tuyo: reforzar con la selección.
 - `Espacio` pausa · `1-4` % de envío · `A` seleccionar todo · `U` mejorar · `F` velocidad · `Q/W/E` hechizos · `Esc` cancelar.
 
-## Qué hay hoy (versión 1.0)
+## Qué hay hoy (versión 1.9.0 — ver [CHANGELOG.md](CHANGELOG.md))
 - **Campaña con historia**: 54 misiones en 6 regiones (Bosque, Desierto, Iceberg, Islas, Volcán, Cerezos), con diálogos, jefes, mapas que crecen y dificultad progresiva; 3 dificultades (Teniente, Coronel, General) y estrellas por tiempo.
 - **13 modos**: Campaña, Expedición (roguelike), Supervivencia, Rey de la Colina, Conquista del Reino, Guerra Mundial, Duelo local (2 jugadores en una pantalla), Equipos, Creador de mapas (con códigos para compartir), Desafíos tácticos (12 puzzles con pista), Decapitación, Contrarreloj y Batalla personalizada (niebla, eventos, reglas).
 - Edificios: Fortaleza, Casas, Torre, Establo, Armería (y más en los modos avanzados). Oro al ganar → tienda, hechizos, trofeos y perfil.
