@@ -1221,7 +1221,8 @@ function applySpellAt(p) {
 function showHud(v) { $('#hud').classList.toggle('hidden', !v); if (!v) document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse')); }
 function setPct(p) {
   G.pct = p;
-  document.querySelectorAll('#pctGrp button').forEach((b) => b.classList.toggle('on', +b.dataset.pct === p));
+  document.querySelectorAll('#pctGrp button[data-pct]').forEach((b) => b.classList.toggle('on', +b.dataset.pct === p));
+  $('#pctVal').textContent = Math.round(p * 100) + '%'; $('#pctGrp').style.setProperty('--p', p * 100); $('#pctGrp').classList.remove('open');
 }
 function togglePause() { if (G && !G.over) { G.paused = !G.paused; setIco($('#btnPause'), G.paused ? 'play' : 'pause'); } }
 function cycleSpeed() { if (!G) return; G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('#btnSpeed').textContent = 'x' + G.speed; }
@@ -1261,7 +1262,7 @@ function tutGo(i) {
   const st = TUTORIAL.steps[i], box = $('#tut');
   G.tut.step = i;
   document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
-  if (st.el) document.querySelector(st.el).classList.add('pulse');
+  if (st.el) { document.querySelector(st.el).classList.add('pulse'); if (st.el.includes('pctGrp')) $('#pctGrp').classList.add('open'); }
   if (st.onEnter) st.onEnter(G);
   box.classList.remove('hidden');
   $('#tutText').innerHTML = st.text;
@@ -1876,7 +1877,9 @@ if (IS_TOUCH) document.documentElement.classList.add('touch');
 $('#tutSkip').onclick = () => { G.passive = false; G.tut = null; $('#tut').classList.add('hidden'); document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse')); toast('Tutorial omitido: ¡derrota al Reino Rojo!'); };
 
 
-document.querySelectorAll('#pctGrp button').forEach((b) => b.onclick = () => setPct(+b.dataset.pct));
+document.querySelectorAll('#pctGrp button[data-pct]').forEach((b) => b.onclick = () => { setPct(+b.dataset.pct); if (Sound.click) Sound.click(); });
+$('#pctMain').onclick = () => $('#pctGrp').classList.toggle('open');
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#pctGrp')) $('#pctGrp').classList.remove('open'); }, true);
 
 // ───────────────────────── Loop ─────────────────────────
 let last = performance.now(), acc = 0, hudT = 0, qAcc = 0, qN = 0, qSkip = 0;

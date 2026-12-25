@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
     await p.touchscreen.tap(t.x, t.y); await p.waitForTimeout(200);
     const armies = await p.evaluate(() => BL.G.armies.length);
     await p.tap('#btnAll'); const all = await p.evaluate(() => BL.G.selected.size); await p.tap('#btnCancel'); const none = await p.evaluate(() => BL.G.selected.size);
-    const hud = await p.evaluate(() => [...document.querySelectorAll('#top button,#bottom button')].filter((e) => e.offsetParent).map((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height)).reduce((m, v) => Math.min(m, v), 999));
+    const hud = await p.evaluate(() => [...document.querySelectorAll('#top button,#bottom button')].filter((e) => e.offsetParent && getComputedStyle(e).pointerEvents !== 'none').map((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height)).reduce((m, v) => Math.min(m, v), 999));
     await p.screenshot({ path: `ipad_${tag}.png` });
     // modo mundial: arrastrar y pellizcar
     await p.evaluate(() => { BL.newGame({ mode: 'skirmish', world: true, biome: 'isla', n: 40, enemies: 2, islands: 7, diff: 1, neutral: 1, seed: 5, par: 900, rules: { world: true } }); });
