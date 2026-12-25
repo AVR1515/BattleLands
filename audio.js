@@ -87,11 +87,24 @@ const Sound = (() => {
     limitados: { bpm: 88, root: 50, scale: [0, 2, 3, 5, 7, 8, 10], prog: [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52], [50, 53, 57], [46, 50, 53], [45, 49, 52], [50, 53, 57]], drums: 0.55, flute: 0.4, lute: 0.7 },
     imperio: { bpm: 96, root: 53, scale: [0, 2, 3, 5, 7, 9, 10], prog: [[53, 57, 60], [58, 62, 65], [55, 58, 62], [60, 64, 67], [53, 57, 60], [58, 62, 65], [60, 64, 67], [53, 57, 60]], drums: 0.85, flute: 0.7, lute: 0.9 },
   };
-  let T = THEMES.base, BEAT = 60 / T.bpm;
+  Object.keys(THEMES).forEach((k) => { THEMES[k] = Object.assign({ lead: 'flute', drone: 0.6, frame: 0.45, harp: 0.6 }, THEMES[k]); });
+  Object.assign(THEMES.survival, { lead: 'shawm', frame: 0.9, drone: 0.9, harp: 0.2 }); Object.assign(THEMES.koth, { lead: 'shawm', frame: 0.8, drone: 0.5 }); Object.assign(THEMES.imperio, { lead: 'shawm', frame: 0.8, drone: 0.7 }); Object.assign(THEMES.skirmish, { lead: 'shawm', frame: 0.7 }); Object.assign(THEMES.mundial, { frame: 0.15, harp: 1 }); Object.assign(THEMES.conquest, { harp: 0.9, frame: 0.25 }); Object.assign(THEMES.limitados, { lead: 'shawm', drone: 1, harp: 0.2 });
+  const PHRASES = [ // frases medievales (grado de la escala, duración en pulsos); cada una dura 8 pulsos
+    [[4, 1.5], [3, 0.5], [2, 1], [0, 1], [1, 1], [2, 1], [0, 2]],
+    [[0, 1], [2, 1], [4, 1], [5, 0.5], [4, 0.5], [2, 1], [3, 1], [1, 1], [0, 1]],
+    [[4, 1], [4, 0.5], [5, 0.5], [6, 1], [4, 1], [2, 1], [3, 1], [1, 1], [0, 1]],
+    [[2, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [5, 1], [4, 1], [2, 1], [0, 1], [1, 1], [0, 1]],
+  ], ORDER = [0, 1, 0, 2, 0, 3, 0, 1];
+  let T = THEMES.base, BEAT = 60 / T.bpm, phr = 0;
   let next = 0, beat = 0, timer = null, leadNote = 0, leadRest = 0;
   const scaleNote = (deg) => T.root + 12 * Math.floor(deg / 7) + T.scale[((deg % 7) + 7) % 7];
-  function pluck(t, m, v) { const f = mtof(m); osc('triangle', f, t, 0.9, 0.13 * v, { lp: 2600, att: 0.004 }); osc('sine', f * 2, t, 0.35, 0.05 * v, { att: 0.004 }); osc('triangle', f, t, 0.2, 0.05 * v, { lp: 5000, att: 0.002 }); }
-  function pad(t, chord, dur, v) { chord.forEach((m, i) => { const f = mtof(m); [-7, 7].forEach((det) => osc('sawtooth', f, t, dur + 0.8, 0.028 * v, { lp: 700 + 120 * i, att: 0.9, det })); osc('sine', f / 2, t, dur + 0.8, 0.03 * v, { att: 1.2 }); }); }
+  function pluck(t, m, v) { const f = mtof(m), B = { bus: musBus }; osc('triangle', f, t, 0.9, 0.13 * v, { lp: 2600, att: 0.004, ...B }); osc('sine', f * 2, t, 0.35, 0.05 * v, { att: 0.004, ...B }); osc('triangle', f, t, 0.2, 0.05 * v, { lp: 5000, att: 0.002, ...B }); }
+  function harp(t, m, v) { const f = mtof(m), B = { bus: musBus }; osc('sine', f, t, 2.2, 0.12 * v, { att: 0.003, ...B }); osc('triangle', f * 2, t, 1.1, 0.04 * v, { att: 0.003, lp: 3500, ...B }); osc('sine', f * 3, t, 0.5, 0.02 * v, { att: 0.003, ...B }); }
+  function shawm(t, m, dur, v) { const f = mtof(m), B = { bus: musBus, lp: 2100, q: 2.2, att: 0.03 }; osc('sawtooth', f, t, dur + 0.1, 0.05 * v, B); osc('sawtooth', f * 1.006, t, dur + 0.1, 0.035 * v, B); osc('square', f * 2, t, dur * 0.6, 0.012 * v, B); noise(t, dur * 0.7, 0.01 * v, { f: f * 3, q: 4, att: 0.05, bus: musBus }); }
+  function drone(t, root, dur, v) { [root - 12, root - 5, root].forEach((m, i) => { const f = mtof(m); osc('sawtooth', f, t, dur, (i === 2 ? 0.02 : 0.034) * v, { lp: 520 + i * 160, q: 3, att: 0.8, bus: musBus }); osc('sawtooth', f * 1.004, t, dur, 0.02 * v, { lp: 520, q: 3, att: 0.8, bus: musBus }); }); }
+  function frame(t, v, accent) { osc('sine', accent ? 120 : 150, t, 0.2, (accent ? 0.34 : 0.2) * v, { to: accent ? 70 : 100, bus: musBus }); noise(t, 0.05, 0.07 * v, { type: 'bandpass', f: accent ? 600 : 1200, q: 1.5, bus: musBus }); }
+  function tamb(t, v) { for (let k = 0; k < 3; k++) noise(t + k * 0.022, 0.05, 0.035 * v, { type: 'highpass', f: 7000, bus: musBus }); }
+  function pad(t, chord, dur, v) { chord.forEach((m, i) => { const f = mtof(m); [-7, 7].forEach((det) => osc('sawtooth', f, t, dur + 0.8, 0.02 * v, { lp: 700 + 120 * i, att: 0.9, det, bus: musBus })); osc('sine', f / 2, t, dur + 0.8, 0.03 * v, { att: 1.2, bus: musBus }); }); }
   function flute(t, m, dur, v) {
     const f = mtof(m), od = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
     od.type = 'sine'; od.frequency.value = f; lfo.frequency.value = 5.2; lg.gain.value = f * 0.006; lfo.connect(lg); lg.connect(od.frequency);
@@ -108,13 +121,22 @@ const Sound = (() => {
       const pat = [0, 1, 2, 1, 2, 1, 2, 0], k = (inBar * 2 + h) % 8; if (!(k % 2 === 0 || Math.random() < 0.55) || T.lute <= 0) continue;
       pluck(t + h * BEAT / 2, chord[pat[k] % 3] + (pat[k] === 2 ? 12 : 0) + (pat[k] === 0 ? 12 : 0), v * T.lute * (0.8 + 0.2 * (k % 2 === 0)));
     }
-    if (inBar === 0 && bar % 2 === 0) { // frase de flauta cada dos compases
-      let d = leadNote; const len = 3 + Math.floor(Math.random() * 3);
-      for (let i = 0, tt = t + BEAT * (Math.random() < 0.5 ? 0 : 0.5); i < len && tt < t + BEAT * 7; i++) {
-        d += [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)]; d = Math.max(2, Math.min(11, d)); const dur = BEAT * [1, 1.5, 2][Math.floor(Math.random() * 3)];
-        if (Math.random() < 0.85 && T.flute > 0) flute(tt, scaleNote(d), dur, v * T.flute * (0.8 + 0.4 * (1 - I)));
-        tt += dur + (Math.random() < 0.3 ? BEAT * 0.5 : 0);
-      } leadNote = d;
+    if (inBar === 0 && bar % 2 === 0) { // frase medieval (flauta o chirimía) cada dos compases, con adornos
+      const ph = PHRASES[ORDER[phr++ % ORDER.length]], oct = T.lead === 'shawm' ? 7 : 7; let tt = t;
+      ph.forEach(([d, b], k) => {
+        const dur = b * BEAT, deg = d + oct + (k === 0 && bar % 4 === 0 ? 0 : 0), orn = b >= 1 && Math.random() < 0.4;
+        if (T.lead === 'shawm') { if (orn) shawm(tt, scaleNote(deg + 1), BEAT * 0.12, v); shawm(tt + (orn ? BEAT * 0.12 : 0), scaleNote(deg), dur * (orn ? 0.88 : 0.95), v * T.lute * 0 + v); }
+        else if (T.flute > 0) { if (orn) flute(tt, scaleNote(deg + 1), BEAT * 0.12, v * T.flute * 0.7); flute(tt + (orn ? BEAT * 0.12 : 0), scaleNote(deg), dur * (orn ? 0.88 : 0.95), v * T.flute * (0.8 + 0.4 * (1 - I))); }
+        if (b >= 2 && k === ph.length - 1) { for (let q = 0; q < 4; q++) (T.lead === 'shawm' ? shawm : (x, m, d2, vv) => flute(x, m, d2, vv * T.flute * 0.7))(tt + BEAT * (1 + q * 0.25), scaleNote(deg + (q % 2)), BEAT * 0.22, v * 0.8); } // trino final
+        tt += dur;
+      });
+    }
+    if (inBar === 0 && bar % 2 === 0 && T.drone > 0) drone(t, chord[0] > 52 ? chord[0] - 0 : chord[0] + 12, BEAT * 8, v * T.drone);
+    if (inBar === 0 && T.harp > 0) [0, 1, 2, 1, 2, 0].forEach((q, k) => harp(t + k * BEAT * 0.16, chord[q % 3] + 12 + (k > 3 ? 12 : 0), v * T.harp)); // arpa en glissando
+    if (T.frame > 0) { // pandero y sonajas
+      if (inBar === 0) frame(t, v * T.frame, true); if (inBar === 2) frame(t, v * T.frame * 0.85, true);
+      if (inBar === 1 || inBar === 3) frame(t + BEAT * 0.5, v * T.frame * 0.5, false);
+      tamb(t + BEAT * 0.5, v * T.frame); if (Math.random() < 0.5) tamb(t + BEAT * 0.75, v * T.frame * 0.6);
     }
     const DI = menu ? T.drums : Math.max(I, T.drums * 0.6);
     if (DI > 0.05) { // percusión de guerra
