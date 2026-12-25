@@ -169,3 +169,4 @@ button.seg:hover{filter:brightness(1.15)}
 .troph.on{opacity:1;background:#ffd24a22;border-color:#c9a03a}.troph .ti{font-size:28px}.troph small{font-size:11px;opacity:.85}
 .trophy{color:#ffd24a;font-weight:700}
 #info{transition:opacity 1s}#info.faded{opacity:0}
+.sect{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#e8c878;margin:6px 0 -2px;opacity:.85}

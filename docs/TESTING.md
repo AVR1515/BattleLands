@@ -20,3 +20,4 @@ node tests/sprites.js    # hoja de sprites de edificios (captura)
 Estado en el último commit: todas pasan sin errores de consola; rendimiento ~56–59 fps a 1x; balance (16 semillas): Coronel vence a Teniente 12–4 y 15–1 según lado, General vence a Coronel ~21–11 sumando ambos lados, Coronel vs Coronel 9–7, Teniente vs Teniente 7–8 (partidas de ~8 min, ya no acaban en tablas).
 
 Notas: los scripts guardan capturas PNG en el directorio actual. `tutorial.js` depende del tiempo simulado; si un paso devuelve un valor distinto la primera vez, repítelo.
+- `tests/modes_rules.js`: el Modo Original no activa reglas extra (`G.rules === null`); los modos avanzados las activan por partida.

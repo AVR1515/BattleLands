@@ -50,6 +50,7 @@ const MODES = [
   { id: 'koth', name: 'Rey de la Colina', desc: 'Domina el trono', ready: true },
   { id: 'daily', name: 'Desafío diario', desc: 'Un mapa por día', ready: true },
   { id: 'conquest', name: 'Conquista del Reino', desc: 'Meta-mapa por turnos', ready: true },
+  { id: 'imperio', name: 'Imperio', desc: 'Autonivel, murallas y edificios nuevos', ready: false },
   { id: 'rogue', name: 'Rogue-lite', desc: 'Reliquias', ready: false },
 ];
 
@@ -223,6 +224,7 @@ function newGame(cfg) {
   G.mods = { speed: 1 + 0.12 * (sv.speedLv || 0), str: 1 + 0.1 * (sv.strLv || 0) };
   G.haste = 0; G.spCd = {}; G.casting = null;
   G.bonus = cfg.bonus || null;
+  G.rules = cfg.rules || null; // reglas extra de los modos avanzados; null = Modo Original (idéntico al juego de referencia)
   if (G.bonus) { // bonos permanentes de las regiones conquistadas
     G.owners[1].gold += G.bonus.gold || 0;
     const home = G.nodes.find((n) => n.owner === 1 && n.type === 'castle'); if (home) home.troops += G.bonus.troops || 0;
@@ -264,6 +266,7 @@ function shortestPath(from, to) {
   return { path, len: d[to] };
 }
 
+const rule = (k) => !!(G && G.rules && G.rules[k]); // ¿está activa esta regla extra?
 function nodeCap(n) { return TYPES[n.type].cap[n.lvl - 1]; }
 const PROD_SCALE = 0.5; // regeneración más lenta que la medida en el original (pedido del usuario): los edificios de nivel alto eran casi imposibles de conquistar
 function nodeProd(n) { return PROD_SCALE * TYPES[n.type].prod[n.lvl - 1] * (G.bonus && n.owner === 1 ? 1 + G.bonus.prod : 1); }
@@ -1062,9 +1065,11 @@ function menuScreen() {
   startDemo();
   screen(`<div class="crest">⚔</div><h1>BattleLands</h1><div class="ribbon">Conquista tierras · Funda tu reino</div>
     <button class="big" id="mTut">🎓 Tutorial${loadSave().tutDone ? '' : ' (recomendado)'}</button>
+    <div class="sect">Modo Original</div>
     <button class="big" id="mCamp">⚔ Campaña</button>
     <button class="big" id="mSkirm">🗺 Escaramuza</button>
-    <button class="big" id="mModes">🎮 Modos de juego</button>
+    <div class="sect">Más modos</div>
+    <button class="big" id="mModes">🚀 Modos avanzados</button>
     <button class="big" id="mShop">🛒 Tienda · 🪙${wallet()}</button>
     <button class="big" id="mTro">🏆 Trofeos</button>
     <button class="big" id="mOpts">⚙ Opciones</button>
@@ -1280,9 +1285,9 @@ function trophyScreen() {
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date());
   const info = { survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', conquest: (() => { const q = cqLoad(); return q ? `Turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `✔ Hoy: ${fmtTime(s.daily[key])}` : `🔥 Racha ${dailyStreak(s)}` };
-  const icon = { survival: '🌊', koth: '👑', daily: '📅', conquest: '🗺', rogue: '🃏' };
+  const icon = { survival: '🌊', koth: '👑', daily: '📅', conquest: '🗺', imperio: '🏯', rogue: '🃏' };
   const list = MODES.filter((m) => m.id !== 'campaign' && m.id !== 'skirmish');
-  screen(`<h2>Modos de juego</h2><div class="grid">${list.map((m) => `<div class="card mode ${m.ready ? '' : 'soon'}" data-id="${m.id}"><span class="bi">${icon[m.id]}</span><b>${m.name}</b><small>${m.ready ? info[m.id] : 'Próximamente'}</small></div>`).join('')}</div><button id="back">Volver</button>`);
+  screen(`<h2>Modos avanzados</h2><p class="sub">Variantes con reglas propias de BattleLands. El Modo Original (Campaña y Escaramuza) no cambia.</p><div class="grid">${list.map((m) => `<div class="card mode ${m.ready ? '' : 'soon'}" data-id="${m.id}"><span class="bi">${icon[m.id]}</span><b>${m.name}</b><small>${m.ready ? info[m.id] : 'Próximamente'}</small></div>`).join('')}</div><button id="back">Volver</button>`);
   scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen })[el.dataset.id]());
   $('#back').onclick = menuScreen;
 }
@@ -1573,4 +1578,4 @@ menuScreen();
 requestAnimationFrame(frame);
 
 // Exponer para pruebas automáticas
-window.BL = { Q, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
+window.BL = { Q, rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };

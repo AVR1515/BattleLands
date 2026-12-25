@@ -17,7 +17,7 @@ Decisión: el juego actual pasa a llamarse **Modo Original** y se mantiene idén
 - [ ] Revisión visual bioma por bioma (orillas, puentes, caminos).
 - [ ] Rendimiento del fondo al cambiar de tamaño (construcción por tiles / OffscreenCanvas).
 
-## Fase 2 — Infraestructura de modos
+## Fase 2 — Infraestructura de modos (HECHO)
 - `cfg.rules = { ... }` con banderas (`autolevel`, `walls`, `transfer`, `newBuildings`…). El original usa `rules = null`.
 - Menú: "Modo Original" (campaña, escaramuza, modos actuales) y "Modos avanzados".
 - Pruebas que garantizan que el original no cambia (`tests/rules.js` con `rules = null`).
