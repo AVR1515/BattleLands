@@ -339,3 +339,12 @@ button,.card,.cnode{touch-action:manipulation}
 #pwaHint{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;max-width:min(94vw,560px);background:linear-gradient(#3a2a14,#1c1208);border:2px solid #e2c06a;border-radius:14px;padding:10px 14px;color:#fff2c8;font:14px/1.3 Georgia,serif;box-shadow:0 8px 24px #000c;animation:fadeIn .4s ease}
 #pwaHint button{min-width:44px;min-height:40px;padding:4px 14px}
 #pwaHint .shareI{display:inline-block;border:1px solid #e2c06a;border-radius:5px;padding:0 5px}
+
+/* iPad instalado (barra de estado translúcida): todo el HUD respeta la zona segura superior */
+:root{--sat:env(safe-area-inset-top,0px)}
+.touch #power{top:calc(var(--sat) + 9px)}
+.touch .narrow #power{top:calc(var(--sat) + 44px)}
+.touch #spells{top:calc(var(--sat) + 84px)}
+.touch .narrow #spells{top:auto}
+.touch #camUI{top:calc(var(--sat) + 84px)}
+.nofs #btnFull,.nofs #mFull{display:none!important}

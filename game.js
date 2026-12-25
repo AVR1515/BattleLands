@@ -1861,7 +1861,7 @@ $('#btnMenu').onclick = pauseMenu;
 $('#btnAll').onclick = () => { if (G && !G.over && !G.paused) { selectAll(); Sound.select(); } };
 $('#btnUp').onclick = () => { if (G && !G.over && !G.paused) { if (!G.selected.size) selectAll(); upgradeSelected(); updateInfo(); } };
 $('#btnCancel').onclick = () => { if (G) { G.casting = null; spellMarks(); G.selected.clear(); G.drag = null; updateInfo(); } };
-if (!document.documentElement.requestFullscreen) { $('#btnFull').style.display = 'none'; } // iPhone/algunos navegadores no la tienen
+if (!document.documentElement.requestFullscreen || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) { document.documentElement.classList.add('nofs'); } // iPhone/algunos navegadores no la tienen
 ['gesturestart', 'gesturechange', 'dblclick'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target === cv || e.target.closest('#hud')) e.preventDefault(); }, { passive: false }));
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
 if (IS_TOUCH) document.documentElement.classList.add('touch');
