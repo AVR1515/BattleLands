@@ -679,3 +679,16 @@ button.lbChip{text-align:left}
 .lbPage .gscr:has(.dmList) .hero canvas{width:130px;height:130px}
 .hlpGrid{min-height:min(300px,40vh);align-content:start}
 .coin{vertical-align:-.15em}
+
+/* Conquista del Reino en el diseño del lobby */
+.cqwrap{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;min-height:0}
+.cqchips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+.cqchips .gChip{display:inline-flex;align-items:center;gap:6px}.cqchips .ic{width:18px;height:18px}
+.lbPage .cqwrap svg.cqmap{max-height:52vh}
+.lbPage .cqinfo{border-radius:14px;color:#fff;font:15px Georgia,serif}
+.cqinfo .gbtn{min-width:0;padding:8px 18px;font-size:15px}.cqinfo .gbtn .ic{width:18px;height:18px}
+.cqlog{color:#eadcb4;text-shadow:0 1px 2px #000}
+.cqg{fill:#fff;font:900 22px Georgia,serif;paint-order:stroke;stroke:#2a1608;stroke-width:4px}
+.lbPage .lbBody:has(.cqwrap){justify-content:flex-start}
+.lbPage .cqinfo{flex-wrap:wrap;justify-content:center;text-align:center}
+.lbPage .cqinfo .gbtn{width:auto;flex:none}

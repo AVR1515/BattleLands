@@ -1533,8 +1533,12 @@ let cqSel = -1;
 function conquestScreen() {
   const st = cqLoad();
   if (!st) { cqSave(cqNew()); cqSel = -1; return cqMapScreen(); }
-  screen(`<h2>Conquista del Reino</h2><p>Tienes una campaña en curso: turno <b>${st.turn}</b>, regiones <b>${st.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}</b>.</p>
-    <button class="big" id="cont">Continuar</button><button class="big" id="new">Nueva campaña</button><button id="back">Volver</button>`);
+  screen(`<div class="gscr"><div class="gBanner"><i></i><h3>Conquista del Reino</h3><i></i></div>
+    <div class="hero"><canvas width="200" height="200"></canvas></div>
+    <p class="rsSub">Campaña en curso</p>
+    <div class="rsTiles"><div class="rsTile">${ico('clock')}<b>${st.turn}</b><small>Turno</small></div><div class="rsTile">${ico('castle')}<b>${st.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}</b><small>Regiones</small></div></div>
+    <button class="gbtn main" id="cont">${ico('play')}<span>Continuar</span></button><button class="gbtn" id="new">${ico('restart')}<span>Nueva campaña</span></button><button class="gbtn" id="back">${ico('back')}<span>Volver</span></button></div>`);
+  try { scr.querySelector('.hero canvas').getContext('2d').drawImage(Art.sprite('castle', 1, 3), 0, 0, 200, 200); } catch (e) { /* sin sprites */ }
   $('#cont').onclick = () => { cqSel = -1; cqMapScreen(); };
   $('#new').onclick = () => gconfirm('Empezarás una campaña nueva y perderás tu progreso.', () => { cqSave(cqNew()); cqSel = -1; cqMapScreen(); }, conquestScreen);
   $('#back').onclick = modesScreen;
@@ -1547,14 +1551,15 @@ function cqMapScreen() {
     ${CQ_REGIONS.map((r, i) => {
       const o = st.owners[i], sel = i === cqSel, can = o !== 1 && adjToMe(i);
       return `<g class="cqreg ${can ? 'can' : ''} ${sel ? 'sel' : ''}" data-i="${i}"><circle cx="${r.x}" cy="${r.y}" r="46" fill="${OWNER_COLOR[o]}" stroke="${sel ? '#fff' : can ? '#ffe27a' : '#3a2410'}" stroke-width="${sel || can ? 5 : 3}"/>
-        <text x="${r.x}" y="${r.y - 4}" class="cqg" text-anchor="middle">${CQ_HOMES.includes(i) ? '🏰' : '⚔'} ${st.g[i]}</text>
-        <text x="${r.x}" y="${r.y + 22}" text-anchor="middle" font-size="18">${{ verde: '🌿', otono: '🍂', desierto: '🏜️', nieve: '❄️', isla: '🏝️', volcan: '🌋', glaciar: '🧊', pantano: '🐸', sakura: '🌸' }[r.biome]}</text>
+        ${ico(CQ_HOMES.includes(i) ? 'castle' : 'sword').replace('<svg ', `<svg x="${r.x - 14}" y="${r.y - 36}" width="28" height="28" style="color:#fff" `)}
+        <text x="${r.x}" y="${r.y + 22}" class="cqg" text-anchor="middle">${st.g[i]}</text>
         <text x="${r.x}" y="${r.y + 72}" class="cqname" text-anchor="middle">${r.name}</text></g>`;
     }).join('')}</svg>`;
   const log = st.log.slice(-4).map((l) => `<div>• ${l}</div>`).join('');
-  screen(`<div class="cqtop"><b>Conquista del Reino</b><span>Turno ${st.turn}</span><span>Regiones ${mine}/${CQ_REGIONS.length}</span>
-      <span>Bonos: <i class="coin"></i>+${b.gold} · ⚡+${Math.round(b.prod * 100)}% · 🛡+${Math.round(b.def * 100)}% · ⚔+${b.troops}</span><button id="back">Salir</button></div>
-    ${svg}<div id="cqInfo" class="cqinfo"></div><div class="cqlog">${log}</div>`);
+  screen(LP('modes', `<div class="cqwrap"><div class="cqchips"><span class="gChip">${ico('clock')}<b>Turno ${st.turn}</b></span><span class="gChip">${ico('castle')}<b>${mine}/${CQ_REGIONS.length}</b></span>
+      <span class="gChip" title="Bonos de tus regiones"><i class="coin"></i><b>+${b.gold}</b> ${ico('bolt')}<b>+${Math.round(b.prod * 100)}%</b> ${ico('castle')}<b>+${Math.round(b.def * 100)}%</b> ${ico('sword')}<b>+${b.troops}</b></span><button class="gbtn" id="back">${ico('back')}<span>Salir</span></button></div>
+    ${svg}<div id="cqInfo" class="cqinfo"></div><div class="cqlog">${log}</div></div>`));
+  lbWire();
   $('#back').onclick = modesScreen;
   scr.querySelectorAll('.cqreg').forEach((el) => el.onclick = () => { cqSel = +el.dataset.i; cqMapScreen(); });
   cqInfo(st, adjToMe);
@@ -1563,8 +1568,8 @@ function cqInfo(st, adjToMe) {
   const el = $('#cqInfo'); if (cqSel < 0) { el.innerHTML = 'Toca una región para ver sus detalles. Las que brillan en dorado se pueden atacar.'; return; }
   const r = CQ_REGIONS[cqSel], o = st.owners[cqSel];
   let act = '';
-  if (o === 1) act = '<button class="big" id="fort">🛡 Reforzar (+6 guarnición · pasa el turno)</button>';
-  else if (adjToMe(cqSel)) act = '<button class="big" id="atk">⚔ ¡Atacar!</button>';
+  if (o === 1) act = `<button class="gbtn" id="fort">${ico('up')}<span>Reforzar (+6) y pasar turno</span></button>`;
+  else if (adjToMe(cqSel)) act = `<button class="gbtn main" id="atk">${ico('sword')}<span>¡Atacar!</span></button>`;
   else act = '<i>No es adyacente a tus tierras.</i>';
   el.innerHTML = `<b>${r.name}</b> · ${o ? OWNER_NAME[o] : 'Sin dueño'} · guarnición ${st.g[cqSel]} · ${r.desc} ${act}`;
   if ($('#atk')) $('#atk').onclick = () => cqAttack(cqSel);
@@ -1572,7 +1577,7 @@ function cqInfo(st, adjToMe) {
 }
 function cqEndTurn(st) {
   st.turn++; cqAiPhase(st);
-  if (!st.owners.includes(1)) { localStorage.removeItem(CQ_KEY); screen(`<h2 class="lose">Reino perdido</h2><p>Tus rivales conquistaron todas tus tierras.</p><button class="big" id="menu">Menú</button>`, true); $('#menu').onclick = menuScreen; return; }
+  if (!st.owners.includes(1)) { localStorage.removeItem(CQ_KEY); screen(resultHtml({ win: false, title: 'Reino perdido', sub: 'Tus rivales conquistaron todas tus tierras.', tiles: [['clock', st.turn, 'Turnos jugados']], btns: [{ id: 'menu', t: 'Menú', ic: 'home', cls: 'main' }] }), true); $('#menu').onclick = menuScreen; return; }
   cqSave(st); cqMapScreen();
 }
 function cqAttack(i) {
@@ -1582,11 +1587,11 @@ function cqAttack(i) {
 }
 function cqBattleEnd(win) {
   const c = G.cfg, st = cqLoad(), r = CQ_REGIONS[c.region];
-  if (win) { st.owners[c.region] = 1; st.g[c.region] = 8; st.log = [`🏆 ¡Conquistaste ${r.name}! Bono: ${r.desc}.`]; Sound.capture(); } else { st.log = [`💀 Fuiste derrotado en ${r.name}.`]; Sound.lose(); }
+  if (win) { st.owners[c.region] = 1; st.g[c.region] = 8; st.log = [`¡Conquistaste ${r.name}! Bono: ${r.desc}.`]; Sound.capture(); } else { st.log = [`Fuiste derrotado en ${r.name}.`]; Sound.lose(); }
   const done = st.owners.every((o) => o === 1);
   setTimeout(() => {
-    if (done) { localStorage.removeItem(CQ_KEY); screen(`<h2 class="win">¡Reino unificado!</h2><div class="stars">★★★</div><p>Conquistaste las ${CQ_REGIONS.length} regiones en ${st.turn} turnos.</p><button class="big" id="menu">Menú</button>`, true); $('#menu').onclick = menuScreen; return; }
-    screen(`<h2 class="${win ? 'win' : 'lose'}">${win ? '¡Región conquistada!' : 'Batalla perdida'}</h2><p>${st.log[0]}</p><button class="big" id="map">Volver al mapa</button>`, true);
+    if (done) { localStorage.removeItem(CQ_KEY); screen(resultHtml({ win: true, stars: 3, title: '¡Reino unificado!', sub: `Conquistaste las ${CQ_REGIONS.length} regiones.`, tiles: [['clock', st.turn, 'Turnos'], ['castle', CQ_REGIONS.length, 'Regiones']], btns: [{ id: 'menu', t: 'Menú', ic: 'home', cls: 'main' }] }), true); $('#menu').onclick = menuScreen; return; }
+    screen(resultHtml({ win, title: win ? '¡Región conquistada!' : 'Batalla perdida', sub: st.log[0].replace(/^[^\wÁ-ú¡]+/, ''), tiles: [['castle', st.owners.filter((o) => o === 1).length + '/' + CQ_REGIONS.length, 'Regiones'], ['clock', st.turn, 'Turno']], btns: [{ id: 'map', t: 'Volver al mapa', ic: 'next', cls: 'main' }] }), true);
     $('#map').onclick = () => { cqSel = -1; cqEndTurn(st); };
   }, 900);
 }
@@ -2033,8 +2038,8 @@ function endGame(win) {
   if (c.mode === 'tutorial') {
     if (win) { const s = loadSave(); s.tutDone = true; writeSave(s); Sound.victory(); }
     setTimeout(() => {
-      screen(win ? `<h2>¡Tutorial completado!</h2><p>Ya sabes lo básico. ¡Hora de conquistar el reino!</p><button class="big" id="camp">⚔ Ir a la campaña</button><button class="big" id="menu">Menú</button>`
-        : `<h2>Derrota</h2><p>Tu reino cayó. ¡Inténtalo otra vez!</p><button class="big" id="retry">Reintentar</button><button class="big" id="menu">Menú</button>`, true);
+      screen(win ? resultHtml({ win: true, stars: 3, title: '¡Tutorial completado!', sub: 'Ya sabes lo básico. ¡Hora de conquistar el reino!', btns: [{ id: 'camp', t: 'Ir a la campaña', ic: 'sword', cls: 'main' }, { id: 'menu', t: 'Menú', ic: 'home' }] })
+        : resultHtml({ win: false, title: 'Derrota', sub: 'Tu reino cayó. ¡Inténtalo otra vez!', btns: [{ id: 'retry', t: 'Reintentar', ic: 'restart', cls: 'main' }, { id: 'menu', t: 'Menú', ic: 'home' }] }), true);
       if (win) $('#camp').onclick = campaignScreen; else $('#retry').onclick = () => { hideScreen(); newGame(TUTORIAL); };
       $('#menu').onclick = menuScreen;
     }, 900);
