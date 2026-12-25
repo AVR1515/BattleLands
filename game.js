@@ -1754,7 +1754,8 @@ function dailyScreen() {
   $('#back').onclick = modesScreen;
 }
 function helpScreen() {
-  const LB = !inGameUI(), W = (x) => LB ? LP('help', `<div class="gscr wide"><div class="gBanner"><i></i><h3>CÓMO JUGAR</h3><i></i></div>${x}</div>`) : `<h2>Cómo jugar</h2>${x}`;
+  if (!inGameUI()) return helpPage();
+  const LB = false, W = (x) => LB ? LP('help', `<div class="gscr wide"><div class="gBanner"><i></i><h3>CÓMO JUGAR</h3><i></i></div>${x}</div>`) : `<h2>Cómo jugar</h2>${x}`;
   screen(W(`<div class="helpcol">
     <p><b>Objetivo:</b> conquista todos los edificios enemigos. Ganas más estrellas cuanto más rápido lo logres.</p>
     <p><b>Enviar tropas:</b> toca uno de tus edificios y luego el objetivo: sale la <b>mitad</b> de sus soldados (o el % elegido). También puedes arrastrar. Si superan a la guarnición, el edificio es tuyo.</p>
@@ -1767,6 +1768,40 @@ function helpScreen() {
     <p><b>Atajos:</b> Espacio pausa · 1-4 % de envío · A seleccionar todo · U mejorar · F velocidad · Esc cancelar.</p></div>
     <button class="big" id="back">Volver</button>`));
   if (LB) { lbWire(); $('#mHelp').onclick = helpScreen; }
+  $('#back').onclick = menuScreen;
+}
+const HELP = {
+  Básico: [
+    ['sword', 'Objetivo', 'Conquista todos los edificios enemigos. Cuanto más rápido ganes, más <b>estrellas</b> obtienes.'],
+    ['play', 'Enviar tropas', 'Toca uno de tus edificios y luego el objetivo: sale la <b>mitad</b> de sus soldados (o el % elegido). Si superan a la guarnición, el edificio es tuyo.'],
+    ['castle', 'Ataque en grupo', 'Mantén pulsado un edificio tuyo y pasa sobre los demás que quieras sumar; suelta sobre el objetivo y <b>todos atacan juntos</b>.'],
+    ['next', 'Reforzar', '<b>Doble clic</b> (o doble toque) sobre otro edificio tuyo para pasarle tropas. Así mejoras más rápido, y las torres también.'],
+    ['up', 'Mejorar', 'Pulsa la <b>flecha roja</b> de un edificio. Cuesta la <b>mitad de sus tropas</b> y sube capacidad y producción. Lo que excede la capacidad se pierde.'],
+  ],
+  Edificios: [['castle', 'Fortaleza', 'Defiende mejor que el resto.', 'castle'], ['village', 'Casas', 'Generan soldados con el tiempo.', 'village'], ['tower', 'Torre', 'No genera tropas; dispara a los enemigos que pasan por su círculo.', 'tower'], ['stable', 'Establo', 'Tus tropas viajan al doble de velocidad.', 'stable'], ['armory', 'Armería', 'Tus tropas luchan con doble fuerza.', 'armory'], ['archers', 'Arqueros', 'Disparan a distancia a quien se acerque.', 'archers'], ['hospital', 'Hospital', 'Cura y recupera soldados.', 'hospital'], ['port', 'Puerto', 'Envía barcos a otras islas.', 'port']],
+  Hechizos: [
+    ['eye', 'Ojo maligno (Q)', 'Revela y marca a los enemigos. Cuesta oro al lanzarlo en partida.'],
+    ['meteor', 'Meteorito (W)', 'Cae sobre una zona y destruye las tropas que haya.'],
+    ['bolt', 'Frenesí (E)', 'Tus tropas se mueven y luchan mucho más rápido un rato.'],
+    ['shop', 'Oro y Tienda', 'Ganas oro al superar niveles (más en dificultades altas). Gástalo en la <b>Tienda</b>: velocidad y fuerza de tropas.'],
+  ],
+  Control: [
+    ['eye', 'Con el dedo', 'Toca para seleccionar y vuelve a tocar el destino. Arrastra desde un edificio tuyo para atacar. <b>Doble toque</b> para reforzar.'],
+    ['check', 'Botones de abajo', '<b>Todos</b> selecciona todo, <b>Mejorar</b> sube de nivel y <b>✖</b> cancela. El dial elige el % de tropas a enviar.'],
+    ['full', 'Mapas grandes', 'Arrastra el terreno para moverte y <b>pellizca</b> para hacer zoom.'],
+    ['gear', 'Atajos de teclado', '<b>Espacio</b> pausa · <b>1-4</b> % de envío · <b>A</b> seleccionar todo · <b>U</b> mejorar · <b>F</b> velocidad · <b>Esc</b> cancelar.'],
+  ],
+};
+function helpPage(tab = 'Básico') {
+  const rows = tab === 'Edificios'
+    ? `<div class="hlpGrid b">${HELP[tab].map(([, n, d, t]) => `<div class="hlpCard bld"><canvas width="120" height="120" data-t="${t}"></canvas><b>${n}</b><small>${d}</small></div>`).join('')}</div>`
+    : `<div class="hlpGrid">${HELP[tab].map(([ic, n, d]) => `<div class="hlpCard"><span class="hi">${ico(ic)}</span><div><b>${n}</b><small>${d}</small></div></div>`).join('')}</div>`;
+  screen(LP('help', `<div class="gscr wide"><div class="gBanner"><i></i><h3>CÓMO JUGAR</h3><i></i></div>
+    <div class="tabs">${Object.keys(HELP).map((k) => `<button class="tab${k === tab ? ' on' : ''}" data-t="${k}">${k}</button>`).join('')}</div>${rows}
+    <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`));
+  lbWire(); $('#mHelp').onclick = () => helpPage();
+  scr.querySelectorAll('.tabs .tab').forEach((b) => b.onclick = () => helpPage(b.dataset.t));
+  scr.querySelectorAll('canvas[data-t]').forEach((cv) => { try { cv.getContext('2d').drawImage(Art.sprite(cv.dataset.t, 1, 3), 0, 0, 120, 120); } catch (e) { /* sin sprites */ } });
   $('#back').onclick = menuScreen;
 }
 const SHOP = [
