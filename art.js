@@ -164,7 +164,7 @@ const Art = {
     m.globalCompositeOperation = 'destination-out'; m.lineJoin = 'round'; m.lineCap = 'round';
     for (const r of this.rivers) m.fill(this.riverPoly(r));
     this.seas = []; this.pool = null;
-    if (this.spring) { this.pool = { x: this.spring.x, y: this.spring.y + 2, rx: 50, ry: 15 }; m.beginPath(); m.ellipse(this.pool.x, this.pool.y, this.pool.rx, this.pool.ry, 0, 0, 7); m.fill(); } // poza al pie de la cascada
+    if (this.spring) blob(m, this.spring.x, this.spring.y, 66, R); // lago donde nace el río
     if (!isl && G.sea) { // mar: bahía que entra por el borde reservado al generar el mapa (ningún edificio cae dentro)
       const { side, d0 } = G.sea, A1 = 8 + R() * 14, f1 = 0.011 + R() * 0.01, ph = R() * 6.28, A2 = 4 + R() * 7, f2 = 0.031 + R() * 0.02, horiz = side < 2, Ls = horiz ? W : H;
       const depthAt = (u) => d0 + A1 * Math.sin(u * f1 + ph) + A2 * Math.sin(u * f2 + ph * 2);
@@ -174,6 +174,7 @@ const Art = {
       q = pt(Ls + 30, -40); P.lineTo(q[0], q[1]); P.closePath(); m.fill(P); this.seas.push({ P, side, d0: d0 + A1 + A2 });
     }
     this.ponds = [];
+    if (this.spring) this.ponds.push({ x: this.spring.x, y: this.spring.y, r: 66 });
     for (let i = 0; i < (BI.ponds || 3) && !isl && (BI.ponds || R() < 0.85); i++) { // lagos y lagunas, algunos grandes
       for (let t = 0; t < 60; t++) {
         const big = R() < 0.45, pr = big ? 62 + R() * 34 : 34 + R() * 20, x = 90 + R() * (W - 180), y = 90 + R() * (H - 180);
@@ -201,7 +202,7 @@ const Art = {
     // orillas: el agua poco profunda se funde en degradado, la espuma es una línea blanda y la arena se mezcla con la hierba
     const coast = (r, color, alpha, blur, dy = 0) => { c.globalAlpha = alpha; drawSoft(c, tint(dilate(M2, (r * k) / 2, 22, 0, (dy * k) / 2), color), blur * k, 0, 0, w, h); c.globalAlpha = 1; };
     const FC = BI.foam || '#9ff0ee'; coast(26, FC, 0.13, 5); coast(17, FC, 0.2, 3.5); coast(10, FC, 0.28, 2.5);
-    coast(6.5, '#ffffff', 0.5, 1.6); coast(7, BI.cliff, 0.9, 1.1, 6); coast(5, BI.sand, 1, 1.3); coast(2.5, shade(BI.sand, 0.25), 0.55, 1);
+    coast(6.5, '#ffffff', 0.5, 1.6); coast(5, BI.sand, 1, 1.3); coast(2.5, shade(BI.sand, 0.25), 0.55, 1);
 
     // Suelo: césped con manchas de color, matas densas y claros de tierra
     const g = tint(M, BI.grass), gc = g.getContext('2d');
@@ -254,7 +255,6 @@ const Art = {
     c.save(); c.scale(k, k); c.lineCap = 'round';
     this.bridges = isl ? this.findBridgesSea(G) : this.findBridges(G);
     for (const br of this.bridges) this.bridge(c, br, br.len || RW + 46);
-    if (this.spring) this.cliffFall(c, this.spring.x, this.spring.y, BI);
 
     // Vegetación densa
     const near = (arr, p, d) => arr.some((q) => Math.abs(q.x - p.x) < d && Math.abs(q.y - p.y) < d && Math.hypot(q.x - p.x, q.y - p.y) < d);
@@ -266,7 +266,6 @@ const Art = {
       if (near(roadPts, p, 24)) return false;
       if (this.spring && Math.hypot(p.x - this.spring.x, p.y - this.spring.y) < 95) return false;
       const t = pick(mix), big = t === 'tree' || t === 'bigtree' || t === 'pine' || t === 'rockmass' || t === 'palm';
-      if (big && this.spring && Math.abs(p.x - this.spring.x) < 110 && p.y > this.spring.y - 30 && p.y < this.spring.y + 170) return false; // no tapar la cascada
       if (big) {
         const reach = t === 'bigtree' ? 92 : t === 'palm' ? 50 : t === 'rockmass' ? 40 : 60, half = t === 'bigtree' ? 44 : t === 'rockmass' ? 36 : 26;
         if (G.nodes.some((n) => Math.abs(n.x - p.x) < half + 62 && p.y > n.y - 100 && p.y - reach < n.y + 44)) return false;
@@ -440,7 +439,10 @@ const Art = {
   },
   riverLane(r, f) { // línea paralela a la orilla (f de -1 a 1) para dibujar la corriente
     const g = this.riverGeom(r), P = new Path2D();
-    for (let i = 0; i < g.S.length; i++) { const x = g.S[i].x + g.nx[i] * g.w[i] * 0.5 * f, y = g.S[i].y + g.ny[i] * g.w[i] * 0.5 * f; i ? P.lineTo(x, y) : P.moveTo(x, y); }
+    for (let i = 0; i < g.S.length; i++) { // en las curvas muy cerradas el carril se corta (si no, las líneas se pliegan y parecen una telaraña)
+      const x = g.S[i].x + g.nx[i] * g.w[i] * 0.5 * f, y = g.S[i].y + g.ny[i] * g.w[i] * 0.5 * f, sharp = i && (g.nx[i] * g.nx[i - 1] + g.ny[i] * g.ny[i - 1] < 0.9);
+      i && !sharp ? P.lineTo(x, y) : P.moveTo(x, y);
+    }
     return P;
   },
   findBridgesSea(G) { // caminos que cruzan el mar entre islas
@@ -649,7 +651,8 @@ const Art = {
     this.fallY = { ty, ly };
     c.restore();
   },
-  drawFalls(c, t) { // cascada animada: hilos, espuma, niebla, ondas, gotas
+  drawFalls(c, t) { // (sin cascada: el río nace en un lago)
+    return;
     if (!this.spring) return;
     const { x, y } = this.spring, { ty, ly } = this.fallY || { ty: y - 80, ly: y - 36 };
     c.setTransform(this.K, 0, 0, this.K, 0, 0); c.lineCap = 'round'; c.lineJoin = 'round';
