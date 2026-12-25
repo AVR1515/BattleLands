@@ -1360,21 +1360,24 @@ function applyOpts() {
 }
 function optionsScreen(back) {
   const seg = (key, vals) => vals.map(([v, l]) => `<button class="seg${OPTS[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}">${l}</button>`).join('');
-  screen(`<h2>⚙ Opciones</h2>
+  const sl = (ic, name, id, v) => `<label class="orow"><span class="oi">${ico(ic)}</span><span class="ol">${name}</span><input type="range" id="${id}" min="0" max="100" value="${Math.round(v * 100)}" style="--v:${Math.round(v * 100)}%"><b id="${id}T">${Math.round(v * 100)}%</b></label>`;
+  const sg = (ic, name, body) => `<div class="orow"><span class="oi">${ico(ic)}</span><span class="ol">${name}</span><span class="segs">${body}</span></div>`;
+  screen(`<div class="gscr wide"><div class="gBanner"><i></i><h3>OPCIONES</h3><i></i></div>
     <div class="opts">
-      <label>🔊 Volumen <input type="range" id="oVol" min="0" max="100" value="${Math.round(OPTS.vol * 100)}"><b id="oVolT">${Math.round(OPTS.vol * 100)}%</b></label>
-      <label>🎵 Música <input type="range" id="oMus" min="0" max="100" value="${Math.round(OPTS.music * 100)}"><b id="oMusT">${Math.round(OPTS.music * 100)}%</b></label>
-      <label>⚔ Efectos <input type="range" id="oSfx" min="0" max="100" value="${Math.round(OPTS.sfx * 100)}"><b id="oSfxT">${Math.round(OPTS.sfx * 100)}%</b></label>
-      <div class="row">Calidad gráfica ${seg('quality', [['auto', 'Auto'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']])}</div>
-      <div class="row">Flechas de selección ${seg('arrows', [[true, 'Sí'], [false, 'No']])}</div>
-      <div class="row">Velocidad inicial ${seg('speed', [[1, 'x1'], [2, 'x2'], [3, 'x3']])}</div>
-      <div class="row">Aplicación <button class="seg" id="oReload">${ico('reload')} Buscar actualización</button></div>
-      <div class="row">Pantalla <button class="seg" id="oFull">${ico('full')} Pantalla completa</button></div>
+      <h4>Sonido</h4>
+      ${sl('sound', 'Volumen', 'oVol', OPTS.vol)}${sl('music', 'Música', 'oMus', OPTS.music)}${sl('sword', 'Efectos', 'oSfx', OPTS.sfx)}
+      <h4>Juego</h4>
+      ${sg('star', 'Calidad gráfica', seg('quality', [['auto', 'Auto'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']]))}
+      ${sg('up', 'Flechas de selección', seg('arrows', [[true, 'Sí'], [false, 'No']]))}
+      ${sg('speed', 'Velocidad inicial', seg('speed', [[1, 'x1'], [2, 'x2'], [3, 'x3']]))}
+      <h4>Aplicación</h4>
+      ${sg('reload', 'Actualización', `<button class="seg" id="oReload">Buscar actualización</button>`)}
+      ${sg('full', 'Pantalla', `<button class="seg" id="oFull">Pantalla completa</button>`)}
     </div>
-    <button class="big" id="back">Volver</button>`, !!G && !G.cfg.demo && !$('#hud').classList.contains('hidden'));
-  $('#oVol').oninput = (e) => { OPTS.vol = e.target.value / 100; $('#oVolT').textContent = e.target.value + '%'; Sound.vol = OPTS.vol; Sound.apply(); saveOpts(); };
-  $('#oMus').oninput = (e) => { OPTS.music = e.target.value / 100; $('#oMusT').textContent = e.target.value + '%'; Sound.mvol = OPTS.music; Sound.apply(); saveOpts(); };
-  $('#oSfx').oninput = (e) => { OPTS.sfx = e.target.value / 100; $('#oSfxT').textContent = e.target.value + '%'; Sound.svol = OPTS.sfx; Sound.apply(); saveOpts(); };
+    <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`, !!G && !G.cfg.demo && !$('#hud').classList.contains('hidden'));
+  $('#oVol').oninput = (e) => { e.target.style.setProperty('--v', e.target.value + '%'); OPTS.vol = e.target.value / 100; $('#oVolT').textContent = e.target.value + '%'; Sound.vol = OPTS.vol; Sound.apply(); saveOpts(); };
+  $('#oMus').oninput = (e) => { e.target.style.setProperty('--v', e.target.value + '%'); OPTS.music = e.target.value / 100; $('#oMusT').textContent = e.target.value + '%'; Sound.mvol = OPTS.music; Sound.apply(); saveOpts(); };
+  $('#oSfx').oninput = (e) => { e.target.style.setProperty('--v', e.target.value + '%'); OPTS.sfx = e.target.value / 100; $('#oSfxT').textContent = e.target.value + '%'; Sound.svol = OPTS.sfx; Sound.apply(); saveOpts(); };
   $('#oSfx').onchange = () => Sound.clash();
   $('#oVol').onchange = () => Sound.capture();
   scr.querySelectorAll('button.seg[data-k]').forEach((b) => b.onclick = () => {
@@ -1565,9 +1568,10 @@ function checkTrophies() { // devuelve los trofeos nuevos y los guarda
 }
 function trophyScreen() {
   checkTrophies(); const s = loadSave(), have = new Set(s.tro || []);
-  screen(`<h2>🏆 Sala de trofeos</h2><p class="sub">${have.size} / ${TROPHIES.length} desbloqueados</p>
-    <div class="tgrid">${TROPHIES.map((t) => `<div class="troph ${have.has(t.id) ? 'on' : ''}"><div class="ti">${have.has(t.id) ? t.icon : '🔒'}</div><b>${t.name}</b><small>${t.desc}</small></div>`).join('')}</div>
-    <button class="big" id="back">Volver</button>`);
+  screen(`<div class="gscr wide"><div class="gBanner"><i></i><h3>TROFEOS</h3><i></i></div>
+    <div class="gChip">${ico('trophy')}<b>${have.size} / ${TROPHIES.length}</b></div>
+    <div class="tgrid">${TROPHIES.map((t) => `<div class="troph ${have.has(t.id) ? 'on' : ''}"><div class="ti">${have.has(t.id) ? t.icon : ico('lock')}</div><b>${t.name}</b><small>${t.desc}</small></div>`).join('')}</div>
+    <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`);
   $('#back').onclick = menuScreen;
 }
 function modesScreen() {
