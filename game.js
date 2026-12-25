@@ -346,6 +346,19 @@ function finishUpgrade(n) {
   addFx(n.x, n.y, '▲', '#ffe27a'); celebrate(n.x, n.y, '#ffd24a'); if (n.owner === 1) Sound.up();
 }
 
+// ── Efectos de impacto: sacudida de pantalla, vibración y viñeta de daño ──
+let shk = { t0: 0, dur: 0, amp: 0 };
+function impact(amp, dur = 0.35, buzzMs = 0) {
+  if (!OPTS.impact || (G && G.demo)) return;
+  if (amp >= shk.amp * (1 - (performance.now() - shk.t0) / 1000 / Math.max(0.01, shk.dur))) shk = { t0: performance.now(), dur, amp };
+  if (buzzMs && navigator.vibrate) { try { navigator.vibrate(buzzMs); } catch (e) { /* sin vibración */ } }
+}
+function applyShake() {
+  const el = performance.now() - shk.t0, k = el / 1000 / (shk.dur || 1);
+  if (!OPTS.impact || k >= 1) { if (cv.style.transform) cv.style.transform = ''; return; }
+  const a = shk.amp * (1 - k) * (1 - k), t = el / 22;
+  cv.style.transform = `translate(${(Math.sin(t * 12.9898) * a).toFixed(1)}px,${(Math.cos(t * 7.233) * a).toFixed(1)}px)`;
+}
 function emit(k, x, y, o) { G.parts.push(Object.assign({ k, x, y, vx: 0, vy: 0, t: 0, life: 1, col: '#fff', size: 3, rot: 0 }, o)); }
 function burst(x, y, big) {
   const n = big ? 20 : 9;
@@ -387,7 +400,8 @@ function arrive(a, node) {
     }
     addFx(node.x + 24, node.y - 6, '-' + Math.round(prevTroops), '#ff6b5a');
     celebrate(node.x, node.y, OWNER_COLOR[a.owner]);
-    if (a.owner === 1) Sound.capture(); else if (prevOwner === 1) Sound.lose();
+    emit('ring', node.x, node.y + 14, { life: 0.7, col: OWNER_COLOR[a.owner], size: 18 }); emit('ring', node.x, node.y + 14, { life: 1, col: '#fff', size: 34 });
+    if (a.owner === 1) { Sound.capture(); impact(5 + Math.min(4, node.lvl), 0.32, 22); } else if (prevOwner === 1) { Sound.lose(); impact(8, 0.45, [40, 40, 60]); G.hurt = performance.now(); }
   } else {
     node.troops = Math.max(0, (defPow - atk) / def);
     addFx(node.x + 24, node.y - 6, '-' + Math.round(atk / def), '#ff6b5a');
@@ -1057,6 +1071,7 @@ function render() {
   }
   if (G.casting === 'meteor') { c.strokeStyle = '#ff9f3a'; c.fillStyle = '#ff9f3a22'; c.lineWidth = 3; c.setLineDash([8, 6]); c.beginPath(); c.arc(G.mouse.x, G.mouse.y, 85, 0, 7); c.fill(); c.stroke(); c.setLineDash([]); }
   if (G.casting === 'eye') { const hn = nodeAt(G.mouse.x, G.mouse.y); if (hn && hn.owner !== 1) { c.strokeStyle = '#c58bff'; c.lineWidth = 4; c.beginPath(); c.ellipse(hn.x, hn.y + 16, 52, 28, 0, 0, 7); c.stroke(); } }
+  if (G.hurt && performance.now() - G.hurt < 700) { const k = 1 - (performance.now() - G.hurt) / 700, cx0 = vx0 + vwu / 2, cy0 = vy0 + vhu / 2, gr = c.createRadialGradient(cx0, cy0, Math.min(vwu, vhu) * 0.35, cx0, cy0, Math.max(vwu, vhu) * 0.75); gr.addColorStop(0, 'rgba(200,20,10,0)'); gr.addColorStop(1, `rgba(200,20,10,${0.6 * k})`); c.fillStyle = gr; c.fillRect(vx0, vy0, vwu, vhu); }
   if (G.flash && performance.now() - G.flash < 350) { c.fillStyle = `rgba(255,240,200,${0.55 * (1 - (performance.now() - G.flash) / 350)})`; c.fillRect(vx0, vy0, vwu, vhu); }
   if (G.paused && !G.over) {
     c.fillStyle = '#0008'; c.fillRect(vx0, vy0, vwu, vhu);
@@ -1205,10 +1220,10 @@ function applySpellAt(p) {
   if (id === 'eye') {
     const n = nodeAt(p.x, p.y);
     if (!n || n.owner === 1) { toast('Elige un edificio enemigo o neutral'); return; }
-    spendSpell(sp, () => { const loss = Math.max(4, Math.floor(n.troops / 2)); n.troops = Math.max(0, n.troops - loss); n.hit = 0.5; addFx(n.x, n.y - 14, '👁 −' + loss, '#d9a8ff'); for (let i = 0; i < 3; i++) emit('ring', n.x, n.y + 14, { life: 0.9, col: '#c58bff', size: 8 + i * 8 }); burst(n.x, n.y, true); });
+    spendSpell(sp, () => { impact(4, 0.25, 20); const loss = Math.max(4, Math.floor(n.troops / 2)); n.troops = Math.max(0, n.troops - loss); n.hit = 0.5; addFx(n.x, n.y - 14, '👁 −' + loss, '#d9a8ff'); for (let i = 0; i < 3; i++) emit('ring', n.x, n.y + 14, { life: 0.9, col: '#c58bff', size: 8 + i * 8 }); burst(n.x, n.y, true); });
   } else if (id === 'meteor') {
     spendSpell(sp, () => {
-      const R = 85; G.flash = performance.now();
+      const R = 85; G.flash = performance.now(); impact(14, 0.6, [30, 30, 80]);
       for (const a of G.armies) if (a.owner !== 1 && Math.hypot(a.x - p.x, a.y - p.y) < R) { addFx(a.x, a.y - 10, '☠', '#fff'); burst(a.x, a.y, false); a.count = 0; }
       for (const n of G.nodes) if (n.owner !== 1 && Math.hypot(n.x - p.x, n.y - p.y) < R) { const loss = Math.floor(n.troops * 0.4); n.troops -= loss; n.hit = 0.5; addFx(n.x, n.y - 14, '−' + loss, '#ffb04a'); }
       for (let i = 0; i < 3; i++) { emit('ring', p.x, p.y, { life: 0.9, col: '#ff9f3a', size: 14 + i * 14 }); burst(p.x + (Math.random() - 0.5) * 50, p.y + (Math.random() - 0.5) * 30, true); }
@@ -1390,7 +1405,7 @@ function menuScreen() {
 
 // ───────────────────────── Opciones y menú de pausa ─────────────────────────
 const OPT_KEY = 'battlelands.opts.v1';
-const OPTS = Object.assign({ vol: 0.8, music: 0.5, sfx: 1, quality: 'auto', arrows: true, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
+const OPTS = Object.assign({ vol: 0.8, music: 0.5, sfx: 1, quality: 'auto', arrows: true, speed: 1, impact: true }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
 const QUALITY = { auto: { cap: 1.3, fixed: false }, alta: { cap: 2, fixed: true }, media: { cap: 1.3, fixed: true }, baja: { cap: 0.8, fixed: true } };
 function saveOpts() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); } catch (e) { /* ignorar */ } }
 function applyOpts() {
@@ -1408,6 +1423,7 @@ function optionsScreen(back) {
       <h4>Sonido</h4>
       ${sl('sound', 'Volumen', 'oVol', OPTS.vol)}${sl('music', 'Música', 'oMus', OPTS.music)}${sl('sword', 'Efectos', 'oSfx', OPTS.sfx)}
       <h4>Juego</h4>
+      ${sg('bolt', 'Sacudida y vibración', seg('impact', [[true, 'Sí'], [false, 'No']]))}
       ${sg('star', 'Calidad gráfica', seg('quality', [['auto', 'Auto'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']]))}
       ${sg('up', 'Flechas de selección', seg('arrows', [[true, 'Sí'], [false, 'No']]))}
       ${sg('speed', 'Velocidad inicial', seg('speed', [[1, 'x1'], [2, 'x2'], [3, 'x3']]))}
@@ -1981,7 +1997,7 @@ function endGate(win, fn) {
 }
 function endGame(win) {
   if (G.over) return;
-  G.over = win ? 'win' : 'lose';
+  G.over = win ? 'win' : 'lose'; impact(win ? 7 : 10, 0.7, win ? [30, 40, 30, 40, 90] : [120]);
   if (!G.demo && G.cfg.mode !== 'tutorial') { // estadísticas acumuladas para los trofeos
     const s = loadSave(), st = (s.stat = Object.assign({ games: 0, wins: 0, killed: 0, cap: 0, lost: 0, spells: 0, koth: 0, time: 0 }, s.stat)), S = stats();
     st.games++; if (win) st.wins++; st.killed += Math.round(S.killed); st.cap += S.cap; st.lost += Math.round(S.lost); st.time += Math.round(G.time);
@@ -2094,7 +2110,7 @@ function frame(now) {
   if (G) {
     hudT += dt;
     if (hudT > 0.2) { hudT = 0; if (G && !G.demo) Sound.setIntensity(Math.min(1, G.armies.length / 10 + G.nodes.filter((n) => n.fight > 0).length * 0.25)); $('#gold').textContent = wallet(); $('#income').textContent = G.earned ? '+' + (1 + (G.rate || 0)).toFixed(G.rate ? 1 : 0) + '/s' : ''; $('#clock').textContent = fmtTime(G.time); updatePower(); updateModeInfo(); updateInfo(); }
-    tutCheck(); render();
+    tutCheck(); render(); applyShake();
   }
   requestAnimationFrame(frame);
 }
