@@ -1002,9 +1002,10 @@ function menuScreen() {
     <button class="big" id="mShop">🛒 Tienda · 🪙${wallet()}</button>
     <button class="big" id="mOpts">⚙ Opciones</button>
     <button class="big" id="mHelp">❓ Cómo jugar</button>
+    <button class="big" id="mFull">⛶ Pantalla completa</button>
     <p class="sub">Próximos modos: ${MODES.filter((m) => !m.ready).map((m) => m.name).join(' · ')}</p>`);
   $('#mShop').onclick = () => shopScreen(menuScreen);
-  $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mModes').onclick = modesScreen; $('#mHelp').onclick = helpScreen; $('#mOpts').onclick = () => optionsScreen(menuScreen);
+  $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mModes').onclick = modesScreen; $('#mHelp').onclick = helpScreen; $('#mFull').onclick = toggleFullscreen; $('#mOpts').onclick = () => optionsScreen(menuScreen);
 }
 
 // ───────────────────────── Opciones y menú de pausa ─────────────────────────
@@ -1412,6 +1413,11 @@ function endGame(win) {
 $('#btnPause').onclick = togglePause;
 $('#btnSpeed').onclick = cycleSpeed;
 $('#btnMute').onclick = () => { Sound.muted = !Sound.muted; $('#btnMute').textContent = Sound.muted ? '🔇' : '🔊'; };
+function toggleFullscreen() { // pantalla completa del navegador (F11 hace lo mismo); si el navegador la rechaza, se ignora
+  try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => toast('Pulsa F11 para pantalla completa')); } catch (e) { toast('Pulsa F11 para pantalla completa'); }
+}
+$('#btnFull').onclick = toggleFullscreen;
+document.addEventListener('fullscreenchange', () => { $('#btnFull').textContent = document.fullscreenElement ? '🗗' : '⛶'; setTimeout(resize, 100); });
 $('#btnMenu').onclick = pauseMenu;
 $('#tutSkip').onclick = () => { G.passive = false; G.tut = null; $('#tut').classList.add('hidden'); document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse')); toast('Tutorial omitido: ¡derrota al Reino Rojo!'); };
 
