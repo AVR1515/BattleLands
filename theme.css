@@ -595,3 +595,5 @@ button.buy[disabled]{background:linear-gradient(#6a6a6a,#333)!important;color:#b
 #tutText{font:17px/1.4 Georgia,serif;color:#f4e6c0}#tutText b{color:#ffd24a!important}
 #tutSkip{margin-top:8px;min-height:38px;padding:4px 18px;border-radius:20px;font:700 14px Georgia,serif;color:#ffe9a8;background:linear-gradient(#5a3d1c,#2a1a0a)!important;border:2.5px solid #120a03!important;box-shadow:0 0 0 2px #e2c06a77,0 3px 0 #120a03!important}
 #hud:has(#tut:not(.hidden)) #info{display:none}
+html.ovl #hud #bottom,html.ovl #hud #spells,html.ovl #hud #camUI,html.ovl #hud #pctGrp,html.ovl #hud #actGrp,html.ovl #hud #info{visibility:hidden!important}
+#hud #pctGrp{isolation:isolate}
