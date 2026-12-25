@@ -1546,14 +1546,16 @@ function conquestScreen() {
 function cqMapScreen() {
   const st = cqLoad(), b = cqBonus(st), mine = st.owners.filter((o) => o === 1).length;
   const adjToMe = (i) => cqNeighbors(i).some((j) => st.owners[j] === 1);
-  const svg = `<svg viewBox="0 0 1000 640" class="cqmap">
+  const BIOME = { verde: '#7fbf5a', otono: '#d08a3a', desierto: '#e0c070', nieve: '#e8f2f8', isla: '#6ac0d0', volcan: '#b05a3a', glaciar: '#bfe4f0', pantano: '#6a8a4a', sakura: '#f0a8c0' };
+  const svg = `<svg viewBox="0 0 1000 640" class="cqmap" preserveAspectRatio="xMidYMid meet">
+    ${CQ_REGIONS.map((r) => `<circle cx="${r.x}" cy="${r.y}" r="105" fill="${BIOME[r.biome] || '#7fbf5a'}" opacity=".38"/>`).join('')}
     ${CQ_ADJ.map(([a, b2]) => `<line x1="${CQ_REGIONS[a].x}" y1="${CQ_REGIONS[a].y}" x2="${CQ_REGIONS[b2].x}" y2="${CQ_REGIONS[b2].y}" class="cqroad"/>`).join('')}
     ${CQ_REGIONS.map((r, i) => {
       const o = st.owners[i], sel = i === cqSel, can = o !== 1 && adjToMe(i);
-      return `<g class="cqreg ${can ? 'can' : ''} ${sel ? 'sel' : ''}" data-i="${i}"><circle cx="${r.x}" cy="${r.y}" r="46" fill="${OWNER_COLOR[o]}" stroke="${sel ? '#fff' : can ? '#ffe27a' : '#3a2410'}" stroke-width="${sel || can ? 5 : 3}"/>
+      return `<g class="cqreg ${can ? 'can' : ''} ${sel ? 'sel' : ''}" data-i="${i}"><circle cx="${r.x}" cy="${r.y + 3}" r="50" fill="#0004"/><circle cx="${r.x}" cy="${r.y}" r="48" fill="${OWNER_COLOR[o]}" stroke="${sel ? '#fff' : can ? '#ffe27a' : '#3a2410'}" stroke-width="${sel || can ? 5 : 3}"/>
         ${ico(CQ_HOMES.includes(i) ? 'castle' : 'sword').replace('<svg ', `<svg x="${r.x - 14}" y="${r.y - 36}" width="28" height="28" style="color:#fff" `)}
         <text x="${r.x}" y="${r.y + 22}" class="cqg" text-anchor="middle">${st.g[i]}</text>
-        <text x="${r.x}" y="${r.y + 72}" class="cqname" text-anchor="middle">${r.name}</text></g>`;
+        <text x="${r.x}" y="${r.y + 80}" class="cqname" text-anchor="middle">${r.name}</text></g>`;
     }).join('')}</svg>`;
   const log = st.log.slice(-4).map((l) => `<div>• ${l}</div>`).join('');
   screen(LP('modes', `<div class="cqwrap"><div class="cqchips"><span class="gChip">${ico('clock')}<b>Turno ${st.turn}</b></span><span class="gChip">${ico('castle')}<b>${mine}/${CQ_REGIONS.length}</b></span>

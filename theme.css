@@ -692,3 +692,12 @@ button.lbChip{text-align:left}
 .lbPage .lbBody:has(.cqwrap){justify-content:flex-start}
 .lbPage .cqinfo{flex-wrap:wrap;justify-content:center;text-align:center}
 .lbPage .cqinfo .gbtn{width:auto;flex:none}
+
+/* mapa de Conquista: ocupa todo el espacio disponible */
+.lbPage .lbBody:has(.cqwrap){overflow:hidden;padding-bottom:10px}
+.lbPage .cqwrap{flex:1;min-height:0;height:100%}
+.lbPage .cqwrap svg.cqmap{flex:1;min-height:0;width:100%;max-width:1200px;max-height:none;height:auto}
+.cqname{font:bold 21px Georgia!important;stroke-width:5px!important}
+.cqg{font-size:26px!important}
+.cqroad{stroke-width:6;opacity:.9}
+.lbPage .cqlog{max-height:3.4em;overflow:hidden;font-size:13px}
