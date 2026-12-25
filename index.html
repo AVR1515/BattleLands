@@ -6,6 +6,7 @@
 <title>BattleLands</title>
 <meta name="claude:search" content="BattleLands is a medieval real-time strategy game on a canvas: select your buildings and send half their troops to conquer neighbouring towers, stables and castles before rival kingdoms do. It has a 36-level campaign over four regions, a tutorial, skirmish and survival modes, and hand-drawn animated maps. Similar to LandGrabbers or other casual territory-conquest RTS games.">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <div id="app">
@@ -19,11 +20,11 @@
       <span id="modeInfo" class="plate hidden"></span>
       <span class="grow"></span>
       <span id="clock" class="plate">0:00</span>
-      <span id="goldBox" class="plate">🪙 <b id="gold">0</b> <small id="income"></small></span>
-      <button id="btnPause" title="Pausa (Espacio)">⏸</button>
-      <button id="btnSpeed" title="Velocidad (F)">x1</button>
-      <button id="btnMute" title="Sonido">🔊</button>
-      <button id="btnFull" title="Pantalla completa (F11)">⛶</button>
+      <span id="goldBox" class="plate"><i class="coin"></i><b id="gold">0</b> <small id="income"></small></span>
+      <button class="ib" id="btnPause" title="Pausa (Espacio)">⏸</button>
+      <button class="ib" id="btnSpeed" title="Velocidad (F)">x1</button>
+      <button class="ib" id="btnMute" title="Sonido">🔊</button>
+      <button class="ib" id="btnFull" title="Pantalla completa (F11)">⛶</button>
     </div>
     <div id="bottom">
       <div class="grp" id="pctGrp">
@@ -44,6 +45,7 @@
   <!-- Pantallas -->
   <div id="screen" class="panel"></div>
 </div>
+<script src="audio.js"></script>
 <script src="art.js"></script>
 <script src="buildings.js"></script>
 <script src="game.js"></script>

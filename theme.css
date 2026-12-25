@@ -1,0 +1,162 @@
+/* ═══════════ Tema medieval v2 ═══════════
+   Capa visual que se carga después de style.css: madera con vetas, hierro, oro, pergamino y remaches. */
+:root{--gold:#e2c06a;--gold2:#ffe9a0;--ink:#1c1006;--wood:#6b4423;--woodd:#3b2713}
+html,body{background:#120c06}
+
+/* ── Botones: tablones de madera con marco dorado y remaches ── */
+button{
+  background:
+    repeating-linear-gradient(90deg,#0000000d 0 1px,transparent 1px 5px),
+    linear-gradient(#b27a42,#7a4d26 48%,#573419 52%,#7a4d26)!important;
+  border:2px solid var(--ink)!important;border-radius:9px;
+  box-shadow:inset 0 0 0 2px var(--gold),inset 0 4px 0 2px #ffffff2e,inset 0 -3px 0 2px #0000003a,0 4px 0 #2a1808,0 7px 10px #000a;
+  text-shadow:0 2px 0 #000b;letter-spacing:.4px;transition:transform .08s,filter .12s;
+}
+button:hover{filter:brightness(1.16) saturate(1.1)}
+button:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--gold),inset 0 2px 0 2px #0003,0 1px 0 #2a1808,0 2px 4px #000a}
+button:disabled{filter:grayscale(.6) brightness(.7)}
+button.on{
+  background:radial-gradient(circle at 11px 50%,#fff 0 1.5px,transparent 2.5px),linear-gradient(#ffe9a0,#e2b13e 50%,#b8801c)!important;
+  color:#2a1604;text-shadow:0 1px 0 #fff8;box-shadow:inset 0 0 0 2px #fff4c8,0 0 14px #ffd24a99,0 4px 0 #6a4a10,0 7px 10px #000a}
+button.green{background-image:linear-gradient(#a9ee74,#4aa532 50%,#2f7a1e 52%,#43982a)!important;font-size:17px;padding:6px 20px}
+.panel button.big,button.green{background-image:radial-gradient(circle at 11px 50%,#f6e3a0 0 2px,#8a6a20 2.6px 3.6px,transparent 4.4px),radial-gradient(circle at calc(100% - 11px) 50%,#f6e3a0 0 2px,#8a6a20 2.6px 3.6px,transparent 4.4px),repeating-linear-gradient(90deg,#0000000d 0 1px,transparent 1px 5px),linear-gradient(#b27a42,#7a4d26 48%,#573419 52%,#7a4d26)!important}
+.panel button.big{font-size:21px;padding:11px 34px;min-width:300px;font-weight:bold;letter-spacing:1px}
+.panel button.big:hover{transform:translateY(-2px)}
+
+/* botones redondos de hierro para el HUD */
+button.ib{width:42px;height:42px;padding:0;border-radius:50%;font-size:19px;display:inline-flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 28%,#9aa0a8,#5a6068 55%,#2c3036)!important;
+  box-shadow:inset 0 0 0 2px #d9dde2,inset 0 -4px 6px #0006,inset 0 3px 3px #fff5,0 4px 0 #14161a,0 7px 9px #000a}
+button.ib:hover{background:radial-gradient(circle at 35% 28%,#b4bac2,#6c737c 55%,#363b42)!important}
+button.ib#btnSpeed{font-size:15px;font-weight:bold}
+
+/* ── Marco de los diálogos: madera, bisel dorado y gemas en las esquinas ── */
+.pin.frame{position:relative;padding:34px 44px 30px;border-radius:16px;
+  background:
+    radial-gradient(ellipse at 50% -10%,#8a5c3355,transparent 62%),
+    repeating-linear-gradient(90deg,#00000012 0 2px,transparent 2px 9px),
+    repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 6px),
+    linear-gradient(#412b15,#26180b 70%,#1c1108);
+  box-shadow:0 0 0 2px #0e0803,0 0 0 8px #7e5532,0 0 0 10px var(--gold),0 0 0 12px #0e0803,0 30px 70px #000d,inset 0 0 50px #000b,inset 0 2px 0 #ffffff1a;
+  max-width:min(94vw,1100px)}
+.pin.frame::before{content:"";position:absolute;inset:-9px;pointer-events:none;border-radius:20px;
+  background:
+    radial-gradient(circle at 12px 12px,#fff6c0 0 2px,#e2b13e 3px 6px,#7a5210 7px 9px,transparent 10px) 0 0/30px 30px no-repeat,
+    radial-gradient(circle at 18px 12px,#fff6c0 0 2px,#e2b13e 3px 6px,#7a5210 7px 9px,transparent 10px) 100% 0/30px 30px no-repeat,
+    radial-gradient(circle at 12px 18px,#fff6c0 0 2px,#e2b13e 3px 6px,#7a5210 7px 9px,transparent 10px) 0 100%/30px 30px no-repeat,
+    radial-gradient(circle at 18px 18px,#fff6c0 0 2px,#e2b13e 3px 6px,#7a5210 7px 9px,transparent 10px) 100% 100%/30px 30px no-repeat}
+.pin.frame>*{position:relative}
+.panel.over .pin.frame{background-color:#1c1108}
+
+/* títulos como cinta con colas */
+.panel h2{position:relative;border:2px solid var(--ink);border-radius:4px;margin:0 22px 6px;padding:8px 40px;font-size:27px;letter-spacing:1.5px;
+  background:linear-gradient(#d9402e,#9b2c1e 50%,#6b1a10);
+  box-shadow:inset 0 0 0 2px var(--gold),inset 0 3px 0 2px #ffffff30,0 5px 0 #2a0a05,0 9px 12px #000a;text-shadow:0 2px 0 #3a0a04,0 0 8px #0006}
+.panel h2::before,.panel h2::after{content:"";position:absolute;top:10px;width:34px;height:100%;background:linear-gradient(#8a2216,#4e1008);border:2px solid var(--ink);z-index:-1}
+.panel h2::before{left:-26px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,34% 50%)}
+.panel h2::after{right:-26px;clip-path:polygon(0 0,100% 0,66% 50%,100% 100%,0 100%)}
+.panel h2.win{background:linear-gradient(#ffd75a,#e0a92e 50%,#a8681c);color:#3a2004;text-shadow:0 1px 0 #fff8}
+.panel h2.win::before,.panel h2.win::after{background:linear-gradient(#b47a1c,#7a4a0c)}
+.panel h2.lose{background:linear-gradient(#777,#3a3a3a 50%,#222)}
+.panel h2.lose::before,.panel h2.lose::after{background:linear-gradient(#444,#1c1c1c)}
+.panel p.sub{color:#d8c8a0}
+.panel p{text-shadow:0 1px 2px #000}
+.sect{display:flex;align-items:center;gap:10px;width:100%;color:var(--gold);font-weight:bold;letter-spacing:4px}
+.sect::before,.sect::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.7}
+
+/* ── Menú principal ── */
+.pin.menu{gap:9px}
+.pin.menu::before{content:"";position:absolute;inset:-40px -80px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#000a,#0000 70%)}
+.crest{filter:drop-shadow(0 6px 8px #000) drop-shadow(0 0 14px #e2b13e66);animation:crestIn .8s ease both}
+@keyframes crestIn{from{transform:translateY(-20px) scale(.8);opacity:0}to{transform:none;opacity:1}}
+.panel h1{letter-spacing:5px;margin-top:-6px;-webkit-text-stroke:2.5px #3a2006;filter:drop-shadow(0 6px 0 #2a1604) drop-shadow(0 12px 14px #000)}
+.ribbon{position:relative;border:2px solid var(--ink);border-radius:3px;padding:6px 38px;letter-spacing:4px;font-size:13px;color:#ffe9c8;
+  background:linear-gradient(#c43a28,#8a2216 55%,#6b1a10);box-shadow:inset 0 0 0 2px var(--gold),0 4px 0 #2a0a05,0 8px 10px #000a}
+.ribbon::before,.ribbon::after{content:"";position:absolute;top:7px;width:26px;height:100%;background:linear-gradient(#6b1a10,#3e0e08);border:2px solid var(--ink);z-index:-1}
+.ribbon::before{left:-20px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,38% 50%)}
+.ribbon::after{right:-20px;clip-path:polygon(0 0,100% 0,62% 50%,100% 100%,0 100%)}
+.pin.menu button.big{width:min(340px,86vw)}
+.pin.menu .sub{color:#cdbb92}
+
+/* ── Tarjetas (modos, campaña, tienda…) ── */
+.card{background:
+    radial-gradient(ellipse at 50% 0%,#ffffff26,transparent 60%),
+    repeating-linear-gradient(90deg,#0000000d 0 1px,transparent 1px 6px),
+    linear-gradient(#7a5028,#4a2e14 60%,#35200e)!important;
+  border:2px solid var(--ink);border-radius:12px;padding:14px 8px 12px;
+  box-shadow:inset 0 0 0 2px var(--gold),inset 0 3px 0 2px #ffffff26,0 5px 0 #20120a,0 9px 12px #000a;text-shadow:0 2px 0 #000a}
+.card:not(.locked):not(.soon):hover{transform:translateY(-4px);filter:brightness(1.15);box-shadow:inset 0 0 0 2px #fff0b0,0 0 18px #ffd24a66,0 9px 0 #20120a,0 14px 16px #000a}
+.card.mode .bi{display:flex;align-items:center;justify-content:center;width:52px;height:52px;margin:0 auto 6px;font-size:28px;border-radius:50%;
+  background:radial-gradient(circle at 35% 28%,#ffe9a0,#c9962a 60%,#7a5210);box-shadow:inset 0 0 0 2px #fff4,0 3px 6px #000a;text-shadow:none}
+.card.soon{filter:grayscale(.7) brightness(.75)}
+.card small{color:#ecdcae}
+
+/* ── Formularios ── */
+select,input[type=number]{background:linear-gradient(#2e1f0f,#1a1108);border:2px solid var(--gold);border-radius:8px;padding:6px 10px;color:#fff3d6;
+  box-shadow:inset 0 3px 6px #000a,0 2px 0 #0008;font-size:15px}
+select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%),linear-gradient(#2e1f0f,#1a1108);background-position:calc(100% - 14px) 55%,calc(100% - 9px) 55%,0 0;background-size:5px 5px,5px 5px,100% 100%;background-repeat:no-repeat}
+.row label{color:#e8d6a4;font-weight:bold;letter-spacing:.5px}
+input[type=range]{appearance:none;height:12px;border-radius:7px;background:linear-gradient(#0a0603,#2a1a0c);border:2px solid #0008;box-shadow:inset 0 2px 4px #000,0 1px 0 #ffffff22}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#e2b13e 55%,#8a5a12);border:2px solid var(--ink);box-shadow:0 3px 4px #000a;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#e2b13e 55%,#8a5a12);border:2px solid var(--ink)}
+.opts,.shopitem,.cside,.troph,.cqinfo{background:linear-gradient(#0000004d,#00000030);border:2px solid #0009;box-shadow:inset 0 0 0 1px #e2c06a55,inset 0 4px 10px #0009,0 1px 0 #ffffff1a}
+.opts{border-radius:12px}
+button.seg{background:linear-gradient(#5b3b1d,#3a2410)!important;box-shadow:inset 0 0 0 1px #e2c06a88,inset 0 2px 0 #ffffff22,0 3px 0 #1a0e05;border-radius:7px;font-size:14px;padding:6px 12px;text-shadow:0 1px 0 #000}
+button.seg.on{background:linear-gradient(#ffe9a0,#e2b13e 55%,#b8801c)!important;color:#2a1604;text-shadow:0 1px 0 #fff9}
+.stars{text-shadow:0 3px 0 #6a4a10,0 0 16px #ffd24a}
+.tgrid .troph.on{background:linear-gradient(#ffd24a38,#c9962a22);box-shadow:inset 0 0 0 2px #e2c06a,0 0 14px #ffd24a44}
+.troph .ti{filter:drop-shadow(0 2px 2px #000)}
+.trophy{background:#0006;border:1px solid #e2c06a;border-radius:8px;padding:6px 12px;box-shadow:0 0 12px #ffd24a55}
+
+/* ── HUD de partida ── */
+.plate,#goldBox{background:
+    repeating-linear-gradient(90deg,#00000012 0 1px,transparent 1px 6px),
+    linear-gradient(#946239,#5d3a1c 55%,#47290f)!important;
+  border:2px solid var(--ink)!important;border-radius:11px;
+  box-shadow:inset 0 0 0 2px var(--gold),inset 0 3px 0 2px #ffffff2e,0 4px 0 #24140a,0 8px 10px #000a!important;padding:5px 14px}
+#missionName{background:
+    repeating-linear-gradient(90deg,#0000000f 0 1px,transparent 1px 7px),
+    linear-gradient(#a6aca6,#6a716b 55%,#4c524d)!important;color:#fff;text-shadow:0 2px 0 #000a}
+#goldBox{display:inline-flex;align-items:center;gap:8px;min-width:150px;justify-content:flex-start;padding-left:10px}
+#goldBox b{flex:1;text-align:right;color:#fff6d0;text-shadow:0 2px 0 #000}
+#goldBox small{color:#b8f08a}
+.coin{width:26px;height:26px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff7b8,#f2c53a 45%,#9a6a10);border:2px solid var(--ink);
+  box-shadow:inset 0 0 0 2px #fff3a088,inset 0 -3px 4px #7a4a0866,0 2px 3px #000a;position:relative}
+.coin::after{content:"";position:absolute;inset:6px;border-radius:50%;border:2px solid #b8861a;background:radial-gradient(circle at 40% 35%,#ffe27a,#d99a1c)}
+#clock{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+
+#power{height:20px;border:2px solid var(--ink);border-radius:11px;box-shadow:0 0 0 2px var(--gold),0 0 0 4px var(--ink),0 6px 10px #000a,inset 0 3px 6px #0008;background:#120a04}
+#power::before{content:"";position:absolute;left:50%;top:-11px;width:14px;height:14px;margin-left:-7px;transform:rotate(45deg);z-index:3;
+  background:radial-gradient(circle at 35% 30%,#fff3b0,#e2b13e 55%,#8a5a12);border:2px solid var(--ink);box-shadow:0 2px 3px #000a}
+#power{position:absolute;overflow:visible}
+#power i:first-child{border-radius:9px 0 0 9px}#power i:last-of-type{border-radius:0 9px 9px 0}
+
+.grp{display:flex;gap:5px;padding:6px 10px!important}
+.grp span{font-weight:bold;color:var(--gold2);letter-spacing:1px;text-shadow:0 2px 0 #000;margin-right:4px}
+.grp button{padding:5px 11px;font-size:15px;border-radius:7px;background:linear-gradient(#6b4a2a,#3f2812)!important;box-shadow:inset 0 0 0 1px #e2c06a88,inset 0 2px 0 #ffffff22,0 3px 0 #1a0e05}
+.grp button.on{background:linear-gradient(#ffe9a0,#e2b13e 55%,#b8801c)!important;box-shadow:inset 0 0 0 1px #fff4c8,0 0 10px #ffd24a88,0 3px 0 #6a4a10}
+
+#info{background:
+    repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 6px),
+    linear-gradient(#2a1b0d,#150d06)!important;
+  border:2px solid var(--ink)!important;border-radius:10px;box-shadow:inset 0 0 0 1px var(--gold),inset 0 4px 10px #000a,0 4px 8px #000a!important;color:#f4e6c0;padding:7px 16px}
+
+/* hechizos: medallones redondos */
+#spells{gap:10px}
+#spells button{width:62px;height:62px;border-radius:50%!important;padding:0;font-size:26px;justify-content:center;
+  background:radial-gradient(circle at 35% 28%,#c8a0e8,#7b4aa3 50%,#3c1f5c)!important;
+  box-shadow:inset 0 0 0 3px var(--gold),inset 0 -6px 8px #0006,inset 0 4px 4px #fff5,0 5px 0 #1a0e24,0 9px 12px #000a;position:relative}
+#spells button small{position:absolute;bottom:-9px;background:#1c1006;color:#ffe9a0;border:1px solid var(--gold);border-radius:9px;padding:0 6px;font-size:11px;font-weight:bold;box-shadow:0 2px 3px #000a}
+#spells button:hover{filter:brightness(1.2);transform:scale(1.06)}
+#spells button.on{background:radial-gradient(circle at 35% 28%,#fff3b0,#ffd24a 55%,#d99a1c)!important;box-shadow:inset 0 0 0 3px #fff,0 0 20px #ffe27a}
+
+/* mensajes y tutorial en pergamino */
+#toast,#tut{background:
+    radial-gradient(ellipse at 50% 50%,#f6e6b8,#dcc388 90%)!important;color:#3a2410;text-shadow:0 1px 0 #fff8;
+  border:2px solid #5a3a14;border-radius:8px;box-shadow:inset 0 0 0 3px #e9d49a,inset 0 0 18px #8a6a2a77,0 8px 16px #000b}
+#toast{padding:9px 22px;font-weight:bold}
+#tut{padding:12px 20px;border-radius:10px}
+#tut small{color:#8a5a1c;font-weight:bold;letter-spacing:2px;text-transform:uppercase;opacity:1}
+#tut b{color:#8a2216}
+#tut button{font-size:13px;padding:3px 12px}
+@media(max-width:700px){.pin.frame{padding:22px 16px 20px}.panel h2{padding:6px 20px;font-size:21px;margin:0 14px 4px}}

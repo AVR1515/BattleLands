@@ -93,44 +93,6 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const fmtTime = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
 // ───────────────────────── Audio (sintetizado) ─────────────────────────
-const Sound = {
-  ctx: null, muted: false,
-  beep(freq, dur = 0.08, type = 'square', vol = 0.05) {
-    if (this.muted) return;
-    try {
-      this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
-      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-      o.type = type; o.frequency.value = freq; g.gain.value = vol * (this.vol == null ? 1 : this.vol);
-      g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + dur);
-      o.connect(g); g.connect(this.ctx.destination); o.start(); o.stop(this.ctx.currentTime + dur);
-    } catch (e) { /* sin audio */ }
-  },
-  send() { this.beep(440, 0.06); }, capture() { this.beep(660, 0.1, 'triangle', 0.08); setTimeout(() => this.beep(880, 0.12, 'triangle', 0.08), 90); },
-  clash() { const t = performance.now(); if (t - (this._cl || 0) < 120) return; this._cl = t; this.beep(900 + Math.random() * 300, 0.05, 'square', 0.035); setTimeout(() => this.beep(300, 0.09, 'sawtooth', 0.03), 30); },
-  // Música ambiental procedural (arpegios pentatónicos sobre una progresión suave); no usa ningún archivo
-  musicOn: false, _step: 0,
-  music(on) {
-    this.musicOn = on && !this.muted && (this.mvol == null ? 0.5 : this.mvol) > 0;
-    if (!on || this._mt) { if (!on && this._mt) { clearInterval(this._mt); this._mt = null; } if (!on || this._mt) return; }
-    if (!this.musicOn) return;
-    const prog = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 207.7, 246.9]], pent = [0, 2, 4, 7, 9, 12];
-    this._mt = setInterval(() => {
-      if (this.muted || !this.musicOn || document.hidden) return;
-      const st = this._step++, ch = prog[Math.floor(st / 8) % prog.length], v = (this.mvol == null ? 0.5 : this.mvol) * (this.vol == null ? 1 : this.vol);
-      if (st % 8 === 0) ch.forEach((f, i) => this.tone(f / 2, 3.6, 'sine', 0.045 * v * (i ? 0.6 : 1)));
-      if (st % 2 === 0 || Math.random() < 0.3) { const base = ch[st % 3] * 2 * Math.pow(2, pent[Math.floor(Math.random() * pent.length)] / 12 - 0.5); this.tone(base, 1.1, 'triangle', 0.035 * v); }
-    }, 450);
-  },
-  tone(freq, dur, type, vol) {
-    try {
-      this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
-      const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime;
-      o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + dur + 0.05);
-    } catch (e) { /* sin audio */ }
-  },
-  lose() { this.beep(200, 0.2, 'sawtooth', 0.06); }, up() { this.beep(520, 0.08, 'triangle'); setTimeout(() => this.beep(780, 0.1, 'triangle'), 70); },
-};
 
 // ───────────────────────── Generación de mapa ─────────────────────────
 function generateMap(opts) {
@@ -242,7 +204,7 @@ function newGame(cfg) {
     G.goal = cfg.goal || 100;
   }
   $('#missionName').textContent = cfg.label || '';
-  if (!cfg.demo) Sound.music(true);
+  if (!cfg.demo) { Sound.music('game'); Sound.horn(); }
   resize(); // ajusta el lienzo al nuevo ancho del mundo y construye el fondo
   showHud(true);
   if (!cfg.demo) { G.speed = OPTS.speed || 1; $('#btnSpeed').textContent = 'x' + G.speed; }
@@ -375,7 +337,7 @@ function wallBtnAt(x, y) { for (const n of G.nodes) if (wallBtnOn(n)) { const b 
 function buildWall(n) {
   const cost = WALL_COST[n.wall || 0], s = loadSave();
   if (s.gold < cost) { toast(`Una muralla cuesta 🪙${cost} (tienes ${s.gold})`); return false; }
-  s.gold -= cost; writeSave(s); n.wall = (n.wall || 0) + 1; n.pop = 0.4; addFx(n.x, n.y, '🧱', '#d8d0c0'); Sound.up(); return true;
+  s.gold -= cost; writeSave(s); n.wall = (n.wall || 0) + 1; n.pop = 0.4; addFx(n.x, n.y, '🧱', '#d8d0c0'); Sound.wall(); return true;
 }
 function update(dt) {
   if (G.over) return;
@@ -422,7 +384,7 @@ function update(dt) {
     const r = towerRange(n); let tgt = null, bd = r;
     for (const a of G.armies) { if (a.owner === n.owner || a.count <= 0) continue; const d = Math.hypot(a.x - n.x, a.y - (n.y + 16)); if (d < bd) { bd = d; tgt = a; } }
     if (!tgt) { n.cd = 0.15; continue; }
-    n.cd = 1.1 * Math.pow(0.7, n.lvl - 1); tgt.count -= 1 + 0.3 * (n.lvl - 1);
+    n.cd = 1.1 * Math.pow(0.7, n.lvl - 1); tgt.count -= 1 + 0.3 * (n.lvl - 1); Sound.arrow();
     const sc = nodeScale(n); emit('arrow', n.x, n.y + 16 - 46 * sc, { tx: tgt.x - (tgt.fx || 1) * 4, ty: tgt.y - 6, life: 0.4 });
     emit('spark', tgt.x, tgt.y - 4, { vx: (Math.random() - 0.5) * 60, vy: -40, g: 300, life: 0.3, col: '#ffe27a', size: 2 });
   }
@@ -791,14 +753,19 @@ function drawSwords(c, x, y, a, sc) { // espadas cruzadas sobre el edificio en c
   }
   c.restore();
 }
-function drawLabel(c, n, x, y) {
+function drawLabel(c, n, x, y) { // placa metálica con el color del dueño
   const own = n.owner > 0, txt = `${Math.floor(n.troops)} / ${Math.floor(nodeCap(n))}`;
   c.font = 'bold 14px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const w = c.measureText(txt).width + 16, col = own ? OWNER_COLOR[n.owner] : '#7a8a5a';
-  c.fillStyle = col; c.strokeStyle = '#1b1208'; c.lineWidth = 2;
-  c.beginPath(); c.roundRect(x - w / 2, y - 10, w, 20, 6); c.fill(); c.stroke();
-  c.fillStyle = '#ffffff30'; c.beginPath(); c.roundRect(x - w / 2 + 2, y - 8, w - 4, 8, 4); c.fill();
-  c.lineWidth = 3; c.strokeStyle = '#1b1208'; c.strokeText(txt, x, y + 1); c.fillStyle = '#fff'; c.fillText(txt, x, y + 1);
+  const w = c.measureText(txt).width + 18, col = own ? OWNER_COLOR[n.owner] : '#7a8a5a', x0 = x - w / 2, y0 = y - 11;
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.roundRect(x0 + 1, y0 + 3, w, 22, 7); c.fill(); // sombra
+  c.fillStyle = '#1b1208'; c.beginPath(); c.roundRect(x0, y0, w, 22, 7); c.fill();              // marco
+  const gr = c.createLinearGradient(0, y0, 0, y0 + 22); gr.addColorStop(0, '#f2d98a'); gr.addColorStop(0.5, '#b8902f'); gr.addColorStop(1, '#7a5a18');
+  c.fillStyle = gr; c.beginPath(); c.roundRect(x0 + 1, y0 + 1, w - 2, 20, 6); c.fill();           // borde dorado
+  const fg = c.createLinearGradient(0, y0, 0, y0 + 22); fg.addColorStop(0, shade(col, 0.28)); fg.addColorStop(0.5, col); fg.addColorStop(1, shade(col, -0.28));
+  c.fillStyle = fg; c.beginPath(); c.roundRect(x0 + 3, y0 + 3, w - 6, 16, 4); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.roundRect(x0 + 4, y0 + 4, w - 8, 6, 3); c.fill();
+  c.fillStyle = '#e8d08a'; for (const sx of [x0 + 4.5, x0 + w - 4.5]) { c.beginPath(); c.arc(sx, y, 1, 0, 7); c.fill(); } // remaches
+  c.lineWidth = 3; c.strokeStyle = '#1b1208'; c.lineJoin = 'round'; c.strokeText(txt, x, y + 1); c.fillStyle = '#fff'; c.fillText(txt, x, y + 1);
 }
 
 function render() {
@@ -827,21 +794,17 @@ function render() {
     const ring = (col, lw, grow) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(n.x, n.y + 16, 44 * sc + grow, 22 * sc + grow / 2, 0, 0, 7); c.stroke(); };
     if (G.selected.has(n.id)) ring('#ffe27a', 5, 4); else if (hover === n) ring('#ffffffcc', 3.5, 3);
     const pp = n.pop > 0 ? 1 + 0.16 * Math.sin((n.pop / 0.6) * Math.PI) : 1, ox = n.hit > 0 ? Math.sin(performance.now() / 18) * 3 * (n.hit / 0.4) : 0;
-    if (n.wall) { // muralla de piedra alrededor del edificio
-      for (let w = 0; w < n.wall; w++) {
-        const k0 = n.type === 'castle' ? 1.3 : 1, rx = (46 + w * 5) * sc * k0, ry = (23 + w * 2.5) * sc * k0;
-        c.strokeStyle = '#2a2218'; c.lineWidth = 8.5 + w * 2; c.beginPath(); c.ellipse(n.x, n.y + 18, rx, ry, 0, 0, 7); c.stroke();
-        c.strokeStyle = w ? '#b8b0a2' : '#9d968a'; c.lineWidth = 6 + w * 2; c.setLineDash([9, 2.5]); c.beginPath(); c.ellipse(n.x, n.y + 18, rx, ry, 0, 0, 7); c.stroke(); c.setLineDash([]);
-      }
-    }
+    const WL = n.wall ? Art.wall(n.wall, n.type === 'castle') : null, wsc = WL ? sc * (n.type === 'castle' ? 1.04 : 0.98) : 0; // muralla: mitad trasera
+    if (WL) c.drawImage(WL.back, n.x - WL.cx * wsc, n.y + 18 - WL.cy * wsc, WL.w * wsc, WL.h * wsc);
     const spr = Art.sprite(n.type, n.owner, n.lvl);
     c.save(); c.translate(n.x + ox, n.y + 16); c.scale(pp, pp);
     c.drawImage(spr, -55 * sc, -84 * sc, 110 * sc, 110 * sc);
     if (n.hit > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.7 * (n.hit / 0.4); c.drawImage(spr, -55 * sc, -84 * sc, 110 * sc, 110 * sc); }
     c.restore();
+    if (WL) c.drawImage(WL.front, n.x - WL.cx * wsc, n.y + 18 - WL.cy * wsc, WL.w * wsc, WL.h * wsc); // mitad delantera
     if (n.owner) { const fp = Art.flagPos(n.type, n.lvl); Art.drawFlag(c, n.x + ox + (fp[0] - 55) * sc * pp, n.y + 16 + (fp[1] - 84) * sc * pp, n.owner, performance.now() / 1000, sc * 1.1, n.id); }
     c.fillStyle = '#ffd24a'; c.strokeStyle = '#2a1a08'; c.lineWidth = 1;
-    for (let i = 0; i < n.lvl; i++) { c.beginPath(); c.arc(n.x - (n.lvl - 1) * 6 + i * 12, n.y + 45, 4.2, 0, 7); c.fill(); c.stroke(); }
+    for (let i = 0; i < n.lvl; i++) { c.beginPath(); c.arc(n.x - (n.lvl - 1) * 6 + i * 12, n.y + 45 + (n.wall ? 15 : 0), 4.2, 0, 7); c.fill(); c.stroke(); }
     if (n.fight > 0) drawSwords(c, n.x, n.y + 16 - 84 * sc - 12, Math.min(1, n.fight / 0.4), sc);
     if (n.hill) {
       const pu = 0.5 + 0.5 * Math.sin(performance.now() / 300), hold = n.owner ? G.hillTime[n.owner] / G.goal : 0, cy = n.y + 16;
@@ -874,7 +837,7 @@ function render() {
       c.font = '11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff3d0'; c.fillText('🔨', b.x, b.y + 0.5);
     }
     drawGarrison(c, n, sc);
-    drawLabel(c, n, n.x, n.y + 31);
+    drawLabel(c, n, n.x, n.y + 31 + (n.wall ? 15 : 0));
   }
   if (!Q.low) { // clima y nubes: se desactivan en calidad baja
     Art.drawAmbient(c, performance.now() / 1000, W, H); c.setTransform(k, 0, 0, k, 0, 0);
@@ -973,7 +936,7 @@ cv.addEventListener('pointerup', (e) => {
       const now = performance.now(), dbl = lastTap.id === n.id && now - lastTap.t < 380; lastTap = { id: n.id, t: now };
       if (dbl && [...G.selected].some((id) => id !== n.id && G.nodes[id].owner === 1)) { // doble clic: movilizar tropas hacia este edificio
         G.selected.delete(n.id); sendSelected(n.id); G.selected.clear(); lastTap = { id: -1, t: 0 };
-      } else G.selected.has(n.id) ? G.selected.delete(n.id) : G.selected.add(n.id);
+      } else { G.selected.has(n.id) ? G.selected.delete(n.id) : (G.selected.add(n.id), Sound.select()); }
     }
     else if (G.selected.size) sendSelected(n.id);
   } else G.selected.clear();
@@ -1020,7 +983,7 @@ function castSpell(id) {
   if (id === 'haste') { spendSpell(sp, () => { G.haste = 20; toast('⚡ ¡Frenesí! Producción x2 durante 20 s'); for (const n of G.nodes) if (n.owner === 1) { n.pop = 0.5; emit('ring', n.x, n.y + 16, { life: 0.8, col: '#ffe27a', size: 14 }); } }); return; }
   G.casting = id; G.selected.clear(); updateInfo(); toast(id === 'eye' ? '👁 Toca un edificio enemigo (Esc cancela)' : '☄️ Toca la zona del impacto (Esc cancela)'); spellMarks();
 }
-function spendSpell(sp, fn) { const s = loadSave(); s.gold -= sp.cost; s.stat = Object.assign({ spells: 0 }, s.stat); s.stat.spells++; writeSave(s); G.spCd[sp.id] = 15; fn(); Sound.up(); }
+function spendSpell(sp, fn) { const s = loadSave(); s.gold -= sp.cost; s.stat = Object.assign({ spells: 0 }, s.stat); s.stat.spells++; writeSave(s); G.spCd[sp.id] = 15; fn(); Sound.spell(sp.id === 'meteor' ? 'meteor' : sp.id === 'eye' ? 'bolt' : 'magic'); }
 function applySpellAt(p) {
   const id = G.casting, sp = SPELLS.find((s) => s.id === id);
   if (id === 'eye') {
@@ -1103,7 +1066,7 @@ function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s));
 
 // ───────────────────────── Pantallas ─────────────────────────
 const scr = $('#screen');
-function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); scr.innerHTML = `<div class="pin">${html}</div>`; scr.classList.remove('hidden'); fitPin(); }
+function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); scr.innerHTML = `<div class="pin ${/class="crest"/.test(html) ? 'menu' : /class="gate"/.test(html) ? 'gatep' : 'frame'}">${html}</div>`; scr.classList.remove('hidden'); fitPin(); }
 function fitPin() { // si el contenido de la pantalla no cabe en la ventana, se reduce su escala hasta que quepa
   const pin = scr.firstElementChild; if (!pin || scr.classList.contains('hidden')) return;
   pin.style.zoom = ''; const h = pin.getBoundingClientRect().height, avail = window.innerHeight - 24;
@@ -1112,9 +1075,12 @@ function fitPin() { // si el contenido de la pantalla no cabe en la ventana, se 
 function hideScreen() { scr.classList.add('hidden'); }
 
 function menuScreen() {
-  Sound.music(false); scr.onclick = null;
+  Sound.music('menu'); Sound.setIntensity(0); scr.onclick = null;
   startDemo();
-  screen(`<div class="crest">⚔</div><h1>BattleLands</h1><div class="ribbon">Conquista tierras · Funda tu reino</div>
+  screen(`<div class="crest"><svg viewBox="0 0 120 130" width="96" height="104"><defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#e2b13e"/><stop offset="1" stop-color="#8a5a12"/></linearGradient><linearGradient id="rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4392a"/><stop offset="1" stop-color="#7a1a10"/></linearGradient><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f7fa"/><stop offset="1" stop-color="#a8b2bc"/></linearGradient></defs>
+<path d="M60 124C26 108 12 86 12 50V22L60 8l48 14v28c0 36-14 58-48 74z" fill="#1a0e04"/><path d="M60 118C30 104 18 84 18 52V27L60 14l42 13v25c0 32-12 52-42 66z" fill="url(#gd)"/><path d="M60 110C34 98 25 80 25 54V32l35-10 35 10v22c0 26-9 44-35 56z" fill="url(#rd)"/>
+<g transform="translate(60 66)"><g transform="rotate(42)"><rect x="-3.2" y="-40" width="6.4" height="64" rx="2" fill="url(#sw)" stroke="#2a1a08" stroke-width="1.5"/><rect x="-11" y="22" width="22" height="5" rx="2" fill="url(#gd)" stroke="#2a1a08" stroke-width="1.5"/><rect x="-2.5" y="27" width="5" height="12" fill="#5a3a18" stroke="#2a1a08" stroke-width="1.3"/></g><g transform="rotate(-42)"><rect x="-3.2" y="-40" width="6.4" height="64" rx="2" fill="url(#sw)" stroke="#2a1a08" stroke-width="1.5"/><rect x="-11" y="22" width="22" height="5" rx="2" fill="url(#gd)" stroke="#2a1a08" stroke-width="1.5"/><rect x="-2.5" y="27" width="5" height="12" fill="#5a3a18" stroke="#2a1a08" stroke-width="1.3"/></g></g>
+<path d="M36 12l6-14 9 8 9-12 9 12 9-8 6 14z" fill="url(#gd)" stroke="#2a1a08" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="2" r="3.2" fill="#d4392a" stroke="#2a1a08" stroke-width="1.2"/></svg></div><h1>BattleLands</h1><div class="ribbon">Conquista tierras · Funda tu reino</div>
     <button class="big" id="mTut">🎓 Tutorial${loadSave().tutDone ? '' : ' (recomendado)'}</button>
     <div class="sect">Modo Original</div>
     <button class="big" id="mCamp">⚔ Campaña</button>
@@ -1133,11 +1099,11 @@ function menuScreen() {
 
 // ───────────────────────── Opciones y menú de pausa ─────────────────────────
 const OPT_KEY = 'battlelands.opts.v1';
-const OPTS = Object.assign({ vol: 0.8, music: 0.5, quality: 'auto', arrows: true, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
+const OPTS = Object.assign({ vol: 0.8, music: 0.5, sfx: 1, quality: 'auto', arrows: true, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
 const QUALITY = { auto: { cap: 1.3, fixed: false }, alta: { cap: 2, fixed: true }, media: { cap: 1.3, fixed: true }, baja: { cap: 0.8, fixed: true } };
 function saveOpts() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); } catch (e) { /* ignorar */ } }
 function applyOpts() {
-  Sound.vol = OPTS.vol; Sound.mvol = OPTS.music;
+  Sound.vol = OPTS.vol; Sound.mvol = OPTS.music; Sound.svol = OPTS.sfx; Sound.apply();
   const q = QUALITY[OPTS.quality] || QUALITY.auto;
   if (OPTS.quality !== 'auto') { Q.cap = q.cap; Q.fixed = true; Q.low = q.cap < 1.05; } else Q.fixed = false;
 }
@@ -1147,15 +1113,18 @@ function optionsScreen(back) {
     <div class="opts">
       <label>🔊 Volumen <input type="range" id="oVol" min="0" max="100" value="${Math.round(OPTS.vol * 100)}"><b id="oVolT">${Math.round(OPTS.vol * 100)}%</b></label>
       <label>🎵 Música <input type="range" id="oMus" min="0" max="100" value="${Math.round(OPTS.music * 100)}"><b id="oMusT">${Math.round(OPTS.music * 100)}%</b></label>
+      <label>⚔ Efectos <input type="range" id="oSfx" min="0" max="100" value="${Math.round(OPTS.sfx * 100)}"><b id="oSfxT">${Math.round(OPTS.sfx * 100)}%</b></label>
       <div class="row">Calidad gráfica ${seg('quality', [['auto', 'Auto'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']])}</div>
       <div class="row">Flechas de selección ${seg('arrows', [[true, 'Sí'], [false, 'No']])}</div>
       <div class="row">Velocidad inicial ${seg('speed', [[1, 'x1'], [2, 'x2'], [3, 'x3']])}</div>
       <div class="row">Pantalla <button class="seg" id="oFull">⛶ Pantalla completa</button></div>
     </div>
     <button class="big" id="back">Volver</button>`, !!G && !G.cfg.demo && !$('#hud').classList.contains('hidden'));
-  $('#oVol').oninput = (e) => { OPTS.vol = e.target.value / 100; $('#oVolT').textContent = e.target.value + '%'; Sound.vol = OPTS.vol; saveOpts(); };
-  $('#oMus').oninput = (e) => { OPTS.music = e.target.value / 100; $('#oMusT').textContent = e.target.value + '%'; Sound.mvol = OPTS.music; saveOpts(); if (OPTS.music > 0) Sound.music(true); };
-  $('#oVol').onchange = () => Sound.beep(660, 0.08, 'triangle', 0.08);
+  $('#oVol').oninput = (e) => { OPTS.vol = e.target.value / 100; $('#oVolT').textContent = e.target.value + '%'; Sound.vol = OPTS.vol; Sound.apply(); saveOpts(); };
+  $('#oMus').oninput = (e) => { OPTS.music = e.target.value / 100; $('#oMusT').textContent = e.target.value + '%'; Sound.mvol = OPTS.music; Sound.apply(); saveOpts(); };
+  $('#oSfx').oninput = (e) => { OPTS.sfx = e.target.value / 100; $('#oSfxT').textContent = e.target.value + '%'; Sound.svol = OPTS.sfx; Sound.apply(); saveOpts(); };
+  $('#oSfx').onchange = () => Sound.clash();
+  $('#oVol').onchange = () => Sound.capture();
   scr.querySelectorAll('button.seg[data-k]').forEach((b) => b.onclick = () => {
     const k = b.dataset.k, raw = b.dataset.v; OPTS[k] = raw === 'true' ? true : raw === 'false' ? false : isNaN(+raw) ? raw : +raw;
     saveOpts(); applyOpts(); if (k === 'quality') resize(); optionsScreen(back);
@@ -1397,7 +1366,7 @@ function shopScreen(back) {
     <p class="sub">Los hechizos (👁 ☄️ ⚡) se pagan con oro al usarlos durante la partida.</p><button class="big" id="back">Volver</button>`);
   scr.querySelectorAll('.shopitem button').forEach((b) => b.onclick = () => {
     const it = SHOP.find((x) => x.key === b.dataset.k), st = loadSave(), lv = st[it.key] || 0;
-    if (lv < it.costs.length && st.gold >= it.costs[lv]) { st.gold -= it.costs[lv]; st[it.key] = lv + 1; writeSave(st); Sound.up(); shopScreen(back); }
+    if (lv < it.costs.length && st.gold >= it.costs[lv]) { st.gold -= it.costs[lv]; st[it.key] = lv + 1; writeSave(st); Sound.coin(); shopScreen(back); }
   });
   $('#back').onclick = back;
 }
@@ -1538,7 +1507,7 @@ function endGame(win) {
   document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
   $('#tut').classList.add('hidden');
   if (c.mode === 'tutorial') {
-    if (win) { const s = loadSave(); s.tutDone = true; writeSave(s); Sound.capture(); }
+    if (win) { const s = loadSave(); s.tutDone = true; writeSave(s); Sound.victory(); }
     setTimeout(() => {
       screen(win ? `<h2>¡Tutorial completado!</h2><p>Ya sabes lo básico. ¡Hora de conquistar el reino!</p><button class="big" id="camp">⚔ Ir a la campaña</button><button class="big" id="menu">Menú</button>`
         : `<h2>Derrota</h2><p>Tu reino cayó. ¡Inténtalo otra vez!</p><button class="big" id="retry">Reintentar</button><button class="big" id="menu">Menú</button>`, true);
@@ -1552,7 +1521,7 @@ function endGame(win) {
     const wave = G.surv.wave, s = loadSave(), prev = s.survBest || { wave: 0, time: 0 };
     const record = wave > prev.wave || (wave === prev.wave && G.time > prev.time);
     if (record) { s.survBest = { wave, time: Math.round(G.time) }; writeSave(s); }
-    if (win) Sound.capture(); else Sound.lose();
+    if (win) Sound.victory(); else Sound.defeat();
     endGate(win, () => {
       screen(`<h2 class="${win ? 'win' : 'lose'}">${win ? '¡Victoria! Dominas todo el reino' : '¡Tu reino cayó!'}</h2><p>${win ? 'Conquistaste todos los edificios y derrotaste a la horda en la' : 'Llegaste a la'} <b>oleada ${wave}</b> · Tiempo: ${fmtTime(G.time)}</p>
         <p>${record ? '🏆 ¡Nuevo récord!' : `Récord: oleada ${prev.wave} (${fmtTime(prev.time)})`}</p>
@@ -1579,8 +1548,8 @@ function endGame(win) {
       extra += ` · Mejor de hoy: ${fmtTime(s.daily[c.daily])} · 🔥 Racha: ${dailyStreak(s)} día(s)`;
       shareText = `BattleLands · Desafío diario ${c.daily} · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} · ${fmtTime(G.time)}`;
     }
-    Sound.capture();
-  } else Sound.lose();
+    Sound.victory();
+  } else Sound.defeat();
   const hasNext = win && c.mode === 'campaign' && c.index + 1 < MISSIONS.length;
   endGate(win, () => {
     const tro = checkTrophies();
@@ -1601,7 +1570,7 @@ function endGame(win) {
 
 $('#btnPause').onclick = togglePause;
 $('#btnSpeed').onclick = cycleSpeed;
-$('#btnMute').onclick = () => { Sound.muted = !Sound.muted; $('#btnMute').textContent = Sound.muted ? '🔇' : '🔊'; };
+$('#btnMute').onclick = () => { Sound.muted = !Sound.muted; Sound.apply(); $('#btnMute').textContent = Sound.muted ? '🔇' : '🔊'; };
 function toggleFullscreen() { // pantalla completa del navegador (F11 hace lo mismo); si el navegador la rechaza, se ignora
   try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => toast('Pulsa F11 para pantalla completa')); } catch (e) { toast('Pulsa F11 para pantalla completa'); }
 }
@@ -1631,7 +1600,7 @@ function frame(now) {
   }
   if (G) {
     hudT += dt;
-    if (hudT > 0.2) { hudT = 0; $('#gold').textContent = wallet(); $('#income').textContent = G.earned ? '+' + (1 + (G.rate || 0)).toFixed(G.rate ? 1 : 0) + '/s' : ''; $('#clock').textContent = fmtTime(G.time); updatePower(); updateModeInfo(); updateInfo(); }
+    if (hudT > 0.2) { hudT = 0; if (G && !G.demo) Sound.setIntensity(Math.min(1, G.armies.length / 10 + G.nodes.filter((n) => n.fight > 0).length * 0.25)); $('#gold').textContent = wallet(); $('#income').textContent = G.earned ? '+' + (1 + (G.rate || 0)).toFixed(G.rate ? 1 : 0) + '/s' : ''; $('#clock').textContent = fmtTime(G.time); updatePower(); updateModeInfo(); updateInfo(); }
     tutCheck(); render();
   }
   requestAnimationFrame(frame);
@@ -1643,3 +1612,5 @@ requestAnimationFrame(frame);
 
 // Exponer para pruebas automáticas
 window.BL = { Q, rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
+
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button,.card,.cnode')) Sound.click(); }, true);

@@ -564,4 +564,71 @@
     ({ village, farm, mine, tower, castle, stable, armory })[type].call(Art, c, ROOF[owner], lvl, owner, R);
     return (this.sprites[key] = o);
   };
+
+  // ── Murallas: anillo de piedra con sillares, almenas, torreones y portón (mitad trasera y mitad delantera por separado) ──
+  Art.wall = function (lvl, big) {
+    const key = 'wall' + lvl + (big ? 'B' : 'S');
+    if (this.sprites[key]) return this.sprites[key];
+    const SS = 1.5, k = this.K * SS, rx = big ? 64 : 50, ry = rx * 0.5, h = lvl >= 2 ? 25 : 17, top = h + 22, pad = 18;
+    const w = Math.ceil(2 * rx + 2 * pad + 20), hh = Math.ceil(2 * ry + top + 2 * pad), cx = w / 2, cy = hh - ry - pad;
+    const R = rngf(hash(key));
+    const base = lvl >= 2 ? [186, 180, 166] : [166, 158, 142], dark = 'rgba(38,30,20,.4)';
+    const rgb = (m) => `rgb(${Math.round(base[0] * m)},${Math.round(base[1] * m)},${Math.round(base[2] * m)})`;
+    const lightAt = (th, inner) => { let d = -(Math.cos(th) * 0.86 + Math.sin(th) * 0.5); if (inner) d = -d; return 0.62 + 0.42 * Math.max(-1, Math.min(1, d)); };
+    const P = (th, dy = 0, r = 1) => [cx + rx * r * Math.cos(th), cy + ry * r * Math.sin(th) - dy];
+    const half = (front) => {
+      const cv = mkCanvas(Math.ceil(w * k), Math.ceil(hh * k)), c = cv.getContext('2d'); c.scale(k, k);
+      const t0 = front ? 0 : Math.PI, t1 = t0 + Math.PI, step = Math.PI / 90;
+      // cara del muro (exterior delante, interior detrás)
+      for (let th = t0; th < t1 - 1e-6; th += step) {
+        const a = P(th), b = P(th + step), at = P(th, h), bt = P(th + step, h), m = lightAt(th + step / 2, !front);
+        c.fillStyle = rgb(m); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(bt[0], bt[1]); c.lineTo(at[0], at[1]); c.closePath(); c.fill();
+        c.fillStyle = `rgba(0,0,0,${0.06 + 0.1 * R()})`; if (R() < 0.35) c.fill(); // variación de sillares
+      }
+      // hiladas y juntas
+      c.lineWidth = 0.7; c.strokeStyle = dark; const courses = lvl >= 2 ? 4 : 3;
+      for (let i = 1; i < courses; i++) { c.beginPath(); for (let th = t0; th <= t1 + 1e-6; th += step) { const p = P(th, h * i / courses); th === t0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]); } c.stroke(); }
+      for (let i = 0; i < courses; i++) for (let th = t0 + ((i % 2) ? 0.07 : 0); th < t1; th += 0.14) { const a = P(th, h * i / courses), b = P(th, h * (i + 1) / courses); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+      // contorno inferior y pie de muro
+      c.strokeStyle = 'rgba(30,22,12,.75)'; c.lineWidth = 1.4; c.beginPath(); for (let th = t0; th <= t1 + 1e-6; th += step) { const p = P(th); th === t0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]); } c.stroke();
+      // adarve (parte superior) y almenas
+      c.strokeStyle = rgb(1.12); c.lineWidth = 5; c.beginPath(); for (let th = t0; th <= t1 + 1e-6; th += step) { const p = P(th, h); th === t0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]); } c.stroke();
+      c.strokeStyle = 'rgba(30,22,12,.7)'; c.lineWidth = 1; c.beginPath(); for (let th = t0; th <= t1 + 1e-6; th += step) { const p = P(th, h, 1.04); th === t0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]); } c.stroke();
+      for (let th = t0 + 0.04; th < t1; th += 0.13) {
+        const p = P(th, h, 1.02), m = lightAt(th, !front);
+        c.fillStyle = rgb(m * 1.02); c.fillRect(p[0] - 2.8, p[1] - 6.5, 5.6, 6.5); c.fillStyle = rgb(Math.min(1.25, m * 1.3)); c.fillRect(p[0] - 2.8, p[1] - 7.4, 5.6, 1.8);
+        c.strokeStyle = 'rgba(30,22,12,.7)'; c.lineWidth = 0.8; c.strokeRect(p[0] - 2.8, p[1] - 7.4, 5.6, 7.4);
+      }
+      // torreones redondos
+      const tw = [];
+      for (let i = 0; i < 8; i++) { const th = i * Math.PI / 4 + Math.PI / 8 - (i === 2 ? 0 : 0); if ((Math.sin(th) >= 0) === front) tw.push(th); }
+      if (front) tw.push(Math.PI / 2 - 0.2, Math.PI / 2 + 0.2);
+      tw.sort((a, b) => Math.sin(a) - Math.sin(b));
+      for (const th of tw) {
+        const [tx, ty] = P(th), tr = 7.5, tH = h + 9, gt = front && Math.abs(th - Math.PI / 2) < 0.25;
+        if (gt) continue; // el portón se dibuja entre los dos torreones
+        const g = c.createLinearGradient(tx - tr, 0, tx + tr, 0); g.addColorStop(0, rgb(1.12)); g.addColorStop(0.55, rgb(0.9)); g.addColorStop(1, rgb(0.62));
+        c.fillStyle = g; c.beginPath(); c.moveTo(tx - tr, ty); c.lineTo(tx - tr, ty - tH); c.ellipse(tx, ty - tH, tr, tr * 0.5, 0, Math.PI, 0, true); c.lineTo(tx + tr, ty); c.ellipse(tx, ty, tr, tr * 0.5, 0, 0, Math.PI); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(30,22,12,.8)'; c.lineWidth = 1.1; c.stroke();
+        c.strokeStyle = dark; c.lineWidth = 0.6; for (let i = 1; i < 4; i++) { c.beginPath(); c.ellipse(tx, ty - tH * i / 4, tr, tr * 0.5, 0, 0, Math.PI); c.stroke(); }
+        c.fillStyle = rgb(1.18); c.beginPath(); c.ellipse(tx, ty - tH, tr, tr * 0.5, 0, 0, 7); c.fill(); c.stroke();
+        if (lvl >= 2) { // tejado cónico
+          const rg = c.createLinearGradient(tx - tr, 0, tx + tr, 0); rg.addColorStop(0, '#9a4a3a'); rg.addColorStop(1, '#5a241c');
+          c.fillStyle = rg; c.beginPath(); c.moveTo(tx - tr - 1.5, ty - tH); c.lineTo(tx, ty - tH - 15); c.lineTo(tx + tr + 1.5, ty - tH); c.closePath(); c.fill(); c.strokeStyle = '#2a0e08'; c.lineWidth = 1; c.stroke();
+        } else for (let i = 0; i < 5; i++) { const a = Math.PI + i * Math.PI / 4; c.fillStyle = rgb(1.0); c.fillRect(tx + Math.cos(a) * tr * 0.9 - 1.6, ty - tH + Math.sin(a) * tr * 0.45 - 4.5, 3.2, 4.5); }
+        c.fillStyle = '#1c140c'; c.fillRect(tx - 1, ty - tH * 0.6, 2, 6); // saetera
+      }
+      if (front) { // portón con arco y puertas de madera
+        const [gx, gy] = P(Math.PI / 2), gw = 8, gh = h * 0.78;
+        const g = c.createLinearGradient(0, gy - gh, 0, gy); g.addColorStop(0, '#4a2f16'); g.addColorStop(1, '#2a1a0a');
+        c.fillStyle = rgb(1.1); c.beginPath(); c.moveTo(gx - gw - 2, gy); c.lineTo(gx - gw - 2, gy - gh); c.arc(gx, gy - gh, gw + 2, Math.PI, 0); c.lineTo(gx + gw + 2, gy); c.closePath(); c.fill(); c.strokeStyle = 'rgba(30,22,12,.8)'; c.lineWidth = 1; c.stroke();
+        c.fillStyle = g; c.beginPath(); c.moveTo(gx - gw, gy); c.lineTo(gx - gw, gy - gh); c.arc(gx, gy - gh, gw, Math.PI, 0); c.lineTo(gx + gw, gy); c.closePath(); c.fill();
+        c.strokeStyle = '#1a0e06'; c.lineWidth = 0.8; for (let x = -gw + 3; x < gw; x += 3.2) { c.beginPath(); c.moveTo(gx + x, gy); c.lineTo(gx + x, gy - gh - Math.sqrt(Math.max(0, gw * gw - x * x))); c.stroke(); }
+        c.strokeStyle = '#6a6a6a'; c.lineWidth = 1.3; for (const f of [0.3, 0.65]) { c.beginPath(); c.moveTo(gx - gw, gy - gh * f); c.lineTo(gx + gw, gy - gh * f); c.stroke(); }
+        c.fillStyle = '#c9a24d'; c.beginPath(); c.arc(gx - 1.6, gy - gh * 0.4, 0.9, 0, 7); c.arc(gx + 1.6, gy - gh * 0.4, 0.9, 0, 7); c.fill();
+      }
+      return cv;
+    };
+    return (this.sprites[key] = { back: half(false), front: half(true), w, h: hh, cx, cy, rx });
+  };
 })();
