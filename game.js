@@ -17,6 +17,7 @@ const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpu
 const TYPES = {
   castle:  { name: 'Fortaleza', prod: [1.0, 2.0, 3.0, 4.0, 5.0],   cap: [20, 40, 60, 80, 100], def: 2.0, info: 'defensa ×2' },
   village: { name: 'Casas',     prod: [0.5, 1.0, 1.5, 2.0, 2.5], cap: [10, 20, 30, 40, 50],  def: 1.0, info: 'genera soldados' },
+  mine:    { name: 'Mina de oro', prod: [0.25, 0.4, 0.55, 0.7, 0.85], cap: [10, 20, 30, 40, 50], def: 1.0, info: 'da oro (+0.4/s por nivel) y pocas tropas' }, // solo en modos avanzados
   tower:   { name: 'Torre',     prod: [0, 0, 0, 0, 0],         cap: [10, 20, 30, 40, 50],  def: 1.0, info: 'no genera: aloja tropas y dispara a los enemigos' },
   stable:  { name: 'Establo',   prod: [0.35, 0.5, 0.65, 0.8, 0.95], cap: [10, 20, 30, 40, 50],  def: 1.0, info: 'tus tropas salen a caballo (doble de rápidas)' },
   armory:  { name: 'Armería',   prod: [0.35, 0.5, 0.65, 0.8, 0.95], cap: [10, 20, 30, 40, 50],  def: 1.0, info: 'tus tropas salen con doble de fuerza' },
@@ -50,7 +51,7 @@ const MODES = [
   { id: 'koth', name: 'Rey de la Colina', desc: 'Domina el trono', ready: true },
   { id: 'daily', name: 'Desafío diario', desc: 'Un mapa por día', ready: true },
   { id: 'conquest', name: 'Conquista del Reino', desc: 'Meta-mapa por turnos', ready: true },
-  { id: 'imperio', name: 'Imperio', desc: 'Autonivel, murallas y edificios nuevos', ready: false },
+  { id: 'imperio', name: 'Imperio', desc: 'Autonivel, murallas y edificios nuevos', ready: true },
   { id: 'rogue', name: 'Rogue-lite', desc: 'Reliquias', ready: false },
 ];
 
@@ -193,6 +194,7 @@ function generateMap(opts) {
     const r = opts.lvlVar === 0 ? 1 : R(); nd.lvl = r > 0.94 ? 3 : r > 0.72 ? 2 : 1;
     const cp = TYPES[nd.type].cap[nd.lvl - 1]; nd.troops = Math.min(cp, Math.round(cp * (opts.neutral || 1)));
   }
+  if (opts.mines) for (const nd of nodes) if (!nd.owner && nd.type === 'village' && R() < opts.mines) nd.type = 'mine'; // minas de oro (Imperio)
   // Garantizar al menos una granja o aldea cerca de cada castillo
   return { nodes, edges, adj, sea, decor: Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, s: 0.7 + R() * 0.8, k: R() < 0.8 ? 0 : 1 })) };
 }
@@ -270,7 +272,7 @@ const rule = (k) => !!(G && G.rules && G.rules[k]); // ¿está activa esta regla
 function nodeCap(n) { return TYPES[n.type].cap[n.lvl - 1]; }
 const PROD_SCALE = 0.5; // regeneración más lenta que la medida en el original (pedido del usuario): los edificios de nivel alto eran casi imposibles de conquistar
 function nodeProd(n) { return PROD_SCALE * TYPES[n.type].prod[n.lvl - 1] * (G.bonus && n.owner === 1 ? 1 + G.bonus.prod : 1); }
-function nodeDef(n) { return TYPES[n.type].def * (G.bonus && n.owner === 1 ? 1 + G.bonus.def : 1); }
+function nodeDef(n) { return TYPES[n.type].def * (G.bonus && n.owner === 1 ? 1 + G.bonus.def : 1) * (1 + 0.4 * (n.wall || 0)); }
 function upgradeCost(n) { return Math.floor(n.troops / 2); } // como en el original: cuesta la mitad de las tropas
 
 function sendArmy(from, toId, frac) {
@@ -330,7 +332,7 @@ function arrive(a, node) {
   }
   if (atk > defPow) {
     const prevOwner = node.owner;
-    node.owner = a.owner; node.lvl = 1; node.up = 0; // al conquistar vuelve al nivel 1
+    node.owner = a.owner; node.lvl = 1; node.up = 0; node.wall = 0; // al conquistar vuelve al nivel 1
     node.troops = Math.max(1, (atk - defPow) / pw);
     G.terrDirty = true; node.pop = 0.6;
     addFx(node.x + 24, node.y - 6, '-' + Math.round(prevTroops), '#ff6b5a');
@@ -344,6 +346,37 @@ function arrive(a, node) {
   return true;
 }
 
+// ───────── Reglas extra de los modos avanzados (Imperio). El Modo Original no pasa por aquí (G.rules === null) ─────────
+const WALL_COST = [40, 90];
+function imperioTick(dt) {
+  let inc = 0;
+  for (const n of G.nodes) {
+    if (!n.owner || (G.surv && n.owner === 2)) continue;
+    const cap = nodeCap(n), full = n.troops >= cap - 0.05;
+    n.fullT = full ? (n.fullT || 0) + dt : 0; n.xfer = Math.max(0, (n.xfer || 0) - dt);
+    if (rule('mines') && n.type === 'mine' && n.owner === 1) inc += 0.4 * n.lvl;
+    if (rule('autolevel') && full && n.fullT > 1.5 && n.lvl < MAX_LVL && !(n.up > 0)) { // sube de nivel solo (gratis) cuando está lleno
+      n.up = UPGRADE_TIME; n.fullT = 0; addFx(n.x, n.y, '⬆ auto', '#ffe27a'); n.pop = 0.3; continue;
+    }
+    if (rule('transfer') && full && n.fullT > 2 && n.xfer <= 0 && !(n.up > 0) && (n.lvl >= MAX_LVL || !rule('autolevel'))) { // el excedente pasa al aliado vecino más flojo
+      let best = null, br = 0.6;
+      for (const e of G.adj[n.id]) { const m = G.nodes[e.to]; if (m.owner !== n.owner || m.up > 0) continue; const r = m.troops / nodeCap(m); if (r < br) { br = r; best = m; } }
+      n.xfer = 5; if (best && sendArmy(n, best.id, 0.5)) addFx(n.x, n.y - 10, '➜', '#9ad0ff');
+    }
+  }
+  if (!G.demo && !G.passive && rule('mines')) { // oro de las minas
+    G.rate = inc; G.mineAcc = (G.mineAcc || 0) + inc * dt;
+    if (G.mineAcc >= 1) { const k = Math.floor(G.mineAcc); G.mineAcc -= k; const s = loadSave(); s.gold += k; writeSave(s); }
+  }
+}
+const wallBtnPos = (n) => { const b = upBtnPos(n); return { x: b.x + 27, y: b.y }; };
+const wallBtnOn = (n) => rule('walls') && n.owner === 1 && (n.wall || 0) < 2 && !G.over && (G.selected.has(n.id) || Math.hypot(G.mouse.x - n.x, G.mouse.y - n.y) < 58);
+function wallBtnAt(x, y) { for (const n of G.nodes) if (wallBtnOn(n)) { const b = wallBtnPos(n); if (Math.hypot(b.x - x, b.y - y) < 14) return n; } return null; }
+function buildWall(n) {
+  const cost = WALL_COST[n.wall || 0], s = loadSave();
+  if (s.gold < cost) { toast(`Una muralla cuesta 🪙${cost} (tienes ${s.gold})`); return false; }
+  s.gold -= cost; writeSave(s); n.wall = (n.wall || 0) + 1; n.pop = 0.4; addFx(n.x, n.y, '🧱', '#d8d0c0'); Sound.up(); return true;
+}
 function update(dt) {
   if (G.over) return;
   G.time += dt;
@@ -355,6 +388,7 @@ function update(dt) {
     if (G.goldAcc >= 1) { const k = Math.floor(G.goldAcc); G.goldAcc -= k; G.earned = (G.earned || 0) + k; const s = loadSave(); s.gold += k; writeSave(s); }
   }
   for (const k in G.spCd) if (G.spCd[k] > 0) G.spCd[k] -= dt;
+  if (G.rules) imperioTick(dt);
   for (const nd of G.nodes) {
     if (!nd.owner || (G.surv && nd.owner === 2)) continue;
     const cap = nodeCap(nd), pr = nodeProd(nd) * (nd.owner === 1 && G.haste > 0 ? 2 : 1);
@@ -528,7 +562,7 @@ function aiThink(me, dt) {
       if (a >= 3) { srcs.push({ n, a, len: sp.len }); avail += a; }
     }
     if (avail < need) continue;
-    const val = { castle: 3, stable: 2.1, armory: 2.1, village: 1.6, tower: 1.4 }[t.type] * (t.hill ? 4 : 1) * (t.owner === 1 ? 1.15 : 1);
+    const val = { castle: 3, stable: 2.1, armory: 2.1, village: 1.6, tower: 1.4, mine: 1.9 }[t.type] * (t.hill ? 4 : 1) * (t.owner === 1 ? 1.15 : 1);
     const score = val / (need + 5) * 30 / (1 + srcs.reduce((s, x) => s + x.len, 0) / srcs.length / 250);
     if (!best || score > best.score) best = { id, need, srcs, score };
   }
@@ -793,6 +827,13 @@ function render() {
     const ring = (col, lw, grow) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(n.x, n.y + 16, 44 * sc + grow, 22 * sc + grow / 2, 0, 0, 7); c.stroke(); };
     if (G.selected.has(n.id)) ring('#ffe27a', 5, 4); else if (hover === n) ring('#ffffffcc', 3.5, 3);
     const pp = n.pop > 0 ? 1 + 0.16 * Math.sin((n.pop / 0.6) * Math.PI) : 1, ox = n.hit > 0 ? Math.sin(performance.now() / 18) * 3 * (n.hit / 0.4) : 0;
+    if (n.wall) { // muralla de piedra alrededor del edificio
+      for (let w = 0; w < n.wall; w++) {
+        const k0 = n.type === 'castle' ? 1.3 : 1, rx = (46 + w * 5) * sc * k0, ry = (23 + w * 2.5) * sc * k0;
+        c.strokeStyle = '#2a2218'; c.lineWidth = 8.5 + w * 2; c.beginPath(); c.ellipse(n.x, n.y + 18, rx, ry, 0, 0, 7); c.stroke();
+        c.strokeStyle = w ? '#b8b0a2' : '#9d968a'; c.lineWidth = 6 + w * 2; c.setLineDash([9, 2.5]); c.beginPath(); c.ellipse(n.x, n.y + 18, rx, ry, 0, 0, 7); c.stroke(); c.setLineDash([]);
+      }
+    }
     const spr = Art.sprite(n.type, n.owner, n.lvl);
     c.save(); c.translate(n.x + ox, n.y + 16); c.scale(pp, pp);
     c.drawImage(spr, -55 * sc, -84 * sc, 110 * sc, 110 * sc);
@@ -816,6 +857,14 @@ function render() {
       c.save(); c.translate(b.x, b.y); c.scale(pu * (hv ? 1.15 : 1), pu * (hv ? 1.15 : 1));
       c.fillStyle = hv ? '#ff7a4a' : '#e0463a'; c.strokeStyle = '#2a0e08'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 11, 0, 7); c.fill(); c.stroke();
       c.fillStyle = '#fff3d0'; c.beginPath(); c.moveTo(0, -7); c.lineTo(7, 1); c.lineTo(3, 1); c.lineTo(3, 7); c.lineTo(-3, 7); c.lineTo(-3, 1); c.lineTo(-7, 1); c.closePath(); c.fill(); c.stroke();
+      c.restore();
+    }
+    if (wallBtnOn(n)) { // botón de muralla
+      const b = wallBtnPos(n), hv = Math.hypot(b.x - G.mouse.x, b.y - G.mouse.y) < 14, ok = loadSave().gold >= WALL_COST[n.wall || 0];
+      c.save(); c.translate(b.x, b.y); c.scale(hv ? 1.15 : 1, hv ? 1.15 : 1);
+      c.fillStyle = ok ? '#8a8478' : '#5c574f'; c.strokeStyle = '#1e1a12'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 11, 0, 7); c.fill(); c.stroke();
+      c.font = '12px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🧱', 0, 1);
+      c.font = 'bold 9px sans-serif'; c.fillStyle = ok ? '#ffe9a0' : '#c9a0a0'; c.strokeStyle = '#1e1a12'; c.lineWidth = 2.4; c.strokeText(WALL_COST[n.wall || 0], 0, 17); c.fillText(WALL_COST[n.wall || 0], 0, 17);
       c.restore();
     }
     if (n.up > 0) { // mejora en curso: anillo de progreso con martillo
@@ -896,6 +945,8 @@ cv.addEventListener('pointerdown', (e) => {
   const n = nodeAt(p.x, p.y);
   if (e.button === 2) return;
   const ub = G.casting ? null : upBtnAt(p.x, p.y);
+  const wb = G.casting ? null : wallBtnAt(p.x, p.y);
+  if (wb) { if (buildWall(wb)) G.terrDirty = true; updateInfo(); return; }
   if (ub) { if (upgradeNode(ub)) { Sound.up(); G.terrDirty = true; } updateInfo(); return; }
   if (G.casting) { G.pdown = { x: p.x, y: p.y, node: n }; return; }
   G.pdown = { x: p.x, y: p.y, node: n };
@@ -1284,11 +1335,11 @@ function trophyScreen() {
 }
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date());
-  const info = { survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', conquest: (() => { const q = cqLoad(); return q ? `Turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `✔ Hoy: ${fmtTime(s.daily[key])}` : `🔥 Racha ${dailyStreak(s)}` };
+  const info = { survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', imperio: 'Autonivel · murallas · minas', conquest: (() => { const q = cqLoad(); return q ? `Turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `✔ Hoy: ${fmtTime(s.daily[key])}` : `🔥 Racha ${dailyStreak(s)}` };
   const icon = { survival: '🌊', koth: '👑', daily: '📅', conquest: '🗺', imperio: '🏯', rogue: '🃏' };
   const list = MODES.filter((m) => m.id !== 'campaign' && m.id !== 'skirmish');
   screen(`<h2>Modos avanzados</h2><p class="sub">Variantes con reglas propias de BattleLands. El Modo Original (Campaña y Escaramuza) no cambia.</p><div class="grid">${list.map((m) => `<div class="card mode ${m.ready ? '' : 'soon'}" data-id="${m.id}"><span class="bi">${icon[m.id]}</span><b>${m.name}</b><small>${m.ready ? info[m.id] : 'Próximamente'}</small></div>`).join('')}</div><button id="back">Volver</button>`);
-  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen })[el.dataset.id]());
+  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen, imperio: imperioScreen })[el.dataset.id]());
   $('#back').onclick = menuScreen;
 }
 function survivalScreen() {
@@ -1429,6 +1480,19 @@ function missionBrief(i) {
   };
   draw();
 }
+const IMPERIO_RULES = { autolevel: true, transfer: true, walls: true, mines: true };
+function imperioScreen() {
+  screen(`<h2>🏯 Imperio</h2><p class="sub">Reglas extra: <b>autonivel</b> (un edificio lleno mejora solo, gratis) · <b>traspaso</b> (el excedente pasa al aliado vecino más flojo) · <b>murallas</b> (🧱 defensa +40 % por nivel, cuestan oro) · <b>minas de oro</b> (neutrales; dan oro).</p><div class="row">
+    <label>Enemigos<select id="sEn"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+    <label>Dificultad<select id="sDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
+    <label>Edificios<select id="sN"><option>14</option><option selected>18</option><option>22</option><option>28</option></select></label>
+    <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
+    <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
+  $('#go').onclick = () => {
+    hideScreen(); newGame({ mode: 'skirmish', label: 'Imperio', n: Math.max(+$('#sN').value, 2 * +$('#sEn').value + 8), enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 500, mines: 0.16, rules: IMPERIO_RULES });
+  };
+  $('#back').onclick = modesScreen;
+}
 function skirmishScreen() {
   screen(`<h2>Escaramuza</h2><div class="row">
     <label>Enemigos<select id="sEn"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
@@ -1567,7 +1631,7 @@ function frame(now) {
   }
   if (G) {
     hudT += dt;
-    if (hudT > 0.2) { hudT = 0; $('#gold').textContent = wallet(); $('#income').textContent = G.earned ? '+1/s' : ''; $('#clock').textContent = fmtTime(G.time); updatePower(); updateModeInfo(); updateInfo(); }
+    if (hudT > 0.2) { hudT = 0; $('#gold').textContent = wallet(); $('#income').textContent = G.earned ? '+' + (1 + (G.rate || 0)).toFixed(G.rate ? 1 : 0) + '/s' : ''; $('#clock').textContent = fmtTime(G.time); updatePower(); updateModeInfo(); updateInfo(); }
     tutCheck(); render();
   }
   requestAnimationFrame(frame);

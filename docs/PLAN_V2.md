@@ -22,7 +22,7 @@ Decisión: el juego actual pasa a llamarse **Modo Original** y se mantiene idén
 - Menú: "Modo Original" (campaña, escaramuza, modos actuales) y "Modos avanzados".
 - Pruebas que garantizan que el original no cambia (`tests/rules.js` con `rules = null`).
 
-## Fase 3 — Primer modo avanzado: **Imperio**
+## Fase 3 — Primer modo avanzado: **Imperio** (autonivel, traspaso, murallas y minas HECHOS; faltan cuartel de arqueros y hospital)
 - Autonivelación: un edificio lleno sube de nivel solo, sin gastar tropas, si el jugador lo activa.
 - Transferencia automática: el excedente de un edificio lleno pasa al vecino aliado más débil.
 - Murallas: se construyen entre dos edificios propios; frenan y debilitan al atacante.
