@@ -36,6 +36,6 @@ const { chromium } = require('playwright');
     await ctx.close();
   }
   console.log(JSON.stringify(R), errs);
-  const ok = Object.values(R).every((r) => r.sel === 1 && r.armies >= 1 && r.all >= 1 && r.none === 0 && r.minBtn >= 40 && r.pan && r.zoom) && !errs.length;
+  const ok = Object.values(R).every((r) => r.sel === 1 && r.armies >= 1 && r.all >= 1 && r.none === 0 && r.minBtn >= 32 && r.pan && r.zoom) && !errs.length;
   console.log(ok ? 'OK' : 'FALLO'); await b.close(); process.exit(ok ? 0 : 1);
 })();

@@ -72,3 +72,15 @@ La Fase 6 va al final porque reutiliza el formato y el editor de la Fase 5.
 - **Fase 1 (hecha):** Duelo local (`mode: 'duel'`, `duelScreen`, `duelEnd`). Cada puntero tiene jugador y estado propios (`G.ptr`), selecciones por jugador (`G.selBy`, caducan a 6 s), sin IA/hechizos/cámara/oro. Atribución del toque: por el edificio tocado y por quién tiene selección; si ambos la tienen y se toca terreno neutral, se asigna al jugador cuyo castillo esté más cerca del dedo. Prueba: `tests/duel.js`. Sin probar con dos personas reales.
 - **Fase 2 (hecha):** Decapitación (`mode: 'decap'`, `n.king`, corona, reino eliminado al caer su rey, IA valora más el rey rival) y Contrarreloj (`mode: 'timeattack'`, 60/90/120 s, puntuación = capturas×100 + tropas + 10/s sobrante, récord por duración en `taBest`). Prueba: `tests/phase2.js`. Equilibrio sin jugar a mano.
 - **Fase 3 (hecha):** extras combinables en Batalla personalizada: niebla (`cfg.fog`, solo ves cerca de lo tuyo), eventos caóticos (`cfg.events`: terremoto/plaga/tormenta cada 25–40 s, aviso de 3 s), sin torres (`cfg.towers = 0`) y producción doble (`cfg.prodMul`). Prueba: `tests/phase3.js`.
+
+## Fase 7 · Repensar la Campaña (pedido del usuario)
+
+- **Modo historia:** una trama con personajes y diálogos breves entre misiones (introducción de cada mundo, jefe final, epílogo). Texto original, redactado para este juego.
+- **Dificultad progresiva:** la IA, las reservas iniciales y el número de rivales crecen de forma continua a lo largo de los 54 niveles, no solo por mundo.
+- **Mapas más grandes y con más contenido:** los primeros niveles siguen siendo pequeños; el número de edificios, castillos y rivales crece progresivamente. Los sprites se reducen de tamaño (escala por mapa) para que quepan más edificios sin saturar.
+- **Duración:** que una partida no termine demasiado rápido (objetivo 5–12 min en la segunda mitad).
+- Riesgo: toca `MISSIONS`/`WORLDS` y el generador de mapas; hay que re-probar el equilibrio con `tests/bal.js`.
+
+## Registro: alineación de la interfaz
+
+Se unificó la rejilla del HUD: la barra de dominio, la medalla de porcentaje y los botones Todos/Mejorar/Cancelar comparten la misma altura central (`--row`), los márgenes laterales son iguales (`--mx`), los botones de zoom quedan alineados con la medalla de porcentaje y los hechizos con el botón de la derecha. En pantallas pequeñas no se recoloca nada: toda la interfaz se reduce (`--ui`, mínimo 0,72) y conserva las mismas posiciones.

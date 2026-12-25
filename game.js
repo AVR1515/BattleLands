@@ -754,7 +754,7 @@ function resize() {
     scale = 1; cv.style.width = vw + 'px'; cv.style.height = vh + 'px'; cv.width = Math.round(vw * kk); cv.height = Math.round(vh * kk); cv._k = kk;
     const hud = $('#hud'); hud.style.width = vw + 'px'; hud.style.height = vh + 'px';
     const touch2 = matchMedia('(pointer: coarse)').matches, ui = touch2 ? 1 : Math.max(1, Math.min(1.15, Math.min(vw / 1400, vh / 820)));
-    document.documentElement.style.setProperty('--ui', ui.toFixed(2)); fitPin();
+    document.documentElement.style.setProperty('--ui', (vw < 1100 ? Math.max(0.72, vw / 1100) : ui).toFixed(2)); fitPin();
     hud.style.fontSize = '16px'; hud.classList.toggle('narrow', vw < 900);
     const b = camBounds(); cam.z = Math.max(b.minZ, Math.min(b.maxZ, cam.z)); clampCam();
     if (!G.bgBuilt) { G.bgBuilt = true; buildBackground(); }
@@ -771,7 +771,7 @@ function resize() {
   cv._k = cv.width / W;
   const hud = $('#hud'); hud.style.width = W * scale + 'px'; hud.style.height = H * scale + 'px';
   const touch2 = matchMedia('(pointer: coarse)').matches, ui = touch2 ? 1 : Math.max(1, Math.min(1.15, Math.min(window.innerWidth / 1400, window.innerHeight / 820))); // interfaz más grande en pantallas grandes
-  document.documentElement.style.setProperty('--ui', ui.toFixed(2)); fitPin();
+  { const hw = W * scale, sm = Math.max(0.72, Math.min(1, hw / 1100)); document.documentElement.style.setProperty('--ui', (hw < 1100 ? sm : ui).toFixed(2)); } fitPin(); // pantallas pequeñas: se reduce toda la interfaz en vez de recolocarla
   const fs = Math.max(11, Math.min(18, 16 * scale)); hud.style.fontSize = fs + 'px'; hud.classList.toggle('narrow', W * scale < (IS_TOUCH ? 900 : 700));
   { const rel = lastScale && cam.z ? cam.z / lastScale : 1, b = camBounds(); lastScale = scale; cam.z = Math.max(b.minZ, Math.min(b.maxZ, scale * rel)); clampCam(); }
   if (G) buildBackground();

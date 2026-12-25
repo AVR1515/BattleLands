@@ -751,3 +751,31 @@ label[hidden]{display:none!important}
 /* Extras de Batalla personalizada */
 #sExtra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:8px 0}
 #sExtra .lbl{font:700 13px Georgia,serif;color:#ffe9a8;letter-spacing:1px;text-transform:uppercase;margin-right:4px}
+
+/* ── HUD v3: todo alineado en una rejilla ──
+   Fila inferior: el centro de las medallas (porcentaje, Todos/Mejorar/Cancelar) y de la barra de dominio está a la misma altura (--row).
+   Márgenes laterales iguales (--mx) para barra superior, hechizos, botones de acción y porcentaje. */
+:root{--row:80px;--mx:24px}
+#hud #top,.touch #hud #top{padding-left:max(var(--mx),env(safe-area-inset-left,0px));padding-right:max(var(--mx),env(safe-area-inset-right,0px))}
+#hud #pctGrp{left:calc(var(--mx) + 4px + env(safe-area-inset-left,0px));bottom:calc(var(--row) - 44px + env(safe-area-inset-bottom,0px))}
+#hud #actGrp{right:calc(var(--mx) + env(safe-area-inset-right,0px));bottom:calc(var(--row) - 32px + env(safe-area-inset-bottom,0px))}
+.touch #hud #spells,#hud #spells{right:calc(var(--mx) + 1px + env(safe-area-inset-right,0px))}
+#hud #power,.touch #power,.touch .narrow #power,.narrow #power{bottom:calc(var(--row) - 12px + env(safe-area-inset-bottom,0px))}
+#hud #info,#hud.narrow #info{bottom:calc(var(--row) + 28px + env(safe-area-inset-bottom,0px))}
+#camUI.flat,.touch #camUI.flat{left:calc(var(--mx) + 4px + 44px - 23px + env(safe-area-inset-left,0px));bottom:calc(var(--row) + 74px + env(safe-area-inset-bottom,0px))}
+.touch #hud #camUI:not(.flat){left:max(var(--mx),env(safe-area-inset-left,0px))}
+#hud #actGrp{align-items:center}
+
+/* Pantallas pequeñas: los elementos se reducen (--ui < 1, ver resize()) pero se quedan en su sitio, para que no choquen */
+#hud.narrow #top #missionName{max-width:30vw}
+/* En pantallas estrechas se conservan las mismas posiciones y tamaños (la escala --ui ya reduce todo) */
+#hud.narrow #pctGrp{width:88px;height:88px;left:calc(var(--mx) + 4px + env(safe-area-inset-left,0px));bottom:calc(var(--row) - 44px + env(safe-area-inset-bottom,0px))}
+#hud.narrow #pctMain{width:88px;height:88px}#hud.narrow #pctMain b{font-size:27px}
+#hud.narrow #actGrp{gap:18px}
+#hud.narrow #actGrp button{width:64px;height:64px}#hud.narrow #actGrp #btnCancel{width:52px;height:52px}
+#hud.narrow #spells button{width:68px!important;height:68px;font-size:26px}
+.touch #hud.narrow #spells,#hud.narrow #spells{top:calc(var(--sat,0px) + 84px);bottom:auto}
+#hud.narrow #power,.touch #hud.narrow #power{top:auto!important;bottom:calc(var(--row) - 12px + env(safe-area-inset-bottom,0px));width:min(46vw,520px)!important;height:24px!important}
+#hud.narrow #info{bottom:calc(var(--row) + 28px + env(safe-area-inset-bottom,0px));width:max(280px,min(46vw,560px));font-size:15px;padding:6px 14px}
+#hud.narrow #top button,#hud.narrow #top .plate,#hud.narrow #gold{font-size:inherit}
+#hud.narrow #top #missionName{display:block}
