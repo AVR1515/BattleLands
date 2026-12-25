@@ -5,7 +5,7 @@
 let W = 1000, H = 640; // el ancho del mundo se adapta a la proporción de la ventana (al empezar cada partida)
 function fitWorld() { // ancho del mundo = proporción de la ventana (en táctil sin mínimos)
   const touch = matchMedia('(pointer: coarse)').matches, vw = touch ? window.innerWidth : Math.max(window.innerWidth, 900), vh = touch ? window.innerHeight : Math.max(window.innerHeight, 560);
-  W = Math.max(840, Math.min(1400, Math.round(H * vw / vh)));
+  const sc = H / 640; W = Math.max(840 * sc, Math.min(1400 * sc, Math.round(H * vw / vh)));
 }
 function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de proporción en plena partida (p. ej. pantalla completa), el mapa se estira en horizontal para llenarla
   const old = W; fitWorld(); if (!G || W === old) return;
@@ -43,10 +43,11 @@ const WORLDS = [
 ];
 const MISSIONS = [];
 WORLDS.forEach((w, wi) => w.names.forEach((name, j) => {
-  const n = Math.min(30, 8 + j + wi * 3), enemies = wi >= 4 ? (j < 2 ? 3 : j < 5 ? 4 : j < 8 ? 5 : 6) : wi === 0 ? (j < 4 ? 1 : 2) : wi === 1 ? (j < 3 ? 1 : j < 6 ? 2 : 3) : (j < 2 ? 2 : j < 6 ? 3 : wi === 3 ? 5 : 4);
+  const gi = wi * 9 + j, prog = gi / 53, mapScale = gi < 6 ? 1 : +(1 + 0.55 * ((gi - 5) / 48)).toFixed(2); // los primeros mapas son pequeños; después crecen
+  const n = Math.round((8 + gi * 0.2) * mapScale * mapScale), enemies = wi >= 4 ? (j < 2 ? 3 : j < 5 ? 4 : j < 8 ? 5 : 6) : wi === 0 ? (j < 4 ? 1 : 2) : wi === 1 ? (j < 3 ? 1 : j < 6 ? 2 : 3) : (j < 2 ? 2 : j < 6 ? 3 : wi === 3 ? 5 : 4);
   MISSIONS.push({ name, world: wi, level: j, biome: (w.alt && w.alt[j]) || w.biome, n, enemies, neutral: +(0.7 + 0.04 * j + 0.05 * wi).toFixed(2), towers: +(0.12 + 0.02 * wi + (j > 5 ? 0.04 : 0)).toFixed(2),
-    par: 90 + n * 12 + enemies * 45, seed: 100 * wi + 7 * j + 13, diff: 0,
-    desc: `${enemies} ${enemies > 1 ? 'ejércitos enemigos' : 'ejército enemigo'} · ${n} edificios.` });
+    par: 90 + n * 12 + enemies * 45, seed: 100 * wi + 7 * j + 13, diff: 0, mapScale, prog, bigCastles: Math.floor(gi / 9),
+    desc: `${enemies} ${enemies > 1 ? 'ejércitos enemigos' : 'ejército enemigo'} · ${n} edificios${mapScale > 1 ? ' · mapa ' + (mapScale >= 1.35 ? 'enorme' : 'grande') : ''}${j === 8 ? ' · ¡JEFE!' : ''}.` });
 }));
 // Registro de modos: aquí se enchufarán los modos futuros (ver ROADMAP, Fase 4).
 // Desafíos tácticos: generados y verificados con un solucionador (sol = solución registrada [origen, destino, fracción]); min = envíos mínimos comprobados
@@ -163,7 +164,8 @@ function generateMap(opts) {
     }
     starts.push(best);
   }
-  starts.forEach((s, i) => { s.type = 'castle'; s.owner = i + 1; s.troops = 20; });
+  starts.forEach((s, i) => { s.type = 'castle'; s.owner = i + 1; s.troops = 20; if (i > 0 && opts.prog) { s.lvl = 1 + (opts.prog > 0.35) + (opts.prog > 0.7); s.troops = Math.min(TYPES.castle.cap[s.lvl - 1], Math.round(20 + opts.prog * 30)); } }); // el enemigo empieza más fuerte a medida que avanza la campaña
+  if (opts.bigCastles) { const far = nodes.filter((nd) => !nd.owner).sort((a, b) => Math.min(...starts.map((s) => dist(b, s))) - Math.min(...starts.map((s) => dist(a, s)))).slice(0, opts.bigCastles); far.forEach((nd) => { nd.type = 'castle'; nd.big = true; }); } // castillos neutrales bien defendidos
   for (const nd of nodes) if (!nd.owner) { // el original: neutrales llenos; algunos ya vienen mejorados (más grandes y más difíciles)
     const r = opts.lvlVar === 0 ? 1 : R(); nd.lvl = r > 0.94 ? 3 : r > 0.72 ? 2 : 1;
     const cp = TYPES[nd.type].cap[nd.lvl - 1]; nd.troops = Math.min(cp, Math.round(cp * (opts.neutral || 1)));
@@ -259,7 +261,7 @@ function customMap(m) {
 let G = null; // partida actual
 
 function newGame(cfg) {
-  if (cfg.world) { W = WORLD_W; H = WORLD_H; } else { H = 640; fitWorld(); }
+  if (cfg.world) { W = WORLD_W; H = WORLD_H; } else { H = Math.round(640 * (cfg.mapScale || 1)); fitWorld(); }
   const map = cfg.map ? customMap(cfg.map) : cfg.world ? worldMap(cfg) : generateMap(cfg);
   G = {
     cfg, nodes: map.nodes, edges: map.edges, adj: map.adj, decor: map.decor, sea: map.sea || null, armies: [],
@@ -677,7 +679,7 @@ function checkEnd() {
 function aiThink(me, dt) {
   G.aiTimers[me] -= dt;
   if (G.aiTimers[me] > 0) return;
-  const D = DIFFS[G.owners[me].diff];
+  const D0 = DIFFS[G.owners[me].diff], pg = (G.cfg && G.cfg.prog) || 0, D = pg ? { ...D0, think: D0.think * (1 - 0.3 * pg), margin: D0.margin * (1 - 0.1 * pg) } : D0; // la IA piensa más rápido y arriesga más según avanza la campaña
   G.aiTimers[me] = D.think * (0.8 + Math.random() * 0.4);
   // presión: si la partida se alarga, la IA se arriesga más (evita tablas eternas)
   const press = G.rules && (G.rules.limited || G.rules.world) ? Math.min(1, Math.max(0, G.time - D.grace) / 40) : Math.min(1, Math.max(0, G.time - D.grace - 60) / 180), margin = Math.max(0.85, D.margin * (1 - 0.6 * press)), keep = D.keep * (1 - 0.6 * press);
@@ -2403,10 +2405,72 @@ function startTutorial() {
   hideScreen(); newGame(TUTORIAL);
   $('#missionName').textContent = 'Tutorial';
 }
+// ───────────────────────── Modo historia ─────────────────────────
+// Personajes: Elara (consejera), el Regente (tú) y los seis señores que se repartieron el Sello del Alba. Texto original.
+const CHAR = {
+  elara: { name: 'Elara, consejera', sp: ['tower', 1, 3] }, you: { name: 'Tú, el Regente', sp: ['castle', 1, 3] },
+  zarza: { name: 'Barón Zarza', sp: ['castle', 3, 3] }, zahira: { name: 'Sultana Zahira', sp: ['castle', 5, 3] }, hilda: { name: 'Hilda Escarcha', sp: ['castle', 6, 3] },
+  marea: { name: 'Capitán Marea', sp: ['castle', 4, 3] }, ignis: { name: 'Ignis, Señor de la Forja', sp: ['castle', 2, 3] }, sakura: { name: 'La Emperatriz Haru', sp: ['castle', 7, 3] },
+};
+const STORY = {
+  pre: [ // antes del primer nivel de cada mundo
+    [['elara', 'El Reino de Azur cayó en una sola noche. Seis señores de la guerra se repartieron las tierras y se llevaron el Sello del Alba, la corona que nos mantenía unidos.'],
+     ['you', 'Entonces no queda más que recuperarlo. ¿Por dónde empezamos, Elara?'], ['elara', 'Por el Bosque Verde. El Barón Zarza guarda el primer fragmento. Reúne soldados: cada aldea que liberes nos dará fuerza.']],
+    [['elara', 'El bosque ya es nuestro. Ahora el desierto: la Sultana Zahira domina los oasis y manda caravanas armadas. Cuidado con sus establos: sus jinetes son veloces.']],
+    [['elara', 'Al norte, el Iceberg. Hilda Escarcha congeló pasos y puentes. Las torres de su fortín disparan a quien se acerque sin plan.'], ['you', 'Entonces avanzaremos con calma y con refuerzos.']],
+    [['elara', 'Cuatro fragmentos recuperados. En las Islas manda el Capitán Marea; solo se llega por puertos y barcos. No hay atajos por tierra.']],
+    [['elara', 'El Volcán. Ignis forjó un ejército entero con fuego y obsidiana. Sus armerías hacen que cada soldado valga por dos.'], ['you', 'Que arda lo que tenga que arder. Seguimos.']],
+    [['elara', 'Solo queda el último fragmento, en los Cerezos. La Emperatriz Haru no es la más fuerte, sino la más paciente. No te confíes.']],
+  ],
+  boss: [ // antes del jefe de cada mundo (nivel 9)
+    [['zarza', 'Un Regente sin corona, jugando a la guerra. Vuelve a tu castillo, niño: el bosque me pertenece.'], ['you', 'El bosque pertenece a quien lo defiende. Y yo vengo a defenderlo.']],
+    [['zahira', 'El desierto devora ejércitos enteros. Tus tropas son solo arena para mis dunas.'], ['you', 'La arena también se barre, Sultana.']],
+    [['hilda', 'Aquí el aire congela hasta las promesas. Te quedarás en mi hielo para siempre.'], ['you', 'Prefiero derretirlo.']],
+    [['marea', 'Todas las rutas pasan por mis puertos, Regente. Sin mi permiso, ni un barco zarpa.'], ['you', 'Entonces tomaré los puertos y el permiso.']],
+    [['ignis', 'Mi forja nunca se apaga. Cada espada que ves la hice yo, y cada una lleva tu nombre.'], ['you', 'Hoy se enfrían todas.']],
+    [['sakura', 'Has llegado lejos, pequeño Regente. Pero el último fragmento no se toma: se merece.'], ['you', 'Ya lo he merecido, Emperatriz. Cada batalla lo prueba.']],
+  ],
+  post: [ // tras vencer al jefe
+    [['zarza', 'Imposible… Toma tu fragmento. El bosque nunca fue mío, solo lo guardaba.'], ['elara', 'Uno recuperado. El Sello vuelve a brillar un poco.']],
+    [['zahira', 'Así que el desierto también cae. Llévate el fragmento; las caravanas hablarán de ti.'], ['elara', 'Dos fragmentos. Los reinos del sur nos miran con otros ojos.']],
+    [['hilda', 'El hielo se rompe… Que el deshielo sea breve. Aquí tienes lo que buscabas.'], ['elara', 'Tres fragmentos. El Sello ya cabe en tu mano.']],
+    [['marea', 'Marea baja, entonces. El fragmento es tuyo, y mis puertos también.'], ['elara', 'Cuatro. Solo quedan el fuego y las flores.']],
+    [['ignis', 'La forja… se apaga. Toma el fragmento. Pocos han visto el fondo de mi volcán y siguen en pie.'], ['elara', 'Cinco. Ya casi, Regente.']],
+    [['sakura', 'Los cerezos florecen aunque pierdan. Aquí está el último fragmento. Haz buen uso de la corona.'], ['elara', 'Seis de seis. El Sello del Alba está completo.']],
+  ],
+  end: [['elara', 'Regente… el Sello brilla otra vez. Los seis reinos te han visto luchar y ahora te escuchan.'], ['you', 'No quiero un trono construido sobre castillos caídos. Quiero un reino donde cada tierra tenga voz.'], ['elara', 'Entonces empieza hoy: Azur renace. Y esta vez, unido.']],
+};
+// Qué escenas toca ver antes/después de cada misión (se muestran una sola vez; las del jefe se repiten si pierdes y vuelves).
+const storyKey = (k) => { const s = loadSave(); return !!(s.story && s.story[k]); };
+const storyMark = (k) => { const s = loadSave(); s.story = s.story || {}; s.story[k] = 1; writeSave(s); };
+function storyPre(i) {
+  const m = MISSIONS[i], key = m.level === 0 ? 'pre' + m.world : m.level === 8 ? 'boss' + m.world : null; if (!key || storyKey(key)) return null;
+  const beats = m.level === 0 ? (m.world === 0 ? [...STORY.pre[0]] : STORY.pre[m.world]) : STORY.boss[m.world]; return { key, beats };
+}
+function storyPost(i) {
+  const m = MISSIONS[i]; if (m.level !== 8 || storyKey('post' + m.world)) return null;
+  return { key: 'post' + m.world, beats: m.world === WORLDS.length - 1 ? [...STORY.post[m.world], ...STORY.end] : STORY.post[m.world] };
+}
+function storyThen(st, fn) { if (st) storyScreen(st, fn); else fn(); }
+function storyScreen(st, done) {
+  let k = 0; const beats = st.beats, W2 = beats.length;
+  const show = () => {
+    const [who, text] = beats[k], c = CHAR[who];
+    screen(`<div class="splash stor"><div class="storBox"><canvas class="storP" width="160" height="160"></canvas><div class="storT"><b>${c.name}</b><p>${text}</p></div></div>
+      <div class="storBar"><span>${k + 1}/${W2}</span><button type="button" class="gbtn" id="stSkip"><span>Omitir</span></button><button type="button" class="gbtn main" id="stNext">${ico('next')}<span>${k + 1 < W2 ? 'Continuar' : 'Seguir'}</span></button></div></div>`, true);
+    try { scr.querySelector('.storP').getContext('2d').drawImage(Art.sprite(c.sp[0], c.sp[1], c.sp[2]), 0, 0, 160, 160); } catch (e) { /* sin sprites */ }
+    $('#stNext').onclick = () => { if (++k < W2) show(); else fin(); }; $('#stSkip').onclick = fin;
+  };
+  const fin = () => { storyMark(st.key); hideScreen(); done(); };
+  show();
+}
+
 function startMission(i, diff) {
   const m = MISSIONS[i], d = diff === undefined ? (loadSave().lastDiff || 0) : diff;
-  hideScreen(); newGame({ ...m, diff: d, mode: 'campaign', index: i });
-  $('#missionName').textContent = `${WORLDS[m.world].name} ${m.level + 1}: ${m.name}`;
+  storyThen(storyPre(i), () => {
+    hideScreen(); newGame({ ...m, world: false, region: m.world, diff: d, mode: 'campaign', index: i });
+    $('#missionName').textContent = `${WORLDS[m.world].name} ${m.level + 1}: ${m.name}`;
+  });
 }
 // Pantalla de resultado: primero un cartel y "haz clic para continuar" (como en el original)
 function endGate(win, fn) {
@@ -2472,7 +2536,7 @@ function endGame(win) {
     Sound.victory();
   } else Sound.defeat();
   const hasNext = win && c.mode === 'campaign' && c.index + 1 < MISSIONS.length;
-  endGate(win, () => {
+  endGate(win, () => storyThen(win && c.mode === 'campaign' ? storyPost(c.index) : null, () => {
     const tro = checkTrophies();
     const sx = stats(), gm = (extra.match(/\+🪙(\d+)/) || [])[1], dm = (extra.match(/Mejor de hoy: ([\d:]+)/) || [])[1], sk = (extra.match(/Racha: (\d+)/) || [])[1];
     screen(resultHtml({ win, title: win ? '¡VICTORIA!' : 'DERROTA', stars: win ? stars : null, sub: win ? '' : 'Tu reino ha caído…',
@@ -2484,7 +2548,7 @@ function endGame(win) {
     if (shareText) $('#share').onclick = () => { try { navigator.clipboard.writeText(shareText); } catch (e) { /* sin portapapeles */ } $('#share span').textContent = '¡Copiado!'; };
     $('#retry').onclick = () => (c.mode === 'campaign' ? startMission(c.index, c.diff) : (hideScreen(), newGame(c)));
     $('#menu').onclick = menuScreen;
-  });
+  }));
 }
 
 $('#btnSpeed').onclick = cycleSpeed;
