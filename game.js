@@ -1629,17 +1629,19 @@ function helpScreen() {
   $('#back').onclick = menuScreen;
 }
 const SHOP = [
-  { key: 'speedLv', icon: '🏃', name: 'Velocidad de tropas', desc: '+12% de velocidad por nivel', costs: [120, 260, 520] },
-  { key: 'strLv',   icon: '🗡', name: 'Fuerza de tropas',    desc: '+10% de fuerza por nivel',   costs: [150, 320, 640] },
+  { key: 'speedLv', icon: 'speed', name: 'Velocidad de tropas', desc: '+12% de velocidad por nivel', costs: [120, 260, 520] },
+  { key: 'strLv',   icon: 'sword', name: 'Fuerza de tropas',    desc: '+10% de fuerza por nivel',   costs: [150, 320, 640] },
 ];
 function shopScreen(back) {
   const s = loadSave();
-  screen(`<h2>🛒 Tienda</h2><p class="sub">Tu oro: <b>🪙${s.gold}</b></p><div class="shop">${SHOP.map((it) => {
+  screen(`<div class="gscr"><div class="gBanner"><i></i><h3>TIENDA</h3><i></i></div>
+    <div class="gChip"><i class="coin"></i><b>${s.gold}</b></div><div class="shop">${SHOP.map((it) => {
     const lv = s[it.key] || 0, max = lv >= it.costs.length;
-    return `<div class="shopitem"><span class="si">${it.icon}</span><div><b>${it.name}</b><small>${it.desc}</small><div class="pips">${it.costs.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div></div>
-      <button data-k="${it.key}" ${max || s.gold < it.costs[lv] ? 'disabled' : ''}>${max ? 'Máx.' : '🪙' + it.costs[lv]}</button></div>`;
+    return `<div class="shopitem"><span class="si">${ico(it.icon)}</span><div class="sbody"><b>${it.name}</b><small>${it.desc}</small><div class="pips">${it.costs.map((_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</div></div>
+      <button class="buy" data-k="${it.key}" ${max || s.gold < it.costs[lv] ? 'disabled' : ''}>${max ? 'MÁX.' : `<i class="coin"></i>${it.costs[lv]}`}</button></div>`;
   }).join('')}</div>
-    <p class="sub">Los hechizos (👁 ☄️ ⚡) se pagan con oro al usarlos durante la partida.</p><button class="big" id="back">Volver</button>`);
+    <p class="sub">Los hechizos (${ico('eye', 'tiny')} ${ico('meteor', 'tiny')} ${ico('bolt', 'tiny')}) se pagan con oro al usarlos durante la partida.</p>
+    <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`);
   scr.querySelectorAll('.shopitem button').forEach((b) => b.onclick = () => {
     const it = SHOP.find((x) => x.key === b.dataset.k), st = loadSave(), lv = st[it.key] || 0;
     if (lv < it.costs.length && st.gold >= it.costs[lv]) { st.gold -= it.costs[lv]; st[it.key] = lv + 1; writeSave(st); Sound.coin(); shopScreen(back); }
@@ -1680,12 +1682,12 @@ function campaignScreen(w, sel) {
   let d = ''; pts.forEach((p, i) => { d += i ? `Q${(pts[i - 1].x + p.x) / 2 + (i % 2 ? 40 : -40)} ${(pts[i - 1].y + p.y) / 2} ${p.x} ${p.y}` : `M${p.x} ${p.y}`; });
   const nodes = pts.map((p, j) => {
     const idx = first + j, locked = idx >= cu, done = !!s.cStars[idx], st = s.cStars[idx] || 0, on = idx === selIdx;
-    const face = locked ? '🔒' : done ? '★' : '?';
+    const face = locked ? '' : done ? '★' : '?';
     const fill = locked ? '#9a8e78' : done ? '#e9b830' : '#f4e2b0';
     return `<g class="cnode ${locked ? 'locked' : ''} ${on ? 'sel' : ''} ${!locked && !done && idx === cur ? 'next' : ''}" data-i="${idx}" transform="translate(${p.x},${p.y})">
       ${on ? '<circle r="34" fill="none" stroke="#b3261e" stroke-width="3" stroke-dasharray="6 5"/>' : ''}
       <circle r="25" fill="#00000030" cx="2" cy="4"/><circle class="face" r="25" fill="${fill}" stroke="#5a3a14" stroke-width="3"/>
-      <text y="9" text-anchor="middle" font-size="${locked ? 20 : 26}" font-weight="700" fill="${locked ? '#5a4a30' : '#5a3a14'}">${face}</text>
+      ${locked ? '<g transform="translate(-11,-12) scale(.92)" fill="#5a4a30" stroke="#5a4a30">' + IC.lock.replace('fill="#1a0e04"', 'fill="#9a8e78"') + '</g>' : `<text y="9" text-anchor="middle" font-size="26" font-weight="700" fill="#5a3a14">${face}</text>`}
       <text y="-41" text-anchor="middle" font-size="14" font-weight="700" fill="#4a2e0e">${j + 1}</text>
       ${done ? `<text y="42" text-anchor="middle" font-size="14" fill="#c98a00" stroke="#5a3a14" stroke-width=".6">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</text>` : ''}</g>`;
   }).join('');
@@ -1693,10 +1695,10 @@ function campaignScreen(w, sel) {
   let dd = Math.min(2, s.lastDiff || 0);
   const best = (k) => s.cBest && s.cBest[selIdx + '_' + k];
   const side = () => `<div class="cside"><h3>${wd.icon} ${wd.name} ${m.level + 1}</h3><b>${m.name}</b><p>${m.desc}</p>
-    <div class="drows">${DIFFS.map((D, k) => `<button class="dsel ${k === dd ? 'on' : ''}" data-d="${k}"><span>${D.name}</span><small>🪙×${D.reward}</small><em>${best(k) ? '⏱ ' + fmtTime(best(k)) : '—'}</em></button>`).join('')}</div>
-    <p class="sub">Tiempo para ★★★: ${fmtTime(m.par)} · Recompensa: 🪙${rewardOf(selIdx, dd)}+</p>
-    <button class="big" id="go">${ico('play')} Jugar</button></div>`;
-  screen(`<h2>Campaña</h2><div class="tabs">${WORLDS.map((wx, i) => `<button class="tab ${i === w ? 'on' : ''}" data-w="${i}" ${i * 9 >= cu ? 'disabled' : ''}>${i * 9 >= cu ? '🔒' : wx.icon} ${wx.name}</button>`).join('')}</div>
+    <div class="drows">${DIFFS.map((D, k) => `<button class="dsel ${k === dd ? 'on' : ''}" data-d="${k}"><span>${D.name}</span><small><i class="coin"></i>×${D.reward}</small><em>${best(k) ? ico('clock', 'tiny') + ' ' + fmtTime(best(k)) : '—'}</em></button>`).join('')}</div>
+    <p class="sub">★★★ en ${fmtTime(m.par)} · Recompensa: <i class="coin"></i>${rewardOf(selIdx, dd)}+</p>
+    <button class="gbtn main" id="go">${ico('play')}<span>Jugar</span></button></div>`;
+  screen(`<div class="gBanner"><i></i><h3>CAMPAÑA</h3><i></i></div><div class="tabs">${WORLDS.map((wx, i) => `<button class="tab ${i === w ? 'on' : ''}" data-w="${i}" ${i * 9 >= cu ? 'disabled' : ''}>${i * 9 >= cu ? ico('lock', 'tiny') : wx.icon} ${wx.name}</button>`).join('')}</div>
     <div class="cmap"><svg class="parch" viewBox="0 0 700 520" preserveAspectRatio="xMidYMid meet">
       <defs><radialGradient id="pg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#f5e6b8"/><stop offset=".7" stop-color="#e6cc92"/><stop offset="1" stop-color="#c9a15a"/></radialGradient></defs>
       <rect x="6" y="6" width="688" height="508" rx="18" fill="url(#pg)" stroke="#7a4e1e" stroke-width="6"/>
@@ -1704,7 +1706,7 @@ function campaignScreen(w, sel) {
       <path d="${d}" fill="none" stroke="#7a4e1e" stroke-width="9" stroke-linecap="round" opacity=".25" transform="translate(2,4)"/>
       <path d="${d}" fill="none" stroke="#8a5a26" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12"/>
       ${nodes}</svg>${side()}</div>
-    <div class="row"><span class="sub">Oro: 🪙${s.gold}</span><button id="shop">🛒 Tienda</button><button id="back">Volver</button></div>`);
+    <div class="cBar"><div class="gChip"><i class="coin"></i><b>${s.gold}</b></div><button class="gbtn" id="shop">${ico('shop')}<span>Tienda</span></button><button class="gbtn" id="back">${ico('back')}<span>Volver</span></button></div>`);
   scr.querySelectorAll('.tab:not([disabled])').forEach((el) => el.onclick = () => campaignScreen(+el.dataset.w));
   scr.querySelectorAll('.cnode:not(.locked)').forEach((el) => el.onclick = () => { campSel = +el.dataset.i; campaignScreen(w, campSel); });
   scr.querySelectorAll('.dsel').forEach((b) => b.onclick = () => { dd = +b.dataset.d; const sv = loadSave(); sv.lastDiff = dd; writeSave(sv); scr.querySelector('.cside').outerHTML = side(); rebind(); });

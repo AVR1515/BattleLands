@@ -30,6 +30,10 @@ const IC = {
   next: '<path d="M5 4.800v14.400a1 1 0 0 0 1.500.9l9-7.200a1 1 0 0 0 0-1.700l-9-7.200A1 1 0 0 0 5 4.800z"/><rect x="17" y="4.500" width="3" height="15" rx="1.200"/>',
   copy: '<rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="2.200"/>',
   clock: '<circle cx="12" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M12 6.500V12l3.500 2.200" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+  speed: '<path d="M4 5l8 7-8 7zM12 5l8 7-8 7z" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>',
+  shop: '<path d="M6 8h12l1.200 12.500H4.800z" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><path d="M9 10V6.500a3 3 0 0 1 6 0V10" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+  back: '<path d="M20 12H5m6-6.500L4.500 12 11 18.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>',
+  lock: '<rect x="5" y="10.500" width="14" height="10" rx="2"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500" fill="none" stroke="currentColor" stroke-width="2.400"/><circle cx="12" cy="15.500" r="1.600" fill="#1a0e04"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
 };
 const ico = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[n] || ''}</svg>`;

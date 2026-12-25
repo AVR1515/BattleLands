@@ -471,3 +471,47 @@ button.ib .ic{filter:drop-shadow(0 1px 1px #000a)}
 .rsBtns:has(#share){display:grid;grid-template-columns:1fr 1fr}.rsBtns:has(#share) .main{grid-column:1/-1}
 @media(max-width:640px){.rsTiles{grid-template-columns:repeat(2,1fr)}.rsStars span{width:66px;height:66px}.pmTitle h3,.rsBanner h3{padding:9px 24px;font-size:22px}.rs.win .rsBanner h3{font-size:26px;padding:10px 28px}.pm,.rs{padding:22px 16px 18px}}
 @media(max-height:620px){.pm,.rs{gap:8px;padding-top:18px}.rsStars span{width:56px;height:56px}.rsTile{padding:5px 2px}}
+
+/* ───── Campaña y tienda estilo videojuego ───── */
+.gBanner{display:flex;align-items:center;filter:drop-shadow(0 5px 5px #000a);margin:-8px 0 4px;align-self:center}
+.gBanner h3{margin:0;padding:9px 40px;font:900 26px/1 Georgia,serif;letter-spacing:4px;color:#ffe9a8;text-shadow:0 2px 0 #000;background:linear-gradient(#a83020,#6a1408);border:3px solid #120a03;box-shadow:inset 0 0 0 2px #e2c06a;border-radius:6px}
+.gBanner i{width:28px;height:36px;background:linear-gradient(#7a1c10,#3e0a04);border:3px solid #120a03}
+.gBanner i:first-child{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,40% 50%);margin-right:-3px}
+.gBanner i:last-child{clip-path:polygon(0 0,100% 0,60% 50%,100% 100%,0 100%);margin-left:-3px}
+.gChip{display:inline-flex;align-items:center;gap:8px;padding:6px 18px 6px 10px;border-radius:24px;background:#0008;border:2px solid #e2c06a;color:#ffe9a8;font:900 20px Georgia,serif;box-shadow:inset 0 3px 6px #000a}
+.gChip .coin{width:22px;height:22px}
+.gscr{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(92vw,560px)}
+.ic.tiny{width:1em;height:1em;vertical-align:-.15em}
+/* pestañas de región */
+.tabs .tab{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:22px;font:700 15px Georgia,serif;color:#ffe9a8;background:linear-gradient(#5a3d1c,#2a1a0a)!important;border:2.5px solid #120a03!important;box-shadow:0 0 0 2px #e2c06a,0 4px 0 #120a03!important;margin:2px 3px 6px}
+.tabs .tab.on{background:linear-gradient(#ffe27a,#e2b13e 55%,#a8741a)!important;color:#3a2004;text-shadow:0 1px 0 #fff8;box-shadow:0 0 0 2px #fff2b8,0 4px 0 #6a4510,0 0 14px #ffc83a88!important}
+.tabs .tab[disabled]{opacity:.5;filter:grayscale(.6)}
+.tab .ic{width:15px;height:15px}
+/* panel lateral de misión */
+.cside{background:repeating-linear-gradient(90deg,#ffffff05 0 1px,#0000 1px 7px),linear-gradient(#3a2813,#1b1008)!important;border:3px solid #120a03!important;box-shadow:0 0 0 2.5px #e2c06a,inset 0 0 24px #000a,0 8px 16px #000a!important;border-radius:16px!important}
+.cside h3{font:700 15px Georgia,serif;letter-spacing:2px;text-transform:uppercase;color:#e2c06a}
+.cside>b{font:900 22px Georgia,serif;color:#ffe9a8;text-shadow:0 2px 0 #000}
+.drows .dsel{border-radius:22px;border:2.5px solid #120a03!important;background:linear-gradient(#4a3318,#24160a)!important;box-shadow:0 0 0 2px #e2c06a77,inset 0 2px 4px #ffffff22!important;color:#ffe9a8}
+.drows .dsel span{font-weight:700;letter-spacing:.5px}
+.drows .dsel small{display:inline-flex;align-items:center;gap:3px}.drows .dsel small .coin,.sub .coin{width:12px;height:12px;display:inline-block;vertical-align:-1px}
+.drows .dsel.on{background:linear-gradient(#ffe27a,#e2b13e 55%,#a8741a)!important;color:#3a2004;box-shadow:0 0 0 2.5px #fff2b8,0 0 14px #ffc83a99!important}
+.drows .dsel.on em{color:#5a3a08}
+.cnode.next .face{animation:nodePulse 1.4s ease-in-out infinite}
+@keyframes nodePulse{50%{filter:drop-shadow(0 0 10px #ffd24a)}}
+.cBar{display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.cBar .gbtn{min-width:150px}
+/* tienda */
+.shop{width:100%;gap:14px}
+.shopitem{display:flex;align-items:center;gap:14px;padding:12px 16px 12px 12px!important;border-radius:16px!important;background:linear-gradient(#4a3318,#24160a)!important;border:3px solid #120a03!important;box-shadow:0 0 0 2.5px #e2c06a,0 6px 12px #000a,inset 0 3px 6px #ffffff22!important}
+.shopitem .si{flex:none;display:flex;width:62px;height:62px;border-radius:50%;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 28%,#7a5428,#2a1a0a 75%);box-shadow:inset 0 0 0 3px #e2c06a,inset 0 -6px 8px #0008}
+.shopitem .si .ic{width:34px;height:34px;color:#ffe9a8;filter:drop-shadow(0 2px 2px #000a)}
+.shopitem .sbody{flex:1;text-align:left;display:flex;flex-direction:column;gap:3px}
+.shopitem .sbody b{font:900 19px Georgia,serif;color:#ffe9a8;text-shadow:0 2px 0 #000}.shopitem small{color:#cdbb92}
+.pips{display:flex;gap:6px;margin-top:4px}
+.pips i{flex:1;max-width:46px;height:12px;border-radius:6px}
+button.buy{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:96px;min-height:50px;padding:6px 14px;border-radius:26px;font:900 19px Georgia,serif;color:#3a2004;text-shadow:0 1px 0 #fff8;
+  background:linear-gradient(#ffe27a,#e2b13e 55%,#a8741a)!important;border:3px solid #120a03!important;box-shadow:0 0 0 2.5px #fff2b8,0 5px 0 #6a4510,0 8px 12px #000a!important}
+button.buy:active{transform:translateY(3px)}
+button.buy .coin{width:18px;height:18px}
+button.buy[disabled]{background:linear-gradient(#6a6a6a,#333)!important;color:#bbb;text-shadow:none;box-shadow:0 0 0 2.5px #8a8a8a,0 5px 0 #111!important;opacity:.85}
+@media(max-width:640px){.gBanner h3{padding:8px 22px;font-size:20px}.shopitem .si{width:50px;height:50px}.shopitem .si .ic{width:28px;height:28px}}
