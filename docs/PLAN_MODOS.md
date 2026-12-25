@@ -65,3 +65,7 @@ Selector de reglas pasa de uno a **varios** interruptores (Imperio y Reserva lim
 
 Fase 0 → 1 → 2 → 3 → 4 → 5 → 6. Cada fase termina con: `node --check`, pruebas de `tests/` (más una prueba nueva por fase), captura de pantalla, commit en `main`, actualización del artefacto y de `docs/MODOS.md`.
 La Fase 6 va al final porque reutiliza el formato y el editor de la Fase 5.
+
+## Registro de avance
+
+- **Fase 0 (hecha):** `G.humans`, `G.me`, `G.team`, `isHuman()` y `allied()`. Entrada/UI usa `G.me`; combate, torres, IA y llegada de ejércitos respetan aliados; `checkEnd` admite `cfg.versus` (último equipo en pie, `G.winner`). Quedan `owner === 1` a propósito solo en lo específico de un modo (pasos del tutorial, reliquias/bonos, Supervivencia). Prueba: `tests/phase0.js`.

@@ -258,8 +258,9 @@ function newGame(cfg) {
     owners: {}, time: 0, paused: false, speed: 1, selected: new Set(), pct: 0.5,
     demo: !!cfg.demo, over: null, passive: !!cfg.passive, tut: cfg.mode === 'tutorial' ? { step: -1 } : null, terrDirty: true, parts: [], aiTimers: {}, drag: null, mouse: { x: 0, y: 0 }, fx: [],
   };
+  G.humans = new Set(cfg.humans || [1]); G.me = [...G.humans][0]; G.team = cfg.teams || {}; // reinos controlados por personas, reino activo en la entrada y equipos (reino -> id de equipo)
   for (let o = 1; o <= cfg.enemies + 1; o++) {
-    G.owners[o] = { gold: (cfg.gold || 0) + 30, ai: o !== 1, alive: true, diff: cfg.diffs && cfg.diffs[o] !== undefined ? cfg.diffs[o] : cfg.diff };
+    G.owners[o] = { gold: (cfg.gold || 0) + 30, ai: !G.humans.has(o), alive: true, diff: cfg.diffs && cfg.diffs[o] !== undefined ? cfg.diffs[o] : cfg.diff };
     G.aiTimers[o] = Math.random() * 2;
   }
   const sv = loadSave();
@@ -286,7 +287,7 @@ function newGame(cfg) {
   if (!cfg.demo) { Sound.music('game'); Sound.horn(); }
   G.seaEdges = G.edges.filter((e) => e[3]); G.seaSet = new Set(); for (const [a, b] of G.seaEdges) { G.seaSet.add(a + '-' + b); G.seaSet.add(b + '-' + a); }
   G.bgBuilt = false; cam.z = 1; resize(); // ajusta el lienzo al nuevo ancho del mundo y construye el fondo
-  if (cfg.world) { const home = G.nodes.find((n) => n.owner === 1) || G.nodes[0]; cam.z = Math.max(camBounds().minZ, Math.min(1, camBounds().maxZ)); cam.x = home.x - cv.clientWidth / cam.z / 2; cam.y = home.y - cv.clientHeight / cam.z / 2; clampCam(); }
+  if (cfg.world) { const home = G.nodes.find((n) => n.owner === G.me) || G.nodes[0]; cam.z = Math.max(camBounds().minZ, Math.min(1, camBounds().maxZ)); cam.x = home.x - cv.clientWidth / cam.z / 2; cam.y = home.y - cv.clientHeight / cam.z / 2; clampCam(); }
   $('#camUI').classList.toggle('hidden', !cfg.world);
   showHud(true);
   if (!cfg.demo) { G.speed = OPTS.speed || 1; $('#btnSpeed').textContent = 'x' + G.speed; }
@@ -315,8 +316,10 @@ function shortestPath(from, to) {
 const rule = (k) => !!(G && G.rules && G.rules[k]); // ¿está activa esta regla extra?
 function nodeCap(n) { return TYPES[n.type].cap[n.lvl - 1]; }
 const PROD_SCALE = 0.5; // regeneración más lenta que la medida en el original (pedido del usuario): los edificios de nivel alto eran casi imposibles de conquistar
-function nodeProd(n) { return PROD_SCALE * TYPES[n.type].prod[n.lvl - 1] * (G.bonus && n.owner === 1 ? 1 + G.bonus.prod : 1); }
-function nodeDef(n) { return TYPES[n.type].def * (G.bonus && n.owner === 1 ? 1 + G.bonus.def : 1) * (1 + 0.4 * (n.wall || 0)); }
+const isHuman = (o) => !!G && !!G.humans && G.humans.has(+o); // ¿lo controla una persona?
+const allied = (a, b) => +a === +b || !!(G && G.team && G.team[a] !== undefined && G.team[a] === G.team[b]); // mismo reino o mismo equipo
+function nodeProd(n) { return PROD_SCALE * TYPES[n.type].prod[n.lvl - 1] * (G.bonus && isHuman(n.owner) ? 1 + G.bonus.prod : 1); }
+function nodeDef(n) { return TYPES[n.type].def * (G.bonus && isHuman(n.owner) ? 1 + G.bonus.def : 1) * (1 + 0.4 * (n.wall || 0)); }
 function upgradeCost(n) { return Math.floor(n.troops / 2); } // como en el original: cuesta la mitad de las tropas
 
 function sendArmy(from, toId, frac) {
@@ -327,7 +330,7 @@ function sendArmy(from, toId, frac) {
   const count = Math.floor(src.troops * frac);
   if (count < 1) return false;
   src.troops -= count;
-  const mine = src.owner === 1;
+  const mine = isHuman(src.owner);
   G.armies.push({ owner: src.owner, count, path: sp.path, seg: 0, pos: 0, x: src.x, y: src.y,
     spd: (src.type === 'stable' ? 2 : 1) * (G.cfg.world ? 1.8 : 1) * (mine ? G.mods.speed : 1), pow: (src.type === 'armory' ? 2 : 1) * (mine ? G.mods.str : 1), fast: src.type === 'stable', gold: src.type === 'armory' });
   return true;
@@ -343,7 +346,7 @@ function upgradeNode(n) {
 }
 function finishUpgrade(n) {
   n.up = 0; n.lvl++; n.pop = 0.5; G.terrDirty = true;
-  addFx(n.x, n.y, '▲', '#ffe27a'); celebrate(n.x, n.y, '#ffd24a'); if (n.owner === 1) Sound.up();
+  addFx(n.x, n.y, '▲', '#ffe27a'); celebrate(n.x, n.y, '#ffd24a'); if (isHuman(n.owner)) Sound.up();
 }
 
 // ── Efectos de impacto: sacudida de pantalla, vibración y viñeta de daño ──
@@ -379,15 +382,15 @@ function addFx(x, y, text, color) { G.fx.push({ x, y, text, color, t: 0 }); }
 function stats() { return (G.stats = G.stats || { killed: 0, lost: 0, cap: 0, blost: 0 }); }
 function arrive(a, node) {
   const last = a.seg + 1 >= a.path.length - 1;
-  if (node.owner === a.owner) {
+  if (allied(node.owner, a.owner)) { // propio o aliado: refuerza
     if (last) { node.troops += a.count; node.pop = 0.3; return true; }
     return false; // sigue de paso
   }
   const def = nodeDef(node), defPow = node.troops * def, prevTroops = node.troops, pw = a.pow || 1, atk = a.count * pw;
   node.hit = 0.4; node.fight = 1.1; burst(node.x, node.y + 4, true); Sound.clash();
-  if (a.owner === 1 || node.owner === 1) {
+  if (isHuman(a.owner) || isHuman(node.owner)) {
     const S = stats(), win = atk > defPow, deadAtk = win ? defPow / pw : a.count, deadDef = win ? prevTroops : atk / def;
-    if (a.owner === 1) { S.killed += deadDef; S.lost += deadAtk; if (win) S.cap++; } else { S.killed += deadAtk; S.lost += deadDef; if (win) S.blost++; }
+    if (isHuman(a.owner)) { S.killed += deadDef; S.lost += deadAtk; if (win) S.cap++; } else { S.killed += deadAtk; S.lost += deadDef; if (win) S.blost++; }
   }
   if (G.rules) { const win0 = atk > defPow; hospitalRecover(a.owner, win0 ? defPow / pw : a.count); hospitalRecover(node.owner, win0 ? prevTroops : atk / def); }
   if (atk > defPow) {
@@ -401,7 +404,7 @@ function arrive(a, node) {
     addFx(node.x + 24, node.y - 6, '-' + Math.round(prevTroops), '#ff6b5a');
     celebrate(node.x, node.y, OWNER_COLOR[a.owner]);
     emit('ring', node.x, node.y + 14, { life: 0.7, col: OWNER_COLOR[a.owner], size: 18 }); emit('ring', node.x, node.y + 14, { life: 1, col: '#fff', size: 34 });
-    if (a.owner === 1) { Sound.capture(); impact(5 + Math.min(4, node.lvl), 0.32, 22); } else if (prevOwner === 1) { Sound.lose(); impact(8, 0.45, [40, 40, 60]); G.hurt = performance.now(); }
+    if (isHuman(a.owner)) { Sound.capture(); impact(5 + Math.min(4, node.lvl), 0.32, 22); } else if (isHuman(prevOwner)) { Sound.lose(); impact(8, 0.45, [40, 40, 60]); G.hurt = performance.now(); }
   } else {
     node.troops = Math.max(0, (defPow - atk) / def);
     addFx(node.x + 24, node.y - 6, '-' + Math.round(atk / def), '#ff6b5a');
@@ -430,7 +433,7 @@ function imperioTick(dt) {
     if (!n.owner || (G.surv && n.owner === 2)) continue;
     const cap = nodeCap(n), full = n.troops >= cap - 0.05;
     n.fullT = full ? (n.fullT || 0) + dt : 0; n.xfer = Math.max(0, (n.xfer || 0) - dt);
-    if (rule('mines') && n.type === 'mine' && n.owner === 1) inc += 0.4 * n.lvl;
+    if (rule('mines') && n.type === 'mine' && isHuman(n.owner)) inc += 0.4 * n.lvl;
     if (rule('autolevel') && full && n.fullT > 1.5 && n.lvl < MAX_LVL && !(n.up > 0)) { // sube de nivel solo (gratis) cuando está lleno
       n.up = UPGRADE_TIME; n.fullT = 0; addFx(n.x, n.y, '▲ auto', '#ffe27a'); n.pop = 0.3; continue;
     }
@@ -454,7 +457,7 @@ function imperioTick(dt) {
   }
 }
 const wallBtnPos = (n) => { const b = upBtnPos(n); return { x: b.x + 27, y: b.y }; };
-const wallBtnOn = (n) => rule('walls') && n.owner === 1 && (n.wall || 0) < 2 && !G.over && (G.selected.has(n.id) || Math.hypot(G.mouse.x - n.x, G.mouse.y - n.y) < 58);
+const wallBtnOn = (n) => rule('walls') && n.owner === G.me && (n.wall || 0) < 2 && !G.over && (G.selected.has(n.id) || Math.hypot(G.mouse.x - n.x, G.mouse.y - n.y) < 58);
 function wallBtnAt(x, y) { for (const n of G.nodes) if (wallBtnOn(n)) { const b = wallBtnPos(n); if (Math.hypot(b.x - x, b.y - y) < (IS_TOUCH ? 28 : 14)) return n; } return null; }
 function buildWall(n) {
   const cost = WALL_COST[n.wall || 0], s = loadSave();
@@ -475,7 +478,7 @@ function update(dt) {
   if (G.rules) imperioTick(dt);
   for (const nd of G.nodes) {
     if (!nd.owner || (G.surv && nd.owner === 2)) continue;
-    const cap = nodeCap(nd), pr = nodeProd(nd) * (nd.owner === 1 && G.haste > 0 ? 2 : 1);
+    const cap = nodeCap(nd), pr = nodeProd(nd) * (isHuman(nd.owner) && G.haste > 0 ? 2 : 1);
     if (nd.troops < cap) {
       let inc = pr * dt;
       if (G.rules && G.rules.limited) { const ow = G.owners[nd.owner]; inc = Math.min(inc, Math.max(0, ow.reserve)); ow.reserve -= Math.min(inc, cap - nd.troops); } // Soldados Limitados: cada soldado nuevo sale de la reserva
@@ -508,7 +511,7 @@ function update(dt) {
     if (!shooter(n) || !n.owner) continue;
     n.cd = (n.cd || 0) - dt; if (n.cd > 0) continue;
     const r = towerRange(n); let tgt = null, bd = r;
-    for (const a of G.armies) { if (a.owner === n.owner || a.count <= 0) continue; const d = Math.hypot(a.x - n.x, a.y - (n.y + 16)); if (d < bd) { bd = d; tgt = a; } }
+    for (const a of G.armies) { if (allied(a.owner, n.owner) || a.count <= 0) continue; const d = Math.hypot(a.x - n.x, a.y - (n.y + 16)); if (d < bd) { bd = d; tgt = a; } }
     if (!tgt) { n.cd = 0.15; continue; }
     if (n.type === 'archers') { n.cd = 0.55 * Math.pow(0.78, n.lvl - 1); tgt.count -= 0.8 + 0.25 * (n.lvl - 1); } else { n.cd = 1.1 * Math.pow(0.7, n.lvl - 1); tgt.count -= 1 + 0.3 * (n.lvl - 1); }
     Sound.arrow();
@@ -518,11 +521,11 @@ function update(dt) {
   // Choques en el camino
   for (let i = 0; i < G.armies.length; i++) for (let j = i + 1; j < G.armies.length; j++) {
     const a = G.armies[i], b = G.armies[j];
-    if (a.count <= 0 || b.count <= 0 || a.owner === b.owner) continue;
+    if (a.count <= 0 || b.count <= 0 || allied(a.owner, b.owner)) continue;
     if (Math.hypot(a.x - b.x, a.y - b.y) < 9) {
       const pa = a.count * (a.pow || 1), pb = b.count * (b.pow || 1), d = Math.min(pa, pb);
       a.count -= d / (a.pow || 1); b.count -= d / (b.pow || 1);
-      if (a.owner === 1 || b.owner === 1) { const S = stats(); const mine = a.owner === 1 ? a : b, theirs = a.owner === 1 ? b : a; S.killed += d / (theirs.pow || 1); S.lost += d / (mine.pow || 1); }
+      if (isHuman(a.owner) || isHuman(b.owner)) { const S = stats(); const mine = isHuman(a.owner) ? a : b, theirs = isHuman(a.owner) ? b : a; S.killed += d / (theirs.pow || 1); S.lost += d / (mine.pow || 1); }
       addFx((a.x + b.x) / 2, (a.y + b.y) / 2 - 12, '⚔', '#fff'); burst((a.x + b.x) / 2, (a.y + b.y) / 2, false);
     }
   }
@@ -581,7 +584,7 @@ function hillTick(dt) {
   const h = G.nodes.find((n) => n.hill);
   if (!h || !h.owner) return;
   G.hillTime[h.owner] += dt;
-  if (G.hillTime[h.owner] >= G.goal) endGame(h.owner === 1);
+  if (G.hillTime[h.owner] >= G.goal) endGame(isHuman(h.owner));
 }
 function drawMini() { // minimapa de Guerra Mundial: terreno, edificios por dueño y recuadro de la vista
   const mc = $('#mini'); if (!mc || !G || !G.mini) return;
@@ -600,7 +603,7 @@ function miniJump(e) { const mc = $('#mini'), r = mc.getBoundingClientRect(), f 
   mc.addEventListener('pointerup', () => { down = false; });
   const zc = (f) => zoomAt(f, cv.clientWidth / 2, cv.clientHeight / 2);
   $('#zIn').onclick = () => zc(1.3); $('#zOut').onclick = () => zc(1 / 1.3);
-  $('#zFit').onclick = () => { const home = G.nodes.find((n) => n.owner === 1); cam.z = camBounds().minZ; cam.x = 0; cam.y = 0; clampCam(); if (G.fitted && home) { cam.z = 1; cam.x = home.x - cv.clientWidth / 2; cam.y = home.y - cv.clientHeight / 2; clampCam(); } G.fitted = !G.fitted; };
+  $('#zFit').onclick = () => { const home = G.nodes.find((n) => n.owner === G.me); cam.z = camBounds().minZ; cam.x = 0; cam.y = 0; clampCam(); if (G.fitted && home) { cam.z = 1; cam.x = home.x - cv.clientWidth / 2; cam.y = home.y - cv.clientHeight / 2; clampCam(); } G.fitted = !G.fitted; };
 }
 function updateModeInfo() {
   const el = $('#modeInfo');
@@ -620,18 +623,22 @@ function checkEnd() {
     if (alive.length <= 1 && (G.demoEnd = (G.demoEnd || 0) + 1) > 90) startDemo();
     return;
   }
-  let aliveEnemies = 0, playerAlive = false;
+  let aliveFoes = 0, humanAlive = false; const aliveTeams = new Set();
   for (const o in G.owners) {
     let alive = G.nodes.some((n) => n.owner == o) || G.armies.some((a) => a.owner == o);
     if (alive && G.rules && G.rules.limited && G.owners[o].reserve < 1 && !G.armies.some((a) => a.owner == o && a.count > 0) && !G.nodes.some((n) => n.owner == o && n.troops >= 1)) { // sin soldados ni reserva: eliminado
-      alive = false; if (!G.owners[o].out) { G.owners[o].out = true; for (const n of G.nodes) if (n.owner == o) { n.owner = 0; n.troops = 2; } G.terrDirty = true; addFx(W / 2, 60, '🪖 ' + (+o === 1 ? 'Te quedaste sin soldados' : OWNER_NAME[o] + ' se quedó sin soldados'), '#ffd0a0'); }
+      alive = false; if (!G.owners[o].out) { G.owners[o].out = true; for (const n of G.nodes) if (n.owner == o) { n.owner = 0; n.troops = 2; } G.terrDirty = true; addFx(W / 2, 60, '🪖 ' + (isHuman(o) ? 'Te quedaste sin soldados' : OWNER_NAME[o] + ' se quedó sin soldados'), '#ffd0a0'); }
     }
     G.owners[o].alive = alive;
-    if (+o === 1) playerAlive = alive; else if (alive) aliveEnemies++;
+    if (alive) { aliveTeams.add(G.team[o] !== undefined ? 't' + G.team[o] : 'o' + o); if (isHuman(o)) humanAlive = true; else if (![...G.humans].some((h) => allied(h, o))) aliveFoes++; }
   }
-  if (!playerAlive) endGame(false);
+  if (G.cfg.versus) { // duelo entre personas: gana el último equipo en pie
+    if (aliveTeams.size <= 1) { const w = Object.keys(G.owners).find((o) => G.owners[o].alive); G.winner = w ? +w : 0; endGame(!!w && allied(G.me, w)); }
+    return;
+  }
+  if (!humanAlive) endGame(false);
   else if (G.surv) { if (G.nodes.every((n) => n.owner === 1) && !G.armies.some((a) => a.owner !== 1 && a.count > 0)) endGame(true); return; } // supervivencia: ganas al conquistar todos los edificios y vencer a la horda en pie; si no, resistes
-  else if (aliveEnemies === 0) endGame(true);
+  else if (aliveFoes === 0) endGame(true);
 }
 
 // ───────────────────────── IA ─────────────────────────
@@ -646,14 +653,14 @@ function aiThink(me, dt) {
   if (!mine.length) return;
   const ow = G.owners[me];
   // 1) Mejorar el edificio más rentable
-  const calm = (n) => !G.adj[n.id].some((e) => { const o = G.nodes[e.to]; return o.owner !== me && o.owner !== 0 && o.troops > n.troops * 0.8; });
+  const calm = (n) => !G.adj[n.id].some((e) => { const o = G.nodes[e.to]; return !allied(o.owner, me) && o.owner !== 0 && o.troops > n.troops * 0.8; });
   const ups = mine.filter((n) => canUpgrade(n) && n.troops >= nodeCap(n) * 0.9 && calm(n)).sort((a, b) => TYPES[b.type].prod[b.lvl - 1] - TYPES[a.type].prod[a.lvl - 1]);
   if (ups.length && G.time > 8) upgradeNode(ups[0]);
-  if (rule('walls') && me !== 1) { // Imperio: la IA también fortifica los edificios de la frontera con su oro
-    const wn = mine.filter((n) => (n.wall || 0) < 2 && n.troops >= 8 && G.adj[n.id].some((e) => { const o = G.nodes[e.to]; return o.owner && o.owner !== me; })).sort((a, b) => b.troops - a.troops)[0];
+  if (rule('walls') && !isHuman(me)) { // Imperio: la IA también fortifica los edificios de la frontera con su oro
+    const wn = mine.filter((n) => (n.wall || 0) < 2 && n.troops >= 8 && G.adj[n.id].some((e) => { const o = G.nodes[e.to]; return o.owner && !allied(o.owner, me); })).sort((a, b) => b.troops - a.troops)[0];
     if (wn && ow.gold >= WALL_COST[wn.wall || 0]) { ow.gold -= WALL_COST[wn.wall || 0]; wn.wall = (wn.wall || 0) + 1; wn.pop = 0.4; addFx(wn.x, wn.y, '🧱', '#d8d0c0'); }
   }
-  const hostile = (n) => n.owner !== me;
+  const hostile = (n) => !allied(n.owner, me);
   const isFront = (n) => G.adj[n.id].some((e) => hostile(G.nodes[e.to]));
   const front = mine.filter(isFront);
   // 2) Concentrar fuerzas: el excedente del interior marcha hacia la frontera
@@ -666,7 +673,7 @@ function aiThink(me, dt) {
   // 3) Atacar: reunir tropas de todos los edificios cercanos contra el mejor objetivo adyacente
   const cand = new Set();
   for (const n of front) for (const e of G.adj[n.id]) if (hostile(G.nodes[e.to])) cand.add(e.to);
-  const hillNode = G.nodes.find((n) => n.hill && n.owner !== me);
+  const hillNode = G.nodes.find((n) => n.hill && !allied(n.owner, me));
   if (hillNode) cand.add(hillNode.id); // el trono siempre es un objetivo, aunque no esté en la frontera
   let best = null;
   for (const id of cand) {
@@ -677,12 +684,12 @@ function aiThink(me, dt) {
     for (const n of mine) {
       const sp = shortestPath(n.id, id);
       if (!sp || sp.len > (G.cfg.world ? 1500 : 720)) continue;
-      const threatened = G.adj[n.id].some((e) => { const o = G.nodes[e.to]; return o.owner !== me && o.owner !== 0 && o.troops > n.troops * 0.8; });
+      const threatened = G.adj[n.id].some((e) => { const o = G.nodes[e.to]; return !allied(o.owner, me) && o.owner !== 0 && o.troops > n.troops * 0.8; });
       const a = Math.floor(n.troops * (1 - (threatened ? 0.5 : keep)));
       if (a >= 3) { srcs.push({ n, a, len: sp.len }); avail += a; }
     }
     if (avail < need) continue;
-    const val = { castle: 3, stable: 2.1, armory: 2.1, village: 1.6, tower: 1.4, mine: 1.9, archers: 1.8, hospital: 1.6, port: 2.0 }[t.type] * (t.hill ? 4 : 1) * (t.owner === 1 ? 1.15 : 1);
+    const val = { castle: 3, stable: 2.1, armory: 2.1, village: 1.6, tower: 1.4, mine: 1.9, archers: 1.8, hospital: 1.6, port: 2.0 }[t.type] * (t.hill ? 4 : 1) * (isHuman(t.owner) ? 1.15 : 1);
     const score = val / (need + 5) * 30 / (1 + srcs.reduce((s, x) => s + x.len, 0) / srcs.length / 250);
     if (!best || score > best.score) best = { id, need, srcs, score };
   }
@@ -914,15 +921,15 @@ function drawSelectionArrows(c) {
   if (!srcs.size) return;
   const t = performance.now() / 1000, bob = Math.sin(t * 6) * 3;
   for (const id of srcs) { // flechas laterales que apuntan al edificio seleccionado
-    const n = G.nodes[id]; if (!n || n.owner !== 1) continue; const sc = nodeScale(n), off = 46 * sc + 8 + bob, y = n.y + 8;
+    const n = G.nodes[id]; if (!n || n.owner !== G.me) continue; const sc = nodeScale(n), off = 46 * sc + 8 + bob, y = n.y + 8;
     arrowHead(c, n.x - off, y, 0, 11, '#ffe27a'); arrowHead(c, n.x + off, y, Math.PI, 11, '#ffe27a');
   }
   const tgt = nodeAt(G.mouse.x, G.mouse.y);
   if (!tgt) return;
-  const mine = tgt.owner === 1, col = mine ? '#7dff8a' : '#ff6b5a';
+  const mine = tgt.owner === G.me, col = mine ? '#7dff8a' : '#ff6b5a';
   let any = false;
   for (const id of srcs) {
-    const n = G.nodes[id]; if (!n || n.owner !== 1 || n.id === tgt.id) continue;
+    const n = G.nodes[id]; if (!n || n.owner !== G.me || n.id === tgt.id) continue;
     const sp = shortestPath(n.id, tgt.id); if (!sp) continue; any = true;
     const pts = sp.path.map((i) => [G.nodes[i].x, G.nodes[i].y + 10]);
     c.save(); c.setLineDash([9, 7]); c.lineDashOffset = -t * 30; c.lineWidth = 4; c.strokeStyle = '#1b1208cc'; c.lineJoin = 'round';
@@ -1074,7 +1081,7 @@ function render() {
     c.strokeText(f.text, f.x, f.y - f.t * 25); c.fillText(f.text, f.x, f.y - f.t * 25); c.globalAlpha = 1;
   }
   if (G.casting === 'meteor') { c.strokeStyle = '#ff9f3a'; c.fillStyle = '#ff9f3a22'; c.lineWidth = 3; c.setLineDash([8, 6]); c.beginPath(); c.arc(G.mouse.x, G.mouse.y, 85, 0, 7); c.fill(); c.stroke(); c.setLineDash([]); }
-  if (G.casting === 'eye') { const hn = nodeAt(G.mouse.x, G.mouse.y); if (hn && hn.owner !== 1) { c.strokeStyle = '#c58bff'; c.lineWidth = 4; c.beginPath(); c.ellipse(hn.x, hn.y + 16, 52, 28, 0, 0, 7); c.stroke(); } }
+  if (G.casting === 'eye') { const hn = nodeAt(G.mouse.x, G.mouse.y); if (hn && !allied(G.me, hn.owner)) { c.strokeStyle = '#c58bff'; c.lineWidth = 4; c.beginPath(); c.ellipse(hn.x, hn.y + 16, 52, 28, 0, 0, 7); c.stroke(); } }
   if (G.hurt && performance.now() - G.hurt < 700) { const k = 1 - (performance.now() - G.hurt) / 700, cx0 = vx0 + vwu / 2, cy0 = vy0 + vhu / 2, gr = c.createRadialGradient(cx0, cy0, Math.min(vwu, vhu) * 0.35, cx0, cy0, Math.max(vwu, vhu) * 0.75); gr.addColorStop(0, 'rgba(200,20,10,0)'); gr.addColorStop(1, `rgba(200,20,10,${0.6 * k})`); c.fillStyle = gr; c.fillRect(vx0, vy0, vwu, vhu); }
   if (G.flash && performance.now() - G.flash < 350) { c.fillStyle = `rgba(255,240,200,${0.55 * (1 - (performance.now() - G.flash) / 350)})`; c.fillRect(vx0, vy0, vwu, vhu); }
   if (G.paused && !G.over) {
@@ -1098,7 +1105,7 @@ function nodeAt(x, y) {
 }
 // Botón de mejora flotante sobre el edificio (como el original): flecha que aparece si se puede mejorar
 function upBtnPos(n) { const sc = nodeScale(n), fp = Art.flagPos(n.type, n.lvl); return { x: n.x + (fp[0] - 55) * sc, y: n.y + 16 + (fp[1] - 84) * sc - 30 }; }
-const upBtnOn = (n) => n.owner === 1 && canUpgrade(n);
+const upBtnOn = (n) => n.owner === G.me && canUpgrade(n);
 function upBtnAt(x, y) {
   if (!G) return null;
   for (const n of G.nodes) if (upBtnOn(n)) { const b = upBtnPos(n); if (Math.hypot(b.x - x, b.y - y) < (IS_TOUCH ? 30 : 16)) return n; }
@@ -1109,7 +1116,7 @@ function sendSelected(targetId) {
   let sent = false;
   for (const id of G.selected) {
     const n = G.nodes[id];
-    if (n.owner === 1 && n.id !== targetId && sendArmy(n, targetId, G.pct)) sent = true;
+    if (n.owner === G.me && n.id !== targetId && sendArmy(n, targetId, G.pct)) sent = true;
   }
   if (sent) { Sound.send(); G.selected.clear(); } // como en el original: tras enviar, hay que volver a seleccionar
   return sent;
@@ -1135,7 +1142,7 @@ cv.addEventListener('pointerdown', (e) => {
   }
   if (G.casting) { G.pdown = { x: p.x, y: p.y, node: n }; return; }
   G.pdown = { x: p.x, y: p.y, node: n };
-  if (n && n.owner === 1) { G.drag = { from: n.id }; G.dragSel = new Set([n.id]); }
+  if (n && n.owner === G.me) { G.drag = { from: n.id }; G.dragSel = new Set([n.id]); }
 });
 cv.addEventListener('pointermove', (e) => {
   if (!G) return;
@@ -1148,7 +1155,7 @@ cv.addEventListener('pointermove', (e) => {
     if (G.pan.moved || Math.hypot(dx, dy) > 7) { G.pan.moved = true; G.drag = null; G.dragSel = null; cam.x = G.pan.cx - dx / cam.z; cam.y = G.pan.cy - dy / cam.z; clampCam(); }
   }
   G.mouse = toWorld(e);
-  if (G.drag && G.dragSel) { const h = nodeAt(G.mouse.x, G.mouse.y); if (h && h.owner === 1) G.dragSel.add(h.id); } // al arrastrar sobre tus edificios se van sumando
+  if (G.drag && G.dragSel) { const h = nodeAt(G.mouse.x, G.mouse.y); if (h && h.owner === G.me) G.dragSel.add(h.id); } // al arrastrar sobre tus edificios se van sumando
 });
 cv.addEventListener('pointerup', (e) => {
   ptrs.delete(e.pointerId); if (G && ptrs.size < 2) G.pinch = 0;
@@ -1162,12 +1169,12 @@ cv.addEventListener('pointerup', (e) => {
   if (drag && moved) {
     // los edificios tuyos por los que pasó el arrastre se seleccionan todos; si termina en otro edificio, atacan/refuerzan juntos
     const base = G.selected.has(drag.from) ? [...G.selected] : [];
-    G.selected = new Set([...base, ...passed, drag.from].filter((id) => G.nodes[id].owner === 1));
+    G.selected = new Set([...base, ...passed, drag.from].filter((id) => G.nodes[id].owner === G.me));
     if (n && n.id !== drag.from) sendSelected(n.id);
   } else if (n) {
-    if (n.owner === 1) {
+    if (n.owner === G.me) {
       const now = performance.now(), dbl = lastTap.id === n.id && now - lastTap.t < 380; lastTap = { id: n.id, t: now };
-      if (dbl && [...G.selected].some((id) => id !== n.id && G.nodes[id].owner === 1)) { // doble clic: movilizar tropas hacia este edificio
+      if (dbl && [...G.selected].some((id) => id !== n.id && G.nodes[id].owner === G.me)) { // doble clic: movilizar tropas hacia este edificio
         G.selected.delete(n.id); sendSelected(n.id); G.selected.clear(); lastTap = { id: -1, t: 0 };
       } else { G.selected.has(n.id) ? G.selected.delete(n.id) : (G.selected.add(n.id), Sound.select()); }
     }
@@ -1215,7 +1222,7 @@ function castSpell(id) {
   if (G.casting === id) { G.casting = null; spellMarks(); return; }
   if ((G.spCd[id] || 0) > 0) { toast(`${sp.name}: recarga ${Math.ceil(G.spCd[id])} s`); return; }
   if (wallet() < spCost(sp)) { toast(`Necesitas ${spCost(sp)} de oro (tienes ${wallet()}). Gana oro completando niveles.`); return; }
-  if (id === 'haste') { spendSpell(sp, () => { G.haste = 20; toast('⚡ ¡Frenesí! Producción x2 durante 20 s'); for (const n of G.nodes) if (n.owner === 1) { n.pop = 0.5; emit('ring', n.x, n.y + 16, { life: 0.8, col: '#ffe27a', size: 14 }); } }); return; }
+  if (id === 'haste') { spendSpell(sp, () => { G.haste = 20; toast('⚡ ¡Frenesí! Producción x2 durante 20 s'); for (const n of G.nodes) if (n.owner === G.me) { n.pop = 0.5; emit('ring', n.x, n.y + 16, { life: 0.8, col: '#ffe27a', size: 14 }); } }); return; }
   G.casting = id; G.selected.clear(); updateInfo(); toast(id === 'eye' ? '👁 Toca un edificio enemigo (Esc o ✖ cancela)' : '☄️ Toca la zona del impacto (Esc o ✖ cancela)'); spellMarks();
 }
 const spCost = (sp) => Math.round(sp.cost * ((G && G.spDisc) || 1));
@@ -1224,13 +1231,13 @@ function applySpellAt(p) {
   const id = G.casting, sp = SPELLS.find((s) => s.id === id);
   if (id === 'eye') {
     const n = nodeAt(p.x, p.y);
-    if (!n || n.owner === 1) { toast('Elige un edificio enemigo o neutral'); return; }
+    if (!n || allied(G.me, n.owner)) { toast('Elige un edificio enemigo o neutral'); return; }
     spendSpell(sp, () => { impact(4, 0.25, 20); const loss = Math.max(4, Math.floor(n.troops / 2)); n.troops = Math.max(0, n.troops - loss); n.hit = 0.5; addFx(n.x, n.y - 14, '👁 −' + loss, '#d9a8ff'); for (let i = 0; i < 3; i++) emit('ring', n.x, n.y + 14, { life: 0.9, col: '#c58bff', size: 8 + i * 8 }); burst(n.x, n.y, true); });
   } else if (id === 'meteor') {
     spendSpell(sp, () => {
       const R = 85; G.flash = performance.now(); impact(14, 0.6, [30, 30, 80]);
-      for (const a of G.armies) if (a.owner !== 1 && Math.hypot(a.x - p.x, a.y - p.y) < R) { addFx(a.x, a.y - 10, '☠', '#fff'); burst(a.x, a.y, false); a.count = 0; }
-      for (const n of G.nodes) if (n.owner !== 1 && Math.hypot(n.x - p.x, n.y - p.y) < R) { const loss = Math.floor(n.troops * 0.4); n.troops -= loss; n.hit = 0.5; addFx(n.x, n.y - 14, '−' + loss, '#ffb04a'); }
+      for (const a of G.armies) if (!allied(G.me, a.owner) && Math.hypot(a.x - p.x, a.y - p.y) < R) { addFx(a.x, a.y - 10, '☠', '#fff'); burst(a.x, a.y, false); a.count = 0; }
+      for (const n of G.nodes) if (!allied(G.me, n.owner) && Math.hypot(n.x - p.x, n.y - p.y) < R) { const loss = Math.floor(n.troops * 0.4); n.troops -= loss; n.hit = 0.5; addFx(n.x, n.y - 14, '−' + loss, '#ffb04a'); }
       for (let i = 0; i < 3; i++) { emit('ring', p.x, p.y, { life: 0.9, col: '#ff9f3a', size: 14 + i * 14 }); burst(p.x + (Math.random() - 0.5) * 50, p.y + (Math.random() - 0.5) * 30, true); }
     });
   }
@@ -1246,10 +1253,10 @@ function setPct(p) {
 }
 function togglePause() { if (G && !G.over) { G.paused = !G.paused; setIco($('#btnPause'), G.paused ? 'play' : 'pause'); } }
 function cycleSpeed() { if (!G) return; G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('#btnSpeed').textContent = 'x' + G.speed; }
-function selectAll() { G.selected = new Set(G.nodes.filter((n) => n.owner === 1).map((n) => n.id)); updateInfo(); }
+function selectAll() { G.selected = new Set(G.nodes.filter((n) => n.owner === G.me).map((n) => n.id)); updateInfo(); }
 function upgradeSelected() {
   let any = false;
-  for (const id of G.selected) { const n = G.nodes[id]; if (n.owner === 1 && upgradeNode(n)) any = true; }
+  for (const id of G.selected) { const n = G.nodes[id]; if (n.owner === G.me && upgradeNode(n)) any = true; }
   if (any) { Sound.up(); G.terrDirty = true; } else toast('Necesita la mitad de su capacidad en tropas (y no estar mejorándose ni al nivel máximo)');
   updateInfo();
 }
@@ -1267,7 +1274,7 @@ function updatePower() {
 }
 function updateInfo() {
   if (!G) return;
-  const sel = [...G.selected].map((id) => G.nodes[id]).filter((n) => n.owner === 1);
+  const sel = [...G.selected].map((id) => G.nodes[id]).filter((n) => n.owner === G.me);
   const info = $('#info');
   info.classList.toggle('faded', !sel.length && G.time > 30 && !G.tut && !G.demo); // la pista se oculta cuando ya sabes jugar
   if (!sel.length) info.textContent = 'Toca tus edificios para seleccionarlos y luego un destino. Arrastra sobre varios edificios tuyos y suelta en el objetivo para atacar con todos; doble clic sobre uno tuyo para reforzarlo.';
