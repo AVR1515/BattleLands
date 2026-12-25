@@ -655,7 +655,7 @@
   Art.wall = function (lvl, big) {
     const key = 'wall' + lvl + (big ? 'B' : 'S');
     if (this.sprites[key]) return this.sprites[key];
-    const SS = 1.5, k = this.K * SS, rx = big ? 64 : 50, ry = rx * 0.5, h = lvl >= 2 ? 25 : 17, top = h + 22, pad = 18;
+    const SS = 1.5, k = this.K * SS, rx = big ? 82 : 66, ry = rx * 0.5, h = lvl >= 2 ? 25 : 17, top = h + 22, pad = 18;
     const w = Math.ceil(2 * rx + 2 * pad + 20), hh = Math.ceil(2 * ry + top + 2 * pad), cx = w / 2, cy = hh - ry - pad;
     const R = rngf(hash(key));
     const base = lvl >= 2 ? [186, 180, 166] : [166, 158, 142], dark = 'rgba(38,30,20,.4)';

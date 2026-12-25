@@ -27,9 +27,18 @@ const { chromium } = require('playwright');
     BL.arrive({ owner: 2, count: 10, pow: 1, path: [e.id, h.id], seg: 0, pos: 0 }, h); // pierde el hospital pero el bando 1 recupera bajas si queda otro hospital
     return { arqueros: tipos.has('archers'), hospital: tipos.has('hospital'), vecino: !!v };
   });
+  const L = await p.evaluate(() => { // Soldados Limitados: la producción consume la reserva y quien se queda sin soldados es eliminado
+    BL.newGame({ mode: 'skirmish', n: 12, enemies: 1, diff: 1, neutral: 1, seed: 8, par: 1, biome: 'verde', rules: { limited: 12 } });
+    const G = BL.G; G.passive = true; const me = G.nodes.filter((n) => n.owner === 1); me.forEach((n) => (n.troops = 0));
+    for (let i = 0; i < 30 * 60; i++) BL.update(1 / 30);
+    const res = G.owners[1].reserve, ganado = me.reduce((s, n) => s + n.troops, 0);
+    return { reserva: +res.toFixed(1), ganado: +ganado.toFixed(1) };
+  });
+  const okL = L.reserva < 1 && L.ganado > 10 && L.ganado <= 12.5;
+  R.limitados = L;
   R.nuevos = H; const okH = H.arqueros && H.hospital;
   R.imperio = I; const okI = I.lvl >= 2 && I.minas >= 1;
   console.log(JSON.stringify(R));
-  const ok = okI && okH && R.orig.rules === null && !R.orig.rule && R.adv.rule && !R.adv.otra;
+  const ok = okI && okH && okL && R.orig.rules === null && !R.orig.rule && R.adv.rule && !R.adv.otra;
   console.log(ok ? 'OK' : 'FALLO', 'errores', errs); process.exit(ok && !errs.length ? 0 : 1);
 })();

@@ -53,6 +53,7 @@ const MODES = [
   { id: 'koth', name: 'Rey de la Colina', desc: 'Domina el trono', ready: true },
   { id: 'daily', name: 'Desafío diario', desc: 'Un mapa por día', ready: true },
   { id: 'conquest', name: 'Conquista del Reino', desc: 'Meta-mapa por turnos', ready: true },
+  { id: 'limitados', name: 'Soldados Limitados', desc: 'Reserva fija de soldados', ready: true },
   { id: 'imperio', name: 'Imperio', desc: 'Autonivel, murallas y edificios nuevos', ready: true },
   { id: 'rogue', name: 'Rogue-lite', desc: 'Reliquias', ready: false },
 ];
@@ -192,7 +193,7 @@ function newGame(cfg) {
   G.mods = { speed: 1 + 0.12 * (sv.speedLv || 0), str: 1 + 0.1 * (sv.strLv || 0) };
   G.haste = 0; G.spCd = {}; G.casting = null;
   G.bonus = cfg.bonus || null;
-  G.rules = cfg.rules || null; // reglas extra de los modos avanzados; null = Modo Original (idéntico al juego de referencia)
+  G.rules = cfg.rules || null; if (G.rules && G.rules.limited) for (const o in G.owners) G.owners[o].reserve = G.rules.limited; // reglas extra de los modos avanzados; null = Modo Original (idéntico al juego de referencia)
   if (G.bonus) { // bonos permanentes de las regiones conquistadas
     G.owners[1].gold += G.bonus.gold || 0;
     const home = G.nodes.find((n) => n.owner === 1 && n.type === 'castle'); if (home) home.troops += G.bonus.troops || 0;
@@ -376,7 +377,11 @@ function update(dt) {
   for (const nd of G.nodes) {
     if (!nd.owner || (G.surv && nd.owner === 2)) continue;
     const cap = nodeCap(nd), pr = nodeProd(nd) * (nd.owner === 1 && G.haste > 0 ? 2 : 1);
-    if (nd.troops < cap) nd.troops = Math.min(cap, nd.troops + pr * dt);
+    if (nd.troops < cap) {
+      let inc = pr * dt;
+      if (G.rules && G.rules.limited) { const ow = G.owners[nd.owner]; inc = Math.min(inc, Math.max(0, ow.reserve)); ow.reserve -= Math.min(inc, cap - nd.troops); } // Soldados Limitados: cada soldado nuevo sale de la reserva
+      nd.troops = Math.min(cap, nd.troops + inc);
+    }
     else nd.troops = Math.max(cap, nd.troops - 1.0 * dt); // lo que excede la capacidad se desperdicia
   }
   for (const o in G.owners) G.owners[o].income = 0;
@@ -478,6 +483,7 @@ function hillTick(dt) {
 function updateModeInfo() {
   const el = $('#modeInfo');
   if (G.surv) { el.classList.remove('hidden'); el.textContent = `🌊 Oleada ${G.surv.wave} · próxima en ${Math.max(0, Math.ceil(G.surv.next))}s · 🏁 ${G.nodes.filter((n) => n.owner === 1).length}/${G.nodes.length}`; }
+  else if (G.rules && G.rules.limited) { el.classList.remove('hidden'); el.textContent = '🪖 Reserva: ' + Object.keys(G.owners).map((o) => `${+o === 1 ? 'Tú' : OWNER_NAME[o].replace('Reino ', '')} ${Math.max(0, Math.floor(G.owners[o].reserve))}`).join(' · '); }
   else if (G.hillTime) { el.classList.remove('hidden'); el.textContent = '👑 ' + Object.keys(G.hillTime).map((o) => `${+o === 1 ? 'Tú' : OWNER_NAME[o]} ${Math.floor(G.hillTime[o])}/${G.goal}`).join(' · '); }
   else el.classList.add('hidden');
 }
@@ -494,7 +500,10 @@ function checkEnd() {
   }
   let aliveEnemies = 0, playerAlive = false;
   for (const o in G.owners) {
-    const alive = G.nodes.some((n) => n.owner == o) || G.armies.some((a) => a.owner == o);
+    let alive = G.nodes.some((n) => n.owner == o) || G.armies.some((a) => a.owner == o);
+    if (alive && G.rules && G.rules.limited && G.owners[o].reserve < 1 && !G.armies.some((a) => a.owner == o && a.count > 0) && !G.nodes.some((n) => n.owner == o && n.troops >= 1)) { // sin soldados ni reserva: eliminado
+      alive = false; if (!G.owners[o].out) { G.owners[o].out = true; for (const n of G.nodes) if (n.owner == o) { n.owner = 0; n.troops = 2; } G.terrDirty = true; addFx(W / 2, 60, '🪖 ' + (+o === 1 ? 'Te quedaste sin soldados' : OWNER_NAME[o] + ' se quedó sin soldados'), '#ffd0a0'); }
+    }
     G.owners[o].alive = alive;
     if (+o === 1) playerAlive = alive; else if (alive) aliveEnemies++;
   }
@@ -580,7 +589,7 @@ function resize() {
   cv.width = Math.round(W * kk); cv.height = Math.round(H * kk);
   cv._k = cv.width / W;
   const hud = $('#hud'); hud.style.width = W * scale + 'px'; hud.style.height = H * scale + 'px';
-  const touch2 = matchMedia('(pointer: coarse)').matches, ui = touch2 ? 1 : Math.max(1, Math.min(1.35, Math.min(window.innerWidth / 1400, window.innerHeight / 820))); // interfaz más grande en pantallas grandes
+  const touch2 = matchMedia('(pointer: coarse)').matches, ui = touch2 ? 1 : Math.max(1, Math.min(1.15, Math.min(window.innerWidth / 1400, window.innerHeight / 820))); // interfaz más grande en pantallas grandes
   document.documentElement.style.setProperty('--ui', ui.toFixed(2)); fitPin();
   const fs = Math.max(11, Math.min(18, 16 * scale)); hud.style.fontSize = fs + 'px'; hud.classList.toggle('narrow', W * scale < 700);
   if (G) buildBackground();
@@ -828,7 +837,7 @@ function render() {
     if (WL) c.drawImage(WL.front, n.x - WL.cx * wsc, n.y + 18 - WL.cy * wsc, WL.w * wsc, WL.h * wsc); // mitad delantera
     if (n.owner) { const fp = Art.flagPos(n.type, n.lvl); Art.drawFlag(c, n.x + ox + (fp[0] - 55) * sc * pp, n.y + 16 + (fp[1] - 84) * sc * pp, n.owner, performance.now() / 1000, sc * 1.1, n.id); }
     c.fillStyle = '#ffd24a'; c.strokeStyle = '#2a1a08'; c.lineWidth = 1;
-    for (let i = 0; i < n.lvl; i++) { c.beginPath(); c.arc(n.x - (n.lvl - 1) * 6 + i * 12, n.y + 45 + (n.wall ? 15 : 0), 4.2, 0, 7); c.fill(); c.stroke(); }
+    for (let i = 0; i < n.lvl; i++) { c.beginPath(); c.arc(n.x - (n.lvl - 1) * 6 + i * 12, n.y + 45 + (n.wall ? 24 : 0), 4.2, 0, 7); c.fill(); c.stroke(); }
     if (n.fight > 0) drawSwords(c, n.x, n.y + 16 - 84 * sc - 12, Math.min(1, n.fight / 0.4), sc);
     if (n.hill) {
       const pu = 0.5 + 0.5 * Math.sin(performance.now() / 300), hold = n.owner ? G.hillTime[n.owner] / G.goal : 0, cy = n.y + 16;
@@ -861,7 +870,7 @@ function render() {
       c.font = '11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff3d0'; c.fillText('🔨', b.x, b.y + 0.5);
     }
     drawGarrison(c, n, sc);
-    drawLabel(c, n, n.x, n.y + 31 + (n.wall ? 15 : 0));
+    drawLabel(c, n, n.x, n.y + 31 + (n.wall ? 24 : 0));
   }
   if (!Q.low) { // clima y nubes: se desactivan en calidad baja
     Art.drawAmbient(c, performance.now() / 1000, W, H); c.setTransform(k, 0, 0, k, 0, 0);
@@ -1328,11 +1337,11 @@ function trophyScreen() {
 }
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date());
-  const info = { survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', imperio: 'Autonivel · murallas · minas', conquest: (() => { const q = cqLoad(); return q ? `Turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `✔ Hoy: ${fmtTime(s.daily[key])}` : `🔥 Racha ${dailyStreak(s)}` };
-  const icon = { survival: '🌊', koth: '👑', daily: '📅', conquest: '🗺', imperio: '🏯', rogue: '🃏' };
+  const info = { survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', imperio: 'Autonivel · murallas · minas', limitados: 'Reserva fija', conquest: (() => { const q = cqLoad(); return q ? `Turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `✔ Hoy: ${fmtTime(s.daily[key])}` : `🔥 Racha ${dailyStreak(s)}` };
+  const icon = { survival: '🌊', koth: '👑', daily: '📅', conquest: '🗺', imperio: '🏯', limitados: '🪖', rogue: '🃏' };
   const list = MODES.filter((m) => m.id !== 'campaign' && m.id !== 'skirmish');
   screen(`<h2>Modos avanzados</h2><p class="sub">Variantes con reglas propias de BattleLands. El Modo Original (Campaña y Escaramuza) no cambia.</p><div class="grid">${list.map((m) => `<div class="card mode ${m.ready ? '' : 'soon'}" data-id="${m.id}"><span class="bi">${icon[m.id]}</span><b>${m.name}</b><small>${m.ready ? info[m.id] : 'Próximamente'}</small></div>`).join('')}</div><button id="back">Volver</button>`);
-  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen, imperio: imperioScreen })[el.dataset.id]());
+  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen, imperio: imperioScreen, limitados: limitedScreen })[el.dataset.id]());
   $('#back').onclick = menuScreen;
 }
 function survivalScreen() {
@@ -1474,6 +1483,19 @@ function missionBrief(i) {
   draw();
 }
 const IMPERIO_RULES = { autolevel: true, transfer: true, walls: true, mines: true, hospital: true };
+function limitedScreen() {
+  screen(`<h2>🪖 Soldados Limitados</h2><p class="sub">Cada reino empieza con una <b>reserva fija de soldados</b>. Tus edificios solo producen mientras te quede reserva: cada soldado nuevo sale de ella. Pierde quien se queda primero sin soldados y sin reserva. ¡Gasta tus tropas con cabeza!</p><div class="row">
+    <label>Reserva inicial<select id="sRes"><option value="60">60 (brutal)</option><option value="100">100</option><option value="150" selected>150</option><option value="250">250</option></select></label>
+    <label>Enemigos<select id="sEn"><option selected>1</option><option>2</option><option>3</option></select></label>
+    <label>Dificultad<select id="sDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
+    <label>Edificios<select id="sN"><option>10</option><option selected>14</option><option>18</option><option>22</option></select></label>
+    <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
+    <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
+  $('#go').onclick = () => {
+    hideScreen(); newGame({ mode: 'skirmish', label: 'Soldados Limitados', n: Math.max(+$('#sN').value, 2 * +$('#sEn').value + 8), enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 500, rules: { limited: +$('#sRes').value } });
+  };
+  $('#back').onclick = modesScreen;
+}
 function imperioScreen() {
   screen(`<h2>🏯 Imperio</h2><p class="sub">Reglas extra: <b>autonivel</b> (un edificio lleno mejora solo, gratis) · <b>traspaso</b> (el excedente pasa al aliado vecino más flojo) · <b>murallas</b> (🧱 defensa +40 % por nivel, cuestan oro) · <b>minas de oro</b> (neutrales; dan oro) · <b>cuartel de arqueros</b> (tiro rápido de corto alcance) · <b>hospital</b> ✚ (cura a los vecinos y recupera bajas).</p><div class="row">
     <label>Enemigos<select id="sEn"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
