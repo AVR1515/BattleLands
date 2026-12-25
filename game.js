@@ -1340,7 +1340,7 @@ function dailyScreen() {
   $('#back').onclick = modesScreen;
 }
 function helpScreen() {
-  screen(`<h2>Cómo jugar</h2>
+  screen(`<h2>Cómo jugar</h2><div class="helpcol">
     <p><b>Objetivo:</b> conquista todos los edificios enemigos. Ganas más estrellas cuanto más rápido lo logres.</p>
     <p><b>Enviar tropas:</b> toca uno de tus edificios y luego el objetivo: sale la <b>mitad</b> de sus soldados (o el % elegido). También puedes arrastrar. Si superan a la guarnición, el edificio es tuyo.</p>
     <p><b>Atacar con varios a la vez:</b> mantén pulsado uno de tus edificios y, sin soltar, pasa el ratón sobre los demás edificios tuyos que quieras sumar; suelta sobre el objetivo y todos atacan juntos.</p>
@@ -1348,7 +1348,7 @@ function helpScreen() {
     <p><b>Edificios:</b> 🏰 <b>Fortaleza</b> (defiende mejor) · 🏠 <b>Casas</b> (generan soldados) · 🗼 <b>Torre</b> (no genera; dispara a los enemigos que pasan por su círculo) · 🐎 <b>Establo</b> (tropas al doble de velocidad) · ⚔ <b>Armería</b> (tropas con doble fuerza).</p>
     <p><b>Mejorar</b> cuesta la <b>mitad de las tropas</b> del edificio y sube su capacidad y producción. Lo que excede la capacidad se pierde.</p>
     <p><b>Oro:</b> se gana al ganar niveles (más en dificultades altas). Úsalo en la 🛒 <b>Tienda</b> (velocidad y fuerza de tropas) y en <b>hechizos</b> durante la partida: 👁 Ojo maligno (Q), ☄️ Meteorito (W), ⚡ Frenesí (E).</p>
-    <p><b>Atajos:</b> Espacio pausa · 1-4 % de envío · A seleccionar todo · U mejorar · F velocidad · Esc cancelar.</p>
+    <p><b>Atajos:</b> Espacio pausa · 1-4 % de envío · A seleccionar todo · U mejorar · F velocidad · Esc cancelar.</p></div>
     <button class="big" id="back">Volver</button>`);
   $('#back').onclick = menuScreen;
 }
