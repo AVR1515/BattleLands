@@ -545,6 +545,90 @@
     fringe(c, R, 48, 16, 55);
   }
 
+
+  // ── Cuartel de arqueros (modos avanzados): fortín de troncos con atalaya, diana y carcaj ──
+  function archers(c, roof, lvl, owner, R) {
+    ground(c, R, 48, 14);
+    const bx = 26, bw = 56, wt = 56, bt = BASE - 2;
+    const plank = (x, y, w, h, base) => { for (let i = 0; i < w; i += 5) { c.fillStyle = shade(base, ((i / 5) % 2 ? -0.06 : 0.04) + (R() - 0.5) * 0.06); c.fillRect(x + i, y, Math.min(5, w - i), h); } c.strokeStyle = 'rgba(40,22,8,.5)'; c.lineWidth = 0.6; for (let i = 5; i < w; i += 5) { c.beginPath(); c.moveTo(x + i, y); c.lineTo(x + i, y + h); c.stroke(); } };
+    // atalaya lateral (a partir del nivel 2 una segunda al otro lado)
+    const lookout = (lx, ly, h) => {
+      c.fillStyle = '#5e3d1c'; c.strokeStyle = INK; c.lineWidth = 1; for (const dx of [-8, 8]) { c.fillRect(lx + dx - 1.8, ly, 3.6, h); c.strokeRect(lx + dx - 1.8, ly, 3.6, h); }
+      c.strokeStyle = '#6b4423'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(lx - 8, ly + h); c.lineTo(lx + 8, ly + h * 0.45); c.moveTo(lx + 8, ly + h); c.lineTo(lx - 8, ly + h * 0.45); c.stroke();
+      plank(lx - 12, ly - 7, 24, 8, '#9a6a3a'); c.strokeStyle = INK; c.lineWidth = 1; c.strokeRect(lx - 12, ly - 7, 24, 8);
+      c.fillStyle = '#6b4423'; for (const dx of [-11, -4, 3, 10]) { c.fillRect(lx + dx - 1, ly - 14, 2.4, 8); c.strokeRect(lx + dx - 1, ly - 14, 2.4, 8); }
+      c.strokeStyle = '#6b4423'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(lx - 12, ly - 13); c.lineTo(lx + 12, ly - 13); c.stroke();
+      const rp = () => { c.beginPath(); c.moveTo(lx - 14, ly - 20); c.lineTo(lx, ly - 34); c.lineTo(lx + 14, ly - 20); c.closePath(); };
+      c.strokeStyle = '#5e3d1c'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(lx - 10, ly - 20); c.lineTo(lx - 10, ly - 8); c.moveTo(lx + 10, ly - 20); c.lineTo(lx + 10, ly - 8); c.stroke();
+      tiles(c, rp, [lx - 14, ly - 34, lx + 14, ly - 20], roof, R, 3.2, 5); roofShade(c, rp, lx, lx - 14, lx + 14); outline(c, rp, 1.2);
+      c.fillStyle = '#d8c9a8'; c.fillRect(lx - 1.4, ly - 19, 2.8, 5); // arquero asomado
+      c.fillStyle = '#e6c9a0'; c.beginPath(); c.arc(lx, ly - 21, 2.4, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 0.7; c.stroke();
+    };
+    if (lvl >= 2) lookout(18, 46, 40);
+    if (lvl >= 4) lookout(92, 50, 36);
+    // cuerpo de troncos
+    const body = () => { c.beginPath(); c.rect(bx, wt, bw, bt - wt); };
+    c.save(); body(); c.clip(); plank(bx, wt, bw, bt - wt, '#8a5a2c'); cyl(c, bx, wt, bw, bt - wt, 0.2, 0.34); aoBottom(c, bx, bt - 12, bw, 12, 0.4);
+    c.fillStyle = '#9a9488'; c.fillRect(bx, bt - 9, bw, 9); bricks(c, bx, bt - 9, bw, 9, '#9a9488', R, 4.5, 8); c.restore(); outline(c, body, 1.4); // zócalo de piedra
+    c.fillStyle = '#4a2f16'; c.fillRect(bx, wt, 3, bt - wt); c.fillRect(bx + bw - 3, wt, 3, bt - wt);
+    // puerta y troneras
+    const dx = 54, dw = 14, dh = 20; arch(c, dx, bt, dw + 3, dh + 2); c.fillStyle = '#2e2010'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1; c.stroke();
+    arch(c, dx, bt, dw, dh); c.fillStyle = lg(c, dx - 7, 0, dx + 7, 0, '#7c512a', '#4b2f16'); c.fill(); c.strokeStyle = 'rgba(30,16,6,.6)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(dx, bt - dh); c.lineTo(dx, bt); c.stroke();
+    for (const wx of [38, 70]) { c.fillStyle = '#140c06'; c.fillRect(wx - 1.4, wt + 8, 2.8, 11); c.strokeStyle = INK; c.lineWidth = 0.7; c.strokeRect(wx - 1.4, wt + 8, 2.8, 11); c.fillRect(wx - 4, wt + 12, 8, 2.6); }
+    // emblema: flechas cruzadas
+    c.strokeStyle = '#e8dcc0'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(dx - 7, wt + 6); c.lineTo(dx + 7, wt + 15); c.moveTo(dx + 7, wt + 6); c.lineTo(dx - 7, wt + 15); c.stroke();
+    // tejado a dos aguas
+    const rp = () => { c.beginPath(); c.moveTo(bx - 7, wt + 2); c.lineTo(54, wt - 22); c.lineTo(bx + bw + 7, wt + 2); c.closePath(); };
+    tiles(c, rp, [bx - 7, wt - 22, bx + bw + 7, wt + 2], roof, R, 3.6, 5.4); roofShade(c, rp, 54, bx - 7, bx + bw + 7); outline(c, rp, 1.4);
+    const eg = c.createLinearGradient(0, wt + 2, 0, wt + 7); eg.addColorStop(0, 'rgba(0,0,0,.4)'); eg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = eg; c.fillRect(bx, wt + 2, bw, 5);
+    if (lvl >= 3) { c.strokeStyle = '#e9c54a'; c.lineWidth = 2; c.beginPath(); c.moveTo(bx - 7, wt + 2); c.lineTo(54, wt - 22); c.lineTo(bx + bw + 7, wt + 2); c.stroke(); }
+    // diana con flechas clavadas y carcaj
+    c.strokeStyle = '#5e3d1c'; c.lineWidth = 2; c.beginPath(); c.moveTo(97, bt + 1); c.lineTo(100, bt - 14); c.moveTo(106, bt + 1); c.lineTo(103, bt - 14); c.stroke();
+    for (const [r2, col] of [[9, '#e8e0cc'], [7, '#c8352a'], [5, '#e8e0cc'], [3, '#c8352a'], [1.4, '#e9c54a']]) { c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 0.7; c.beginPath(); c.arc(101.5, bt - 20, r2, 0, 7); c.fill(); if (r2 === 9) c.stroke(); }
+    c.strokeStyle = '#3a2a18'; c.lineWidth = 1; for (const [ax, ay] of [[99, -22], [104, -18], [101, -25]]) { c.beginPath(); c.moveTo(ax, bt + ay); c.lineTo(ax - 7, bt + ay - 4); c.stroke(); c.fillStyle = '#c8352a'; c.fillRect(ax - 8.5, bt + ay - 5.4, 2, 2.6); }
+    c.fillStyle = '#6b4a28'; c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.roundRect(14, bt - 14, 8, 15, 2); c.fill(); c.stroke(); c.strokeStyle = '#d8c9a8'; c.lineWidth = 1; for (const x of [16, 18.5, 21]) { c.beginPath(); c.moveTo(x, bt - 14); c.lineTo(x - 1, bt - 21); c.stroke(); }
+    hayBale(c, 24, bt + 2, 0.8);
+    if (lvl >= 3) shield(c, 36, wt + 28, 4.2, roof);
+    if (lvl >= 5) { c.fillStyle = roof; c.strokeStyle = INK; c.lineWidth = 0.9; for (const sx of [32, 76]) { c.beginPath(); c.moveTo(sx - 3.5, wt - 2); c.lineTo(sx + 3.5, wt - 2); c.lineTo(sx + 3.5, wt + 10); c.lineTo(sx, wt + 7); c.lineTo(sx - 3.5, wt + 10); c.closePath(); c.fill(); c.stroke(); } }
+    fringe(c, R, 48, 16, 55);
+  }
+
+  // ── Hospital (modos avanzados): casa encalada con cruz roja, huerto de hierbas y camilla ──
+  function hospital(c, roof, lvl, owner, R) {
+    ground(c, R, 48, 14);
+    const bx = 24, bw = 62, wt = 52, bt = BASE - 2;
+    const wing = (x, w, top) => { // ala encalada
+      const body = () => { c.beginPath(); c.rect(x, top, w, bt - top); };
+      c.save(); body(); c.clip(); bricks(c, x, top, w, bt - top, '#e6dcc2', R, 7, 13); cyl(c, x, top, w, bt - top, 0.18, 0.3); aoBottom(c, x, bt - 12, w, 12, 0.3); c.restore(); outline(c, body, 1.3);
+      c.fillStyle = '#7a5230'; c.fillRect(x, top, 3, bt - top); c.fillRect(x + w - 3, top, 3, bt - top); // vigas
+    };
+    if (lvl >= 2) { wing(8, 22, 62); const rp2 = () => { c.beginPath(); c.moveTo(4, 64); c.lineTo(19, 50); c.lineTo(34, 64); c.closePath(); }; tiles(c, rp2, [4, 50, 34, 64], roof, R, 3.2, 5); roofShade(c, rp2, 19, 4, 34); outline(c, rp2, 1.2); windowArch(c, 19, 78, 6, 9); }
+    wing(bx + (lvl >= 2 ? 6 : 0), bw - (lvl >= 2 ? 6 : 0), wt);
+    const cx0 = bx + (lvl >= 2 ? 6 : 0), cw = bw - (lvl >= 2 ? 6 : 0), mid = cx0 + cw / 2;
+    // puerta con arco y ventanas
+    const dx = mid, dw = 14, dh = 21; arch(c, dx, bt, dw + 3, dh + 2); c.fillStyle = '#3a2a1a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1; c.stroke();
+    arch(c, dx, bt, dw, dh); c.fillStyle = lg(c, dx - 7, 0, dx + 7, 0, '#8a6038', '#56351a'); c.fill(); c.strokeStyle = 'rgba(30,16,6,.6)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(dx, bt - dh); c.lineTo(dx, bt); c.stroke();
+    windowArch(c, cx0 + 11, bt - 18, 7, 11); windowArch(c, cx0 + cw - 11, bt - 18, 7, 11);
+    // cruz roja en un disco blanco sobre la puerta
+    const cy2 = wt + 17; c.fillStyle = '#fbfaf4'; c.strokeStyle = INK; c.lineWidth = 1; c.beginPath(); c.arc(mid, cy2, 8, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#d4292a'; c.fillRect(mid - 2.2, cy2 - 6, 4.4, 12); c.fillRect(mid - 6, cy2 - 2.2, 12, 4.4);
+    // tejado
+    const rp = () => { c.beginPath(); c.moveTo(cx0 - 6, wt + 2); c.lineTo(mid, wt - 24); c.lineTo(cx0 + cw + 6, wt + 2); c.closePath(); };
+    tiles(c, rp, [cx0 - 6, wt - 24, cx0 + cw + 6, wt + 2], roof, R, 3.6, 5.4); roofShade(c, rp, mid, cx0 - 6, cx0 + cw + 6); outline(c, rp, 1.4);
+    const eg = c.createLinearGradient(0, wt + 2, 0, wt + 7); eg.addColorStop(0, 'rgba(0,0,0,.4)'); eg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = eg; c.fillRect(cx0, wt + 2, cw, 5);
+    if (lvl >= 3) { c.strokeStyle = '#e9c54a'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx0 - 6, wt + 2); c.lineTo(mid, wt - 24); c.lineTo(cx0 + cw + 6, wt + 2); c.stroke(); }
+    // chimenea con humo de hierbas
+    const chx = cx0 + cw - 14; bricks(c, chx, wt - 20, 8, 22, '#bdb39a', R, 3, 4.5); c.strokeStyle = INK; c.lineWidth = 1; c.strokeRect(chx, wt - 20, 8, 22); c.fillStyle = '#8a8070'; c.fillRect(chx - 1.5, wt - 23, 11, 4);
+    // huerto de hierbas a la derecha
+    for (let i = 0; i < 3; i++) { c.fillStyle = '#5a3a1c'; c.beginPath(); c.ellipse(97, bt - 9 + i * 5, 11, 2.6, 0, 0, 7); c.fill(); for (let k = 0; k < 6; k++) { c.fillStyle = k % 3 === 0 ? '#e8e0f4' : '#4aa04a'; c.beginPath(); c.arc(88 + k * 4 + (i % 2) * 2, bt - 11 + i * 5, 1.9, 0, 7); c.fill(); } }
+    if (lvl >= 3) fence(c, 84, bt - 14, 108, bt - 14, 4, R);
+    // camilla / tienda de campaña
+    if (lvl >= 4) { c.fillStyle = '#f2ecd8'; c.strokeStyle = INK; c.lineWidth = 1; c.beginPath(); c.moveTo(4, bt + 2); c.lineTo(14, bt - 14); c.lineTo(24, bt + 2); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#d4292a'; c.fillRect(12.8, bt - 8, 2.4, 7); c.fillRect(10.8, bt - 6, 6.4, 2.4); }
+    barrel(c, 22, bt + 3, 0.7);
+    if (lvl >= 5) { for (const sx of [cx0 + 6, cx0 + cw - 6]) { c.fillStyle = '#fbfaf4'; c.strokeStyle = INK; c.lineWidth = 0.9; c.beginPath(); c.moveTo(sx - 3.5, wt + 18); c.lineTo(sx + 3.5, wt + 18); c.lineTo(sx + 3.5, wt + 30); c.lineTo(sx, wt + 27); c.lineTo(sx - 3.5, wt + 30); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#d4292a'; c.fillRect(sx - 0.9, wt + 20, 1.8, 6); c.fillRect(sx - 2.4, wt + 22, 4.8, 1.8); } }
+    fringe(c, R, 48, 16, 55);
+  }
+
   Art.flagPos = function (type, lvl) {
     if (type === 'village') return [lvl >= 4 ? 59 : 54, hutApex(lvl) - 2];
     if (type === 'tower') return [55, TOWER_APEX[lvl] - 2];
@@ -552,6 +636,8 @@
     if (type === 'farm') return [74, 34];
     if (type === 'stable') return [55, lvl >= 4 ? 0 : 40];
     if (type === 'armory') return [55, 31];
+    if (type === 'archers') return [54, 32];
+    if (type === 'hospital') return [55, 28];
     return [54, 20];
   };
 
@@ -561,7 +647,7 @@
     const SZ = 110, SS = 1.5, o = mkCanvas(Math.ceil(SZ * this.K * SS), Math.ceil(SZ * this.K * SS)), c = o.getContext('2d');
     c.scale(this.K * SS, this.K * SS);
     const R = rngf(hash(key) || 1);
-    ({ village, farm, mine, tower, castle, stable, armory })[type].call(Art, c, ROOF[owner], lvl, owner, R);
+    ({ village, farm, mine, tower, castle, stable, armory, archers, hospital })[type].call(Art, c, ROOF[owner], lvl, owner, R);
     return (this.sprites[key] = o);
   };
 

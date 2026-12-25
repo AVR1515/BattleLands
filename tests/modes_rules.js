@@ -18,8 +18,18 @@ const { chromium } = require('playwright');
     const def0 = 1; h.wall = 1; const nodeLvl = h.lvl;
     return { lvl: nodeLvl, minas: G.nodes.filter((n) => n.type === 'mine').length };
   });
+  const H = await p.evaluate(() => { // cuartel de arqueros y hospital
+    BL.newGame({ mode: 'skirmish', n: 14, enemies: 1, diff: 1, neutral: 1, seed: 5, par: 1, biome: 'verde', archers: 0.4, hospitals: 0.4, rules: { hospital: true } });
+    const G = BL.G; G.passive = true; const tipos = new Set(G.nodes.map((n) => n.type));
+    const h = G.nodes.find((n) => n.type === 'hospital'); h.owner = 1; h.troops = 5; h.lvl = 3;
+    const v = G.nodes.find((n) => n !== h && n.owner === 0 && Math.hypot(n.x - h.x, n.y - h.y) < 150); if (v) { v.owner = 1; v.troops = 0; }
+    const e = G.nodes.find((n) => n.owner === 2); h.troops = 2;
+    BL.arrive({ owner: 2, count: 10, pow: 1, path: [e.id, h.id], seg: 0, pos: 0 }, h); // pierde el hospital pero el bando 1 recupera bajas si queda otro hospital
+    return { arqueros: tipos.has('archers'), hospital: tipos.has('hospital'), vecino: !!v };
+  });
+  R.nuevos = H; const okH = H.arqueros && H.hospital;
   R.imperio = I; const okI = I.lvl >= 2 && I.minas >= 1;
   console.log(JSON.stringify(R));
-  const ok = okI && R.orig.rules === null && !R.orig.rule && R.adv.rule && !R.adv.otra;
+  const ok = okI && okH && R.orig.rules === null && !R.orig.rule && R.adv.rule && !R.adv.otra;
   console.log(ok ? 'OK' : 'FALLO', 'errores', errs); process.exit(ok && !errs.length ? 0 : 1);
 })();

@@ -18,6 +18,8 @@ const TYPES = {
   castle:  { name: 'Fortaleza', prod: [1.0, 2.0, 3.0, 4.0, 5.0],   cap: [20, 40, 60, 80, 100], def: 2.0, info: 'defensa ×2' },
   village: { name: 'Casas',     prod: [0.5, 1.0, 1.5, 2.0, 2.5], cap: [10, 20, 30, 40, 50],  def: 1.0, info: 'genera soldados' },
   mine:    { name: 'Mina de oro', prod: [0.25, 0.4, 0.55, 0.7, 0.85], cap: [10, 20, 30, 40, 50], def: 1.0, info: 'da oro (+0.4/s por nivel) y pocas tropas' }, // solo en modos avanzados
+  archers: { name: 'Cuartel de arqueros', prod: [0.3, 0.45, 0.6, 0.75, 0.9], cap: [10, 20, 30, 40, 50], def: 1.0, info: 'dispara rápido a los enemigos cercanos (alcance corto) y genera pocas tropas' }, // modos avanzados
+  hospital: { name: 'Hospital', prod: [0.2, 0.3, 0.4, 0.5, 0.6], cap: [10, 20, 30, 40, 50], def: 1.0, info: 'cura a los edificios aliados cercanos y recupera parte de las bajas' }, // modos avanzados
   tower:   { name: 'Torre',     prod: [0, 0, 0, 0, 0],         cap: [10, 20, 30, 40, 50],  def: 1.0, info: 'no genera: aloja tropas y dispara a los enemigos' },
   stable:  { name: 'Establo',   prod: [0.35, 0.5, 0.65, 0.8, 0.95], cap: [10, 20, 30, 40, 50],  def: 1.0, info: 'tus tropas salen a caballo (doble de rápidas)' },
   armory:  { name: 'Armería',   prod: [0.35, 0.5, 0.65, 0.8, 0.95], cap: [10, 20, 30, 40, 50],  def: 1.0, info: 'tus tropas salen con doble de fuerza' },
@@ -157,6 +159,8 @@ function generateMap(opts) {
     const cp = TYPES[nd.type].cap[nd.lvl - 1]; nd.troops = Math.min(cp, Math.round(cp * (opts.neutral || 1)));
   }
   if (opts.mines) for (const nd of nodes) if (!nd.owner && nd.type === 'village' && R() < opts.mines) nd.type = 'mine'; // minas de oro (Imperio)
+  if (opts.archers) for (const nd of nodes) if (!nd.owner && nd.type === 'village' && R() < opts.archers) nd.type = 'archers';
+  if (opts.hospitals) for (const nd of nodes) if (!nd.owner && nd.type === 'village' && R() < opts.hospitals) nd.type = 'hospital';
   // Garantizar al menos una granja o aldea cerca de cada castillo
   return { nodes, edges, adj, sea, decor: Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, s: 0.7 + R() * 0.8, k: R() < 0.8 ? 0 : 1 })) };
 }
@@ -276,7 +280,9 @@ function celebrate(x, y, col) {
 }
 const nodeScale = (n) => 0.66 + 0.06 * (n.lvl - 1);
 function chimney(n) { const sc = nodeScale(n); return { x: n.x + (64 - 55) * sc, y: n.y + 16 + (37 - 84) * sc }; }
-const towerRange = (n) => 80 + 25 * (n.lvl - 1); // 80 · 105 · 130 · 155 px: el círculo de tiro crece con cada mejora
+const shooter = (n) => n.type === 'tower' || n.type === 'archers';
+const HOSP_R = 130, hospRange = (n) => HOSP_R + 8 * (n.lvl - 1);
+const towerRange = (n) => n.type === 'archers' ? 62 + 14 * (n.lvl - 1) : 80 + 25 * (n.lvl - 1); // 80 · 105 · 130 · 155 px: el círculo de tiro crece con cada mejora
 function addFx(x, y, text, color) { G.fx.push({ x, y, text, color, t: 0 }); }
 
 function stats() { return (G.stats = G.stats || { killed: 0, lost: 0, cap: 0, blost: 0 }); }
@@ -292,6 +298,7 @@ function arrive(a, node) {
     const S = stats(), win = atk > defPow, deadAtk = win ? defPow / pw : a.count, deadDef = win ? prevTroops : atk / def;
     if (a.owner === 1) { S.killed += deadDef; S.lost += deadAtk; if (win) S.cap++; } else { S.killed += deadAtk; S.lost += deadDef; if (win) S.blost++; }
   }
+  if (G.rules) { const win0 = atk > defPow; hospitalRecover(a.owner, win0 ? defPow / pw : a.count); hospitalRecover(node.owner, win0 ? prevTroops : atk / def); }
   if (atk > defPow) {
     const prevOwner = node.owner;
     node.owner = a.owner; node.lvl = 1; node.up = 0; node.wall = 0; // al conquistar vuelve al nivel 1
@@ -310,6 +317,13 @@ function arrive(a, node) {
 
 // ───────── Reglas extra de los modos avanzados (Imperio). El Modo Original no pasa por aquí (G.rules === null) ─────────
 const WALL_COST = [40, 90];
+function hospitalRecover(owner, dead) { // el hospital devuelve una parte de las bajas del bando
+  if (!rule('hospital') || !owner || dead < 1) return;
+  const hs = G.nodes.filter((n) => n.owner === owner && n.type === 'hospital'); if (!hs.length) return;
+  const pct = Math.min(0.5, 0.12 * hs.reduce((s, h) => s + h.lvl, 0)), tgt = hs.sort((a, b) => a.troops / nodeCap(a) - b.troops / nodeCap(b))[0];
+  const add = Math.min(nodeCap(tgt) - tgt.troops, Math.floor(dead * pct)); if (add < 1) return;
+  tgt.troops += add; addFx(tgt.x, tgt.y - 14, '✚ +' + add, '#6fe08a');
+}
 function imperioTick(dt) {
   let inc = 0;
   for (const n of G.nodes) {
@@ -324,6 +338,14 @@ function imperioTick(dt) {
       let best = null, br = 0.6;
       for (const e of G.adj[n.id]) { const m = G.nodes[e.to]; if (m.owner !== n.owner || m.up > 0) continue; const r = m.troops / nodeCap(m); if (r < br) { br = r; best = m; } }
       n.xfer = 5; if (best && sendArmy(n, best.id, 0.5)) addFx(n.x, n.y - 10, '➜', '#9ad0ff');
+    }
+  }
+  if (rule('hospital')) for (const h of G.nodes) { // aura del hospital: los edificios aliados cercanos se recuperan más rápido
+    if (h.type !== 'hospital' || !h.owner) continue;
+    const r = hospRange(h); h.heal = (h.heal || 0) - dt;
+    for (const m of G.nodes) if (m.owner === h.owner && m !== h && m.troops < nodeCap(m) && Math.hypot(m.x - h.x, m.y - h.y) < r) {
+      m.troops = Math.min(nodeCap(m), m.troops + 0.4 * h.lvl * dt);
+      if (h.heal <= 0 && Math.random() < 0.5) { addFx(m.x + 18, m.y - 24, '✚', '#6fe08a'); h.heal = 0.5; }
     }
   }
   if (!G.demo && !G.passive && rule('mines')) { // oro de las minas
@@ -379,12 +401,13 @@ function update(dt) {
   }
   // Torres: disparan a los ejércitos enemigos dentro de su círculo
   for (const n of G.nodes) {
-    if (n.type !== 'tower' || !n.owner) continue;
+    if (!shooter(n) || !n.owner) continue;
     n.cd = (n.cd || 0) - dt; if (n.cd > 0) continue;
     const r = towerRange(n); let tgt = null, bd = r;
     for (const a of G.armies) { if (a.owner === n.owner || a.count <= 0) continue; const d = Math.hypot(a.x - n.x, a.y - (n.y + 16)); if (d < bd) { bd = d; tgt = a; } }
     if (!tgt) { n.cd = 0.15; continue; }
-    n.cd = 1.1 * Math.pow(0.7, n.lvl - 1); tgt.count -= 1 + 0.3 * (n.lvl - 1); Sound.arrow();
+    if (n.type === 'archers') { n.cd = 0.55 * Math.pow(0.78, n.lvl - 1); tgt.count -= 0.8 + 0.25 * (n.lvl - 1); } else { n.cd = 1.1 * Math.pow(0.7, n.lvl - 1); tgt.count -= 1 + 0.3 * (n.lvl - 1); }
+    Sound.arrow();
     const sc = nodeScale(n); emit('arrow', n.x, n.y + 16 - 46 * sc, { tx: tgt.x - (tgt.fx || 1) * 4, ty: tgt.y - 6, life: 0.4 });
     emit('spark', tgt.x, tgt.y - 4, { vx: (Math.random() - 0.5) * 60, vy: -40, g: 300, life: 0.3, col: '#ffe27a', size: 2 });
   }
@@ -524,7 +547,7 @@ function aiThink(me, dt) {
       if (a >= 3) { srcs.push({ n, a, len: sp.len }); avail += a; }
     }
     if (avail < need) continue;
-    const val = { castle: 3, stable: 2.1, armory: 2.1, village: 1.6, tower: 1.4, mine: 1.9 }[t.type] * (t.hill ? 4 : 1) * (t.owner === 1 ? 1.15 : 1);
+    const val = { castle: 3, stable: 2.1, armory: 2.1, village: 1.6, tower: 1.4, mine: 1.9, archers: 1.8, hospital: 1.6 }[t.type] * (t.hill ? 4 : 1) * (t.owner === 1 ? 1.15 : 1);
     const score = val / (need + 5) * 30 / (1 + srcs.reduce((s, x) => s + x.len, 0) / srcs.length / 250);
     if (!best || score > best.score) best = { id, need, srcs, score };
   }
@@ -776,7 +799,8 @@ function render() {
   c.imageSmoothingEnabled = true;
   // Alcance de las torres: el único círculo del mapa
   for (const n of G.nodes) {
-    if (n.type !== 'tower') continue;
+    if (n.type === 'hospital') { if (!n.owner) continue; const hr = hospRange(n), cy0 = n.y + 16; c.fillStyle = '#5ad87a14'; c.beginPath(); c.arc(n.x, cy0, hr, 0, 7); c.fill(); c.strokeStyle = '#5ad87a88'; c.lineWidth = 2; c.setLineDash([3, 8]); c.lineCap = 'round'; c.beginPath(); c.arc(n.x, cy0, hr, 0, 7); c.stroke(); c.setLineDash([]); continue; }
+    if (!shooter(n)) continue;
     const r = towerRange(n), col = n.owner ? OWNER_COLOR[n.owner] : '#e8e2cc', cy = n.y + 16;
     c.fillStyle = col + (n.owner ? '1c' : '12'); c.beginPath(); c.arc(n.x, cy, r, 0, 7); c.fill();
     c.strokeStyle = col + (n.owner ? 'cc' : '88'); c.lineWidth = 2.6; c.setLineDash([9, 7]); c.lineDashOffset = -performance.now() / 90; c.beginPath(); c.arc(n.x, cy, r, 0, 7); c.stroke(); c.setLineDash([]);
@@ -1449,16 +1473,16 @@ function missionBrief(i) {
   };
   draw();
 }
-const IMPERIO_RULES = { autolevel: true, transfer: true, walls: true, mines: true };
+const IMPERIO_RULES = { autolevel: true, transfer: true, walls: true, mines: true, hospital: true };
 function imperioScreen() {
-  screen(`<h2>🏯 Imperio</h2><p class="sub">Reglas extra: <b>autonivel</b> (un edificio lleno mejora solo, gratis) · <b>traspaso</b> (el excedente pasa al aliado vecino más flojo) · <b>murallas</b> (🧱 defensa +40 % por nivel, cuestan oro) · <b>minas de oro</b> (neutrales; dan oro).</p><div class="row">
+  screen(`<h2>🏯 Imperio</h2><p class="sub">Reglas extra: <b>autonivel</b> (un edificio lleno mejora solo, gratis) · <b>traspaso</b> (el excedente pasa al aliado vecino más flojo) · <b>murallas</b> (🧱 defensa +40 % por nivel, cuestan oro) · <b>minas de oro</b> (neutrales; dan oro) · <b>cuartel de arqueros</b> (tiro rápido de corto alcance) · <b>hospital</b> ✚ (cura a los vecinos y recupera bajas).</p><div class="row">
     <label>Enemigos<select id="sEn"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
     <label>Dificultad<select id="sDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
     <label>Edificios<select id="sN"><option>14</option><option selected>18</option><option>22</option><option>28</option></select></label>
     <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
     <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
   $('#go').onclick = () => {
-    hideScreen(); newGame({ mode: 'skirmish', label: 'Imperio', n: Math.max(+$('#sN').value, 2 * +$('#sEn').value + 8), enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 500, mines: 0.16, rules: IMPERIO_RULES });
+    hideScreen(); newGame({ mode: 'skirmish', label: 'Imperio', n: Math.max(+$('#sN').value, 2 * +$('#sEn').value + 8), enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 500, mines: 0.16, archers: 0.14, hospitals: 0.12, rules: IMPERIO_RULES });
   };
   $('#back').onclick = modesScreen;
 }
