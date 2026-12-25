@@ -2604,11 +2604,21 @@ document.addEventListener('pointerdown', (e) => { if (e.target.closest('button:n
 requestAnimationFrame(frame);
 
 // Exponer para pruebas automáticas
-window.BL = { puzzleScreen, startPuzzle, editorScreen, duelScreen, skirmishScreen, parseMapCode, cleanMap, Q, cam, zoomAt, clampCam, isWorld, worldMap,  rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
+window.BL = { requireOnline, puzzleScreen, startPuzzle, editorScreen, duelScreen, skirmishScreen, parseMapCode, cleanMap, Q, cam, zoomAt, clampCam, isWorld, worldMap,  rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
 
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button,.card,.cnode')) Sound.click(); }, true);
 
 // ───────────────────────── PWA: instalar en la pantalla de inicio ─────────────────────────
+// Conexión: el juego es 100 % local; solo las funciones multijugador futuras necesitan internet (requireOnline).
+function requireOnline(fn, what) { if (navigator.onLine !== false) return fn(); toast(`Sin conexión: ${what || 'esta función'} necesita internet. El resto del juego funciona sin conexión.`); }
+function netBadge() {
+  let b = document.getElementById('netBadge');
+  if (!b) { b = document.createElement('div'); b.id = 'netBadge'; b.textContent = 'Sin conexión · modo local'; document.getElementById('app').appendChild(b); }
+  b.classList.toggle('on', navigator.onLine === false);
+}
+window.addEventListener('offline', () => { netBadge(); toast('Sin conexión: puedes seguir jugando. Solo el multijugador en línea no estará disponible.'); });
+window.addEventListener('online', () => { netBadge(); toast('Conexión recuperada'); });
+netBadge();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 {
   const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;

@@ -807,3 +807,7 @@ label[hidden]{display:none!important}
 .storBar{display:flex;gap:12px;align-items:center;justify-content:flex-end;width:100%;color:#e2c06a;font:700 13px Georgia,serif}.storBar span:first-child{margin-right:auto}
 @media(max-width:700px){.storBox{flex-direction:column;text-align:center}}
 .storBar .gbtn{width:auto;min-width:150px}
+
+/* Aviso sin conexión */
+#netBadge{position:absolute;left:50%;top:calc(52px*var(--ui,1));transform:translateX(-50%);padding:3px 12px;border-radius:12px;background:#3a2410e6;border:2px solid #e2c06a;color:#ffe9c0;font:700 12px Georgia,serif;z-index:30;pointer-events:none;display:none}
+#netBadge.on{display:block}
