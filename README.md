@@ -18,12 +18,18 @@ y entra a http://localhost:8000.
 - Clic derecho sobre un edificio tuyo: reforzar con la selección.
 - `Espacio` pausa · `1-4` % de envío · `A` seleccionar todo · `U` mejorar · `F` velocidad · `Q/W/E` hechizos · `Esc` cancelar.
 
-## Qué hay hoy
-- Campaña de **36 niveles** en 4 regiones (Bosque, Desierto, Iceberg, Islas), 3 dificultades (Teniente, Coronel, General), estrellas por tiempo.
-- 5 edificios: Fortaleza, Casas, Torre, Establo, Armería. Mejorar cuesta la mitad de las tropas.
-- Oro solo al ganar niveles → tienda (velocidad/fuerza de tropas) y 3 hechizos.
-- Tutorial interactivo, Escaramuza, Supervivencia, Rey de la Colina, Reto diario, Conquista del Reino.
-- Terreno procedural con ríos, puentes, cascadas, 5 biomas (incluido archipiélago real).
+## Qué hay hoy (versión 1.0)
+- **Campaña con historia**: 54 misiones en 6 regiones (Bosque, Desierto, Iceberg, Islas, Volcán, Cerezos), con diálogos, jefes, mapas que crecen y dificultad progresiva; 3 dificultades (Teniente, Coronel, General) y estrellas por tiempo.
+- **13 modos**: Campaña, Expedición (roguelike), Supervivencia, Rey de la Colina, Conquista del Reino, Guerra Mundial, Duelo local (2 jugadores en una pantalla), Equipos, Creador de mapas (con códigos para compartir), Desafíos tácticos (12 puzzles con pista), Decapitación, Contrarreloj y Batalla personalizada (niebla, eventos, reglas).
+- Edificios: Fortaleza, Casas, Torre, Establo, Armería (y más en los modos avanzados). Oro al ganar → tienda, hechizos, trofeos y perfil.
+- Tutorial interactivo, opciones de sonido/calidad, **modo daltónico**.
+- **Instalable y sin conexión** (PWA): todo el juego funciona sin internet.
+- Terreno procedural con ríos, puentes y 8 biomas.
+
+## Limitaciones conocidas
+- La dificultad de la campaña y de los modos nuevos se ha medido solo con IA; falta ajustarla con jugadores reales.
+- Probado en navegador (emulación de iPad); falta probar en un iPad real, el Duelo con dos personas y el editor en táctil.
+- No hay multijugador en línea (`requireOnline` ya está preparado para cuando exista).
 
 ## Documentación
 | Documento | Contenido |
