@@ -1349,7 +1349,7 @@ function lbTopHtml(act, sv, rank, lvl) {
   return `<div class="lbTop">
       <div class="lbLogo"><svg viewBox="0 0 120 130" width="34" height="37"><defs><linearGradient id="lgd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#e2b13e"/><stop offset="1" stop-color="#8a5a12"/></linearGradient><linearGradient id="lrd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4392a"/><stop offset="1" stop-color="#7a1a10"/></linearGradient></defs><path d="M60 124C26 108 12 86 12 50V22L60 8l48 14v28c0 36-14 58-48 74z" fill="#1a0e04"/><path d="M60 118C30 104 18 84 18 52V27L60 14l42 13v25c0 32-12 52-42 66z" fill="url(#lgd)"/><path d="M60 110C34 98 25 80 25 54V32l35-10 35 10v22c0 26-9 44-35 56z" fill="url(#lrd)"/><g transform="translate(60 66) rotate(42)"><rect x="-3.5" y="-38" width="7" height="62" rx="2" fill="#e8edf2" stroke="#2a1a08" stroke-width="2"/></g><g transform="translate(60 66) rotate(-42)"><rect x="-3.5" y="-38" width="7" height="62" rx="2" fill="#e8edf2" stroke="#2a1a08" stroke-width="2"/></g></svg><b>BattleLands</b></div>
       <nav class="lbNav"><button class="${act === 'play' ? 'on' : ''}" id="mPlay">Jugar</button><button class="${act === 'modes' ? 'on' : ''}" id="mModes">Modos</button><button class="${act === 'shop' ? 'on' : ''}" id="mShop">Tienda</button><button class="${act === 'tro' ? 'on' : ''}" id="mTro">Trofeos</button><button class="${act === 'opts' ? 'on' : ''}" id="mOpts">Opciones</button><button class="${act === 'help' ? 'on' : ''}" id="mHelp">Ayuda</button></nav>
-      <div class="lbRight"><button class="lbCoin" id="mCoin" title="Tienda"><i class="coin"></i>${wallet()}</button><button class="ib" id="mReload" title="Buscar actualización y recargar">${ico('reload')}</button><button class="ib" id="mFull" title="Pantalla completa">${ico('full')}</button><button class="lbAvatar" id="mProf" title="Perfil"><svg viewBox="0 0 40 40" width="34" height="34"><circle cx="20" cy="20" r="19" fill="#27425f"/><path d="M8 34c2-9 8-12 12-12s10 3 12 12z" fill="#e0b050"/><circle cx="20" cy="15" r="7" fill="#f0cfa0"/><path d="M12 14c0-7 5-9 8-9s8 2 8 9c-3-3-5-4-8-4s-5 1-8 4z" fill="#b8c2cc"/></svg><em>${lvl}</em></button></div>
+      <div class="lbRight"><button class="lbCoin" id="mCoin" title="Tienda"><i class="coin"></i>${wallet()}</button><button class="ib" id="mReload" title="Buscar actualización y recargar">${ico('reload')}</button><button class="ib" id="mFull" title="Pantalla completa">${ico('full')}</button><button class="lbAvatar" id="mProf" title="Perfil"><svg viewBox="0 0 40 40" width="34" height="34"><circle cx="20" cy="20" r="19" fill="#27425f"/><path d="M8 34c2-9 8-12 12-12s10 3 12 12z" fill="#e0b050"/><circle cx="20" cy="15" r="7" fill="#f0cfa0"/><path d="M12 14c0-7 5-9 8-9s8 2 8 9c-3-3-5-4-8-4s-5 1-8 4z" fill="#b8c2cc"/></svg><em>${lvl}</em>${dmReady() ? '<u class="dot"></u>' : ''}</button></div>
     </div>`;
 }
 async function forceReload() {
@@ -1731,13 +1731,36 @@ function modesScreen() {
   scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ skirmish: skirmishScreen, survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen, imperio: imperioScreen, limitados: limitedScreen, mundial: worldScreen })[el.dataset.id]());
   $('#back').onclick = menuScreen;
 }
+// ── Misiones diarias: 3 objetivos que se renuevan cada día y dan oro ──
+const DAILY_POOL = [
+  { id: 'win', stat: 'wins', n: [1, 2, 3], name: (n) => `Gana ${n} partida${n > 1 ? 's' : ''}`, gold: 40, icon: 'trophy' },
+  { id: 'cap', stat: 'cap', n: [6, 10, 15], name: (n) => `Captura ${n} edificios`, gold: 35, icon: 'castle' },
+  { id: 'kill', stat: 'killed', n: [40, 80, 150], name: (n) => `Derrota ${n} soldados`, gold: 35, icon: 'sword' },
+  { id: 'spell', stat: 'spells', n: [1, 2], name: (n) => `Lanza ${n} hechizo${n > 1 ? 's' : ''}`, gold: 30, icon: 'bolt' },
+  { id: 'games', stat: 'games', n: [2, 3, 4], name: (n) => `Juega ${n} partidas`, gold: 25, icon: 'play' },
+];
+function dailyMissions(save) { // devuelve las misiones de hoy; crea la línea base de progreso si es un día nuevo
+  const key = dateKey(new Date()), S = save.stat || {};
+  if (!save.dm || save.dm.key !== key) {
+    const R = rng([...key].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 5)), pool = DAILY_POOL.slice(), pick = [];
+    while (pick.length < 3) { const m = pool.splice(Math.floor(R() * pool.length), 1)[0], n = m.n[Math.min(m.n.length - 1, Math.floor(R() * m.n.length))]; pick.push({ id: m.id, n }); }
+    save.dm = { key, base: { wins: S.wins || 0, cap: S.cap || 0, killed: S.killed || 0, spells: S.spells || 0, games: S.games || 0 }, pick, claimed: [] };
+    writeSave(save);
+  }
+  return save.dm.pick.map((p, i) => { const def = DAILY_POOL.find((d) => d.id === p.id), prog = Math.max(0, Math.round((S[def.stat] || 0) - save.dm.base[def.stat])); return { i, def, n: p.n, prog: Math.min(prog, p.n), done: prog >= p.n, claimed: save.dm.claimed.includes(i) }; });
+}
+const dmReady = () => dailyMissions(loadSave()).filter((m) => m.done && !m.claimed).length;
 function profileScreen() {
   const st = lbStats(), s = st.sv, S = s.stat || {}, done = Object.values(s.cStars || {}).filter((x) => x > 0).length;
-  screen(`<div class="gscr wide"><div class="gBanner"><i></i><h3>PERFIL</h3><i></i></div>
+  screen(LP('', `<div class="gscr wide"><div class="gBanner"><i></i><h3>PERFIL</h3><i></i></div>
     <div class="hero"><canvas width="220" height="220"></canvas></div>
     <div class="gChip"><b>${st.rank}</b></div><p class="rsSub">Nivel ${st.lvl} · ★ ${st.stars} estrellas</p>
     <div class="rsTiles">${[['trophy', `${(s.tro || []).length}/${TROPHIES.length}`, 'Trofeos'], ['sword', S.wins || 0, 'Victorias'], ['castle', S.cap || 0, 'Edificios capturados'], ['star', `${done}/${MISSIONS.length}`, 'Misiones completadas']].map(([ic, v, l]) => `<div class="rsTile">${ico(ic)}<b>${v}</b><small>${l}</small></div>`).join('')}</div>
-    <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`);
+    <div class="gBanner small"><i></i><h3>MISIONES DE HOY</h3><i></i></div>
+    <div class="dmList">${dailyMissions(s).map((m) => `<div class="dm${m.claimed ? ' got' : ''}"><span class="hi">${ico(m.def.icon)}</span><div><b>${m.def.name(m.n)}</b><div class="dmBar"><i style="width:${m.prog / m.n * 100}%"></i></div><small>${m.prog} / ${m.n}</small></div><button class="buy" data-i="${m.i}" ${m.done && !m.claimed ? '' : 'disabled'}>${m.claimed ? ico('check') : `<i class="coin"></i>${m.def.gold}`}</button></div>`).join('')}</div>
+    <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`));
+  lbWire();
+  scr.querySelectorAll('.dm .buy').forEach((b) => b.onclick = () => { const sv = loadSave(), m = dailyMissions(sv)[+b.dataset.i]; if (!m.done || m.claimed) return; sv.gold += m.def.gold; sv.dm.claimed.push(m.i); writeSave(sv); Sound.coin(); profileScreen(); });
   try { scr.querySelector('.hero canvas').getContext('2d').drawImage(Art.sprite('castle', 1, Math.min(5, 1 + Math.floor(st.stars / 18))), 0, 0, 220, 220); } catch (e) { /* sin sprites */ }
   $('#back').onclick = menuScreen;
 }
