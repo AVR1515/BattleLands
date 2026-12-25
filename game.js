@@ -1902,3 +1902,22 @@ requestAnimationFrame(frame);
 window.BL = { Q, cam, zoomAt, clampCam, isWorld, worldMap,  rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
 
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button,.card,.cnode')) Sound.click(); }, true);
+
+// ───────────────────────── PWA: instalar en la pantalla de inicio ─────────────────────────
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+{
+  const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let deferred = null;
+  const showHint = (html, withBtn) => {
+    if (standalone() || localStorage.getItem('battlelands.pwaHint') || document.getElementById('pwaHint')) return;
+    const d = document.createElement('div'); d.id = 'pwaHint';
+    d.innerHTML = `<span>${html}</span>${withBtn ? '<button id="pwaGo">Instalar</button>' : ''}<button id="pwaX" title="Cerrar">✖</button>`;
+    document.body.appendChild(d);
+    $('#pwaX').onclick = () => { localStorage.setItem('battlelands.pwaHint', '1'); d.remove(); };
+    if (withBtn) $('#pwaGo').onclick = async () => { d.remove(); if (deferred) { deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; } };
+  };
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; setTimeout(() => showHint('📲 Instala BattleLands para jugar a pantalla completa y sin conexión.', true), 2500); });
+  window.addEventListener('appinstalled', () => { const d = document.getElementById('pwaHint'); if (d) d.remove(); });
+  if (ios && /^https?:$/.test(location.protocol)) setTimeout(() => showHint('📲 Para instalar: toca <b>Compartir</b> <span class="shareI">⬆︎</span> y luego <b>Añadir a pantalla de inicio</b>.', false), 3500);
+}
