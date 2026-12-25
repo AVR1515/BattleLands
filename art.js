@@ -254,7 +254,10 @@ const Art = {
     c.globalAlpha = 0.72; c.drawImage(Rc, 0, 0); c.globalAlpha = 1; // caminos más suaves, se funden con el suelo
     c.save(); c.scale(k, k); c.lineCap = 'round';
     this.bridges = isl ? this.findBridgesSea(G) : this.findBridges(G);
-    for (const br of this.bridges) this.bridge(c, br, br.len || RW + 46);
+    for (const br of this.bridges) {
+      br.len = (br.len || RW + 46) + 16; this.bridge(c, br, br.len);
+      for (let s = -br.len / 2 - 14; s <= br.len / 2 + 14; s += 8) roadPts.push({ x: br.x + Math.cos(br.ang) * s, y: br.y + Math.sin(br.ang) * s }); // sin árboles sobre el puente
+    }
 
     // Vegetación densa
     const near = (arr, p, d) => arr.some((q) => Math.abs(q.x - p.x) < d && Math.abs(q.y - p.y) < d && Math.hypot(q.x - p.x, q.y - p.y) < d);
@@ -513,9 +516,12 @@ const Art = {
     for (let x = -half + 10; x <= half - 8; x += 20) for (const s of [-1, 1]) { const y = s * edge((x + half) / L); c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); c.stroke(); }
     // rampas de tierra en las dos orillas: el tablón se hunde en el camino
     for (const s of [-1, 1]) {
-      const ex = s * (half - 3), g = c.createRadialGradient(ex, 0, 2, ex, 0, 30);
-      g.addColorStop(0, dirt + 'f2'); g.addColorStop(0.55, dirt + 'cc'); g.addColorStop(1, dirt + '00');
-      c.fillStyle = g; c.beginPath(); c.ellipse(ex + s * 6, 0, 26, hw + 12, 0, 0, 7); c.fill();
+      const ex = s * (half - 8);
+      c.save(); c.translate(ex, 0); c.scale(s, 1); // boca del camino que se ensancha hacia fuera y se difumina
+      const g = c.createLinearGradient(-10, 0, 46, 0); g.addColorStop(0, dirt + 'ff'); g.addColorStop(0.5, dirt + 'cc'); g.addColorStop(1, dirt + '00');
+      c.fillStyle = g; c.beginPath(); c.moveTo(-10, -hw + 1); c.bezierCurveTo(14, -hw, 26, -hw - 10, 46, -hw - 16); c.lineTo(46, hw + 16); c.bezierCurveTo(26, hw + 10, 14, hw, -10, hw - 1); c.closePath(); c.fill();
+      const sd = c.createLinearGradient(-12, 0, 6, 0); sd.addColorStop(0, 'rgba(40,25,10,.45)'); sd.addColorStop(1, 'rgba(40,25,10,0)');
+      c.fillStyle = sd; c.fillRect(-12, -hw, 18, hw * 2); c.restore();
       c.fillStyle = 'rgba(60,40,20,.35)'; for (let k = 0; k < 7; k++) { c.beginPath(); c.arc(ex + s * (4 + ((k * 37) % 17)), ((k * 53) % 21) - 10, 0.9 + (k % 3) * 0.5, 0, 7); c.fill(); }
       c.fillStyle = '#7a5530'; c.strokeStyle = '#3a2410'; c.lineWidth = 1; c.beginPath(); c.roundRect(s * (half - 11) - 3, -hw + 1, 6, hw * 2 - 2, 3); c.fill(); c.stroke(); // viga de apoyo
     }
@@ -774,7 +780,12 @@ const Art = {
   },
 
   drawFlow(c, t) {
-    c.setTransform(this.K, 0, 0, this.K, 0, 0); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.save(); c.setTransform(this.K, 0, 0, this.K, 0, 0); c.lineCap = 'round'; c.lineJoin = 'round';
+    if (this.bridges && this.bridges.length) { // la corriente pasa por debajo de los puentes
+      const clip = new Path2D(); clip.rect(-50, -50, 3000, 2000);
+      for (const b of this.bridges) { const co = Math.cos(b.ang), si = Math.sin(b.ang), hl = b.len / 2, hw = 17; clip.moveTo(b.x - co * hl + si * hw, b.y - si * hl - co * hw); clip.lineTo(b.x + co * hl + si * hw, b.y + si * hl - co * hw); clip.lineTo(b.x + co * hl - si * hw, b.y + si * hl + co * hw); clip.lineTo(b.x - co * hl - si * hw, b.y - si * hl + co * hw); clip.closePath(); }
+      c.clip(clip, 'evenodd');
+    }
     this.rivers.forEach((r, i) => {
       const g = this.riverGeom(r), dir = i % 2 ? -1 : 1;
       [[-0.62, 2, 0.26, 30], [-0.3, 1.5, 0.2, 21], [0.0, 2.6, 0.15, 14], [0.32, 1.6, 0.24, 26], [0.64, 2.2, 0.2, 18]].forEach(([f, lw, a, sp], j) => {
@@ -789,7 +800,7 @@ const Art = {
         c.fillStyle = `rgba(255,255,255,${(a - 0.72) * 2.2})`; c.beginPath(); c.ellipse(g.S[k].x + g.nx[k] * g.w[k] * 0.5 * off, g.S[k].y + g.ny[k] * g.w[k] * 0.5 * off, 2.6, 1, 0, 0, 7); c.fill();
       }
     });
-    c.setLineDash([]);
+    c.setLineDash([]); c.restore();
   },
 
   flagPos(type, lvl) {
