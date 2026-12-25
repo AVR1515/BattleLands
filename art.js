@@ -478,18 +478,47 @@ const Art = {
     }
     return out;
   },
-  bridge(c, br, len) {
-    const wd = 30;
+  bridge(c, br, len) { // puente de madera arqueado: borde curvo, tablones curvados, barandas y rampas de tierra que se funden con el camino
+    const hw = 15, L = len, half = L / 2, dirt = ((this.bi && this.bi.road && this.bi.road[1]) || '#b9a88a').slice(0, 7);
+    const edge = (u) => hw * (0.74 + 0.26 * Math.sin(Math.PI * u)); // más ancho en el centro, se estrecha en las orillas
     c.save(); c.translate(br.x, br.y); c.rotate(br.ang);
-    c.fillStyle = '#0a2a4a55'; c.fillRect(-len / 2 + 2, -wd / 2 + 9, len, wd);          // sombra en el agua
-    for (let x = -len / 2; x < len / 2; x += 7) {                                       // tablones
-      c.fillStyle = (x / 7) & 1 ? '#b8854e' : '#a5733f'; c.fillRect(x, -wd / 2, 7, wd);
-      c.strokeStyle = '#5a3a1a'; c.lineWidth = 0.8; c.strokeRect(x, -wd / 2, 7, wd);
+    // sombra suave sobre el agua
+    const sh = c.createLinearGradient(0, -hw, 0, hw + 12); sh.addColorStop(0, 'rgba(5,25,50,.0)'); sh.addColorStop(0.5, 'rgba(5,25,50,.38)'); sh.addColorStop(1, 'rgba(5,25,50,0)');
+    c.fillStyle = sh; c.beginPath(); c.moveTo(-half + 4, 4);
+    for (let k = 0; k <= 24; k++) { const u = k / 24; c.lineTo(-half + u * L, edge(u) + 8); }
+    for (let k = 24; k >= 0; k--) { const u = k / 24; c.lineTo(-half + u * L, 4 - edge(u) + 6); }
+    c.closePath(); c.fill();
+    // cubierta: contorno curvo
+    const deck = new Path2D(); deck.moveTo(-half, 0);
+    for (let k = 0; k <= 30; k++) { const u = k / 30; deck.lineTo(-half + u * L, -edge(u)); }
+    for (let k = 30; k >= 0; k--) { const u = k / 30; deck.lineTo(-half + u * L, edge(u)); }
+    deck.closePath();
+    c.save(); c.clip(deck);
+    const step = 6.5; // tablones que se arquean hacia el centro
+    for (let x = -half, n = 0; x < half; x += step, n++) {
+      const u = (x + half) / L, e = edge(u), bow = 2.2 * Math.sin(Math.PI * u);
+      c.fillStyle = n & 1 ? '#b98a52' : '#a97a45';
+      c.beginPath(); c.moveTo(x, -e - 1); c.quadraticCurveTo(x + bow, 0, x, e + 1); c.lineTo(x + step, e + 1); c.quadraticCurveTo(x + step + bow, 0, x + step, -e - 1); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(70,42,16,.55)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x, -e - 1); c.quadraticCurveTo(x + bow, 0, x, e + 1); c.stroke();
     }
-    c.strokeStyle = '#4a2f16'; c.lineWidth = 3.2;                                        // barandas
-    for (const y of [-wd / 2, wd / 2]) { c.beginPath(); c.moveTo(-len / 2, y); c.lineTo(len / 2, y); c.stroke(); }
+    const lit = c.createLinearGradient(0, -hw, 0, hw); lit.addColorStop(0, 'rgba(255,235,190,.28)'); lit.addColorStop(0.5, 'rgba(255,235,190,0)'); lit.addColorStop(1, 'rgba(40,20,5,.3)');
+    c.fillStyle = lit; c.fillRect(-half, -hw - 2, L, hw * 2 + 4);
+    c.restore();
+    // barandas curvas con postes
+    c.lineCap = 'round'; c.strokeStyle = '#4a2f16'; c.lineWidth = 3;
+    for (const s of [-1, 1]) { c.beginPath(); for (let k = 0; k <= 30; k++) { const u = k / 30, x = -half + u * L, y = s * edge(u); k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+    c.strokeStyle = '#8a5a2c'; c.lineWidth = 1.2;
+    for (const s of [-1, 1]) { c.beginPath(); for (let k = 0; k <= 30; k++) { const u = k / 30, x = -half + u * L, y = s * edge(u) - 0.5; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
     c.fillStyle = '#6b4423'; c.strokeStyle = '#2a1a08'; c.lineWidth = 1;
-    for (let x = -len / 2 + 3; x <= len / 2; x += 22) for (const y of [-wd / 2, wd / 2]) { c.beginPath(); c.arc(x, y, 3.2, 0, 7); c.fill(); c.stroke(); }
+    for (let x = -half + 10; x <= half - 8; x += 20) for (const s of [-1, 1]) { const y = s * edge((x + half) / L); c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); c.stroke(); }
+    // rampas de tierra en las dos orillas: el tablón se hunde en el camino
+    for (const s of [-1, 1]) {
+      const ex = s * (half - 3), g = c.createRadialGradient(ex, 0, 2, ex, 0, 30);
+      g.addColorStop(0, dirt + 'f2'); g.addColorStop(0.55, dirt + 'cc'); g.addColorStop(1, dirt + '00');
+      c.fillStyle = g; c.beginPath(); c.ellipse(ex + s * 6, 0, 26, hw + 12, 0, 0, 7); c.fill();
+      c.fillStyle = 'rgba(60,40,20,.35)'; for (let k = 0; k < 7; k++) { c.beginPath(); c.arc(ex + s * (4 + ((k * 37) % 17)), ((k * 53) % 21) - 10, 0.9 + (k % 3) * 0.5, 0, 7); c.fill(); }
+      c.fillStyle = '#7a5530'; c.strokeStyle = '#3a2410'; c.lineWidth = 1; c.beginPath(); c.roundRect(s * (half - 11) - 3, -hw + 1, 6, hw * 2 - 2, 3); c.fill(); c.stroke(); // viga de apoyo
+    }
     c.restore();
   },
 
