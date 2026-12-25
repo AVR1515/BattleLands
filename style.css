@@ -153,3 +153,10 @@ button.seg:hover{filter:brightness(1.15)}
 .drows .dsel em{font-style:normal;font-size:13px;min-width:62px;text-align:right}
 @media (max-width:900px){.cmap{flex-direction:column;align-items:center}.cmap .parch{width:min(94vw,520px)}.cside{width:min(94vw,520px)}}
 .cside .big{min-width:0;width:100%;font-size:18px;padding:10px 12px}
+
+/* Interfaz que crece con la pantalla (variable --ui calculada en resize()) */
+:root{--ui:1}
+.pin{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;zoom:var(--ui);max-width:100%}
+#top,#bottom,#spells,#power,#tut,#toast{zoom:var(--ui)}
+.cside{flex:0 0 250px}
+.panel .cside button.big{min-width:0;width:100%;font-size:18px;padding:10px 12px}

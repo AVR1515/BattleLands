@@ -517,6 +517,8 @@ function resize() {
   cv.width = Math.round(W * kk); cv.height = Math.round(H * kk);
   cv._k = cv.width / W;
   const hud = $('#hud'); hud.style.width = W * scale + 'px'; hud.style.height = H * scale + 'px';
+  const touch2 = matchMedia('(pointer: coarse)').matches, ui = touch2 ? 1 : Math.max(1, Math.min(2, Math.min(window.innerWidth / 1100, window.innerHeight / 680))); // interfaz más grande en pantallas grandes
+  document.documentElement.style.setProperty('--ui', ui.toFixed(2));
   const fs = Math.max(11, Math.min(18, 16 * scale)); hud.style.fontSize = fs + 'px'; hud.classList.toggle('narrow', W * scale < 700);
   if (G) buildBackground();
 }
@@ -989,7 +991,7 @@ function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s));
 
 // ───────────────────────── Pantallas ─────────────────────────
 const scr = $('#screen');
-function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); scr.innerHTML = html; scr.classList.remove('hidden'); }
+function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); scr.innerHTML = `<div class="pin">${html}</div>`; scr.classList.remove('hidden'); }
 function hideScreen() { scr.classList.add('hidden'); }
 
 function menuScreen() {
