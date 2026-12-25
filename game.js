@@ -104,6 +104,29 @@ const Sound = {
     } catch (e) { /* sin audio */ }
   },
   send() { this.beep(440, 0.06); }, capture() { this.beep(660, 0.1, 'triangle', 0.08); setTimeout(() => this.beep(880, 0.12, 'triangle', 0.08), 90); },
+  clash() { const t = performance.now(); if (t - (this._cl || 0) < 120) return; this._cl = t; this.beep(900 + Math.random() * 300, 0.05, 'square', 0.035); setTimeout(() => this.beep(300, 0.09, 'sawtooth', 0.03), 30); },
+  // Música ambiental procedural (arpegios pentatónicos sobre una progresión suave); no usa ningún archivo
+  musicOn: false, _step: 0,
+  music(on) {
+    this.musicOn = on && !this.muted && (this.mvol == null ? 0.5 : this.mvol) > 0;
+    if (!on || this._mt) { if (!on && this._mt) { clearInterval(this._mt); this._mt = null; } if (!on || this._mt) return; }
+    if (!this.musicOn) return;
+    const prog = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 207.7, 246.9]], pent = [0, 2, 4, 7, 9, 12];
+    this._mt = setInterval(() => {
+      if (this.muted || !this.musicOn || document.hidden) return;
+      const st = this._step++, ch = prog[Math.floor(st / 8) % prog.length], v = (this.mvol == null ? 0.5 : this.mvol) * (this.vol == null ? 1 : this.vol);
+      if (st % 8 === 0) ch.forEach((f, i) => this.tone(f / 2, 3.6, 'sine', 0.045 * v * (i ? 0.6 : 1)));
+      if (st % 2 === 0 || Math.random() < 0.3) { const base = ch[st % 3] * 2 * Math.pow(2, pent[Math.floor(Math.random() * pent.length)] / 12 - 0.5); this.tone(base, 1.1, 'triangle', 0.035 * v); }
+    }, 450);
+  },
+  tone(freq, dur, type, vol) {
+    try {
+      this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime;
+      o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + dur + 0.05);
+    } catch (e) { /* sin audio */ }
+  },
   lose() { this.beep(200, 0.2, 'sawtooth', 0.06); }, up() { this.beep(520, 0.08, 'triangle'); setTimeout(() => this.beep(780, 0.1, 'triangle'), 70); },
 };
 
@@ -165,7 +188,10 @@ function generateMap(opts) {
     starts.push(best);
   }
   starts.forEach((s, i) => { s.type = 'castle'; s.owner = i + 1; s.troops = 20; });
-  for (const nd of nodes) if (!nd.owner) nd.troops = Math.min(TYPES[nd.type].cap[0], Math.round(TYPES[nd.type].cap[0] * (opts.neutral || 1))); // el original: neutrales llenos
+  for (const nd of nodes) if (!nd.owner) { // el original: neutrales llenos; algunos ya vienen mejorados (más grandes y más difíciles)
+    const r = opts.lvlVar === 0 ? 1 : R(); nd.lvl = r > 0.94 ? 3 : r > 0.72 ? 2 : 1;
+    const cp = TYPES[nd.type].cap[nd.lvl - 1]; nd.troops = Math.min(cp, Math.round(cp * (opts.neutral || 1)));
+  }
   // Garantizar al menos una granja o aldea cerca de cada castillo
   return { nodes, edges, adj, sea, decor: Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, s: 0.7 + R() * 0.8, k: R() < 0.8 ? 0 : 1 })) };
 }
@@ -212,6 +238,7 @@ function newGame(cfg) {
     G.goal = cfg.goal || 100;
   }
   $('#missionName').textContent = cfg.label || '';
+  if (!cfg.demo) Sound.music(true);
   resize(); // ajusta el lienzo al nuevo ancho del mundo y construye el fondo
   showHud(true);
   if (!cfg.demo) { G.speed = OPTS.speed || 1; $('#btnSpeed').textContent = 'x' + G.speed; }
@@ -293,7 +320,7 @@ function arrive(a, node) {
     return false; // sigue de paso
   }
   const def = nodeDef(node), defPow = node.troops * def, prevTroops = node.troops, pw = a.pow || 1, atk = a.count * pw;
-  node.hit = 0.4; burst(node.x, node.y + 4, true);
+  node.hit = 0.4; node.fight = 1.1; burst(node.x, node.y + 4, true); Sound.clash();
   if (a.owner === 1 || node.owner === 1) {
     const S = stats(), win = atk > defPow, deadAtk = win ? defPow / pw : a.count, deadDef = win ? prevTroops : atk / def;
     if (a.owner === 1) { S.killed += deadDef; S.lost += deadAtk; if (win) S.cap++; } else { S.killed += deadAtk; S.lost += deadDef; if (win) S.blost++; }
@@ -320,6 +347,10 @@ function update(dt) {
   if (G.surv) survTick(dt);
   if (G.hillTime) hillTick(dt);
   if (G.haste > 0) G.haste -= dt;
+  if (!G.demo && !G.passive && G.cfg.mode !== 'tutorial' && G.cfg.mode !== 'conquest') { // como en el original: +1 de oro por segundo de partida
+    G.goldAcc = (G.goldAcc || 0) + dt;
+    if (G.goldAcc >= 1) { const k = Math.floor(G.goldAcc); G.goldAcc -= k; G.earned = (G.earned || 0) + k; const s = loadSave(); s.gold += k; writeSave(s); }
+  }
   for (const k in G.spCd) if (G.spCd[k] > 0) G.spCd[k] -= dt;
   for (const nd of G.nodes) {
     if (!nd.owner || (G.surv && nd.owner === 2)) continue;
@@ -382,6 +413,7 @@ function update(dt) {
     if (n.up > 0) { n.up -= dt; if (n.up <= 0) { if (n.owner) finishUpgrade(n); else n.up = 0; } }
     if (n.pop > 0) n.pop = Math.max(0, n.pop - dt);
     if (n.hit > 0) n.hit = Math.max(0, n.hit - dt);
+    if (n.fight > 0) n.fight = Math.max(0, n.fight - dt);
     if (n.owner && n.type === 'village') {
       n.smoke = (n.smoke === undefined ? Math.random() : n.smoke) - dt;
       if (n.smoke <= 0) { n.smoke = 0.6 + Math.random() * 0.5; const ch = chimney(n); emit('smoke', ch.x, ch.y, { vx: 6 + Math.random() * 6, vy: -16 - Math.random() * 6, life: 1.8, col: '#ece6dc', size: 3 }); }
@@ -707,6 +739,21 @@ function drawSelectionArrows(c) {
   }
 }
 
+function drawSwords(c, x, y, a, sc) { // espadas cruzadas sobre el edificio en combate
+  const s = 0.9 + 0.25 * sc, bob = Math.sin(performance.now() / 90) * 1.5;
+  c.save(); c.translate(x, y + bob); c.scale(s, s); c.globalAlpha = a; c.lineCap = 'round';
+  c.fillStyle = 'rgba(40,10,5,.55)'; c.beginPath(); c.arc(0, 0, 15, 0, 7); c.fill();
+  for (const d of [-1, 1]) {
+    c.save(); c.rotate(d * 0.78);
+    c.strokeStyle = '#2a1a08'; c.lineWidth = 6; c.beginPath(); c.moveTo(0, -13); c.lineTo(0, 7); c.stroke();
+    c.strokeStyle = '#e8eef4'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(0, -12); c.lineTo(0, 6); c.stroke();
+    c.strokeStyle = '#2a1a08'; c.lineWidth = 5; c.beginPath(); c.moveTo(-5, 6); c.lineTo(5, 6); c.stroke();
+    c.strokeStyle = '#e0a82a'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-4.5, 6); c.lineTo(4.5, 6); c.stroke();
+    c.strokeStyle = '#6b4423'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 7); c.lineTo(0, 12); c.stroke();
+    c.restore();
+  }
+  c.restore();
+}
 function drawLabel(c, n, x, y) {
   const own = n.owner > 0, txt = `${Math.floor(n.troops)} / ${Math.floor(nodeCap(n))}`;
   c.font = 'bold 14px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -751,6 +798,7 @@ function render() {
     if (n.owner) { const fp = Art.flagPos(n.type, n.lvl); Art.drawFlag(c, n.x + ox + (fp[0] - 55) * sc * pp, n.y + 16 + (fp[1] - 84) * sc * pp, n.owner, performance.now() / 1000, sc * 1.1, n.id); }
     c.fillStyle = '#ffd24a'; c.strokeStyle = '#2a1a08'; c.lineWidth = 1;
     for (let i = 0; i < n.lvl; i++) { c.beginPath(); c.arc(n.x - (n.lvl - 1) * 6 + i * 12, n.y + 45, 4.2, 0, 7); c.fill(); c.stroke(); }
+    if (n.fight > 0) drawSwords(c, n.x, n.y + 16 - 84 * sc - 12, Math.min(1, n.fight / 0.4), sc);
     if (n.hill) {
       const pu = 0.5 + 0.5 * Math.sin(performance.now() / 300), hold = n.owner ? G.hillTime[n.owner] / G.goal : 0, cy = n.y + 16;
       c.lineWidth = 6; c.strokeStyle = '#ffd24a' + (n.owner ? '66' : 'cc'); c.beginPath(); c.ellipse(n.x, cy, 54 * sc, 28 * sc, 0, 0, 7); c.stroke();
@@ -918,7 +966,7 @@ function castSpell(id) {
   if (id === 'haste') { spendSpell(sp, () => { G.haste = 20; toast('⚡ ¡Frenesí! Producción x2 durante 20 s'); for (const n of G.nodes) if (n.owner === 1) { n.pop = 0.5; emit('ring', n.x, n.y + 16, { life: 0.8, col: '#ffe27a', size: 14 }); } }); return; }
   G.casting = id; G.selected.clear(); updateInfo(); toast(id === 'eye' ? '👁 Toca un edificio enemigo (Esc cancela)' : '☄️ Toca la zona del impacto (Esc cancela)'); spellMarks();
 }
-function spendSpell(sp, fn) { const s = loadSave(); s.gold -= sp.cost; writeSave(s); G.spCd[sp.id] = 15; fn(); Sound.up(); }
+function spendSpell(sp, fn) { const s = loadSave(); s.gold -= sp.cost; s.stat = Object.assign({ spells: 0 }, s.stat); s.stat.spells++; writeSave(s); G.spCd[sp.id] = 15; fn(); Sound.up(); }
 function applySpellAt(p) {
   const id = G.casting, sp = SPELLS.find((s) => s.id === id);
   if (id === 'eye') {
@@ -967,6 +1015,7 @@ function updateInfo() {
   if (!G) return;
   const sel = [...G.selected].map((id) => G.nodes[id]).filter((n) => n.owner === 1);
   const info = $('#info');
+  info.classList.toggle('faded', !sel.length && G.time > 30 && !G.tut && !G.demo); // la pista se oculta cuando ya sabes jugar
   if (!sel.length) info.textContent = 'Toca tus edificios para seleccionarlos y luego un destino. Arrastra sobre varios edificios tuyos y suelta en el objetivo para atacar con todos; doble clic sobre uno tuyo para reforzarlo.';
   else if (sel.length === 1) {
     const n = sel[0];
@@ -1009,6 +1058,7 @@ function fitPin() { // si el contenido de la pantalla no cabe en la ventana, se 
 function hideScreen() { scr.classList.add('hidden'); }
 
 function menuScreen() {
+  Sound.music(false); scr.onclick = null;
   startDemo();
   screen(`<div class="crest">⚔</div><h1>BattleLands</h1><div class="ribbon">Conquista tierras · Funda tu reino</div>
     <button class="big" id="mTut">🎓 Tutorial${loadSave().tutDone ? '' : ' (recomendado)'}</button>
@@ -1016,21 +1066,22 @@ function menuScreen() {
     <button class="big" id="mSkirm">🗺 Escaramuza</button>
     <button class="big" id="mModes">🎮 Modos de juego</button>
     <button class="big" id="mShop">🛒 Tienda · 🪙${wallet()}</button>
+    <button class="big" id="mTro">🏆 Trofeos</button>
     <button class="big" id="mOpts">⚙ Opciones</button>
     <button class="big" id="mHelp">❓ Cómo jugar</button>
     <button class="big" id="mFull">⛶ Pantalla completa</button>
     <p class="sub">Próximos modos: ${MODES.filter((m) => !m.ready).map((m) => m.name).join(' · ')}</p>`);
-  $('#mShop').onclick = () => shopScreen(menuScreen);
+  $('#mShop').onclick = () => shopScreen(menuScreen); $('#mTro').onclick = trophyScreen;
   $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mModes').onclick = modesScreen; $('#mHelp').onclick = helpScreen; $('#mFull').onclick = toggleFullscreen; $('#mOpts').onclick = () => optionsScreen(menuScreen);
 }
 
 // ───────────────────────── Opciones y menú de pausa ─────────────────────────
 const OPT_KEY = 'battlelands.opts.v1';
-const OPTS = Object.assign({ vol: 0.8, quality: 'auto', arrows: true, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
+const OPTS = Object.assign({ vol: 0.8, music: 0.5, quality: 'auto', arrows: true, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
 const QUALITY = { auto: { cap: 1.3, fixed: false }, alta: { cap: 2, fixed: true }, media: { cap: 1.3, fixed: true }, baja: { cap: 0.8, fixed: true } };
 function saveOpts() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); } catch (e) { /* ignorar */ } }
 function applyOpts() {
-  Sound.vol = OPTS.vol;
+  Sound.vol = OPTS.vol; Sound.mvol = OPTS.music;
   const q = QUALITY[OPTS.quality] || QUALITY.auto;
   if (OPTS.quality !== 'auto') { Q.cap = q.cap; Q.fixed = true; Q.low = q.cap < 1.05; } else Q.fixed = false;
 }
@@ -1039,6 +1090,7 @@ function optionsScreen(back) {
   screen(`<h2>⚙ Opciones</h2>
     <div class="opts">
       <label>🔊 Volumen <input type="range" id="oVol" min="0" max="100" value="${Math.round(OPTS.vol * 100)}"><b id="oVolT">${Math.round(OPTS.vol * 100)}%</b></label>
+      <label>🎵 Música <input type="range" id="oMus" min="0" max="100" value="${Math.round(OPTS.music * 100)}"><b id="oMusT">${Math.round(OPTS.music * 100)}%</b></label>
       <div class="row">Calidad gráfica ${seg('quality', [['auto', 'Auto'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']])}</div>
       <div class="row">Flechas de selección ${seg('arrows', [[true, 'Sí'], [false, 'No']])}</div>
       <div class="row">Velocidad inicial ${seg('speed', [[1, 'x1'], [2, 'x2'], [3, 'x3']])}</div>
@@ -1046,6 +1098,7 @@ function optionsScreen(back) {
     </div>
     <button class="big" id="back">Volver</button>`, !!G && !G.cfg.demo && !$('#hud').classList.contains('hidden'));
   $('#oVol').oninput = (e) => { OPTS.vol = e.target.value / 100; $('#oVolT').textContent = e.target.value + '%'; Sound.vol = OPTS.vol; saveOpts(); };
+  $('#oMus').oninput = (e) => { OPTS.music = e.target.value / 100; $('#oMusT').textContent = e.target.value + '%'; Sound.mvol = OPTS.music; saveOpts(); if (OPTS.music > 0) Sound.music(true); };
   $('#oVol').onchange = () => Sound.beep(660, 0.08, 'triangle', 0.08);
   scr.querySelectorAll('button.seg[data-k]').forEach((b) => b.onclick = () => {
     const k = b.dataset.k, raw = b.dataset.v; OPTS[k] = raw === 'true' ? true : raw === 'false' ? false : isNaN(+raw) ? raw : +raw;
@@ -1190,6 +1243,40 @@ function dailyStreak(s) {
   while (s.daily && s.daily[dateKey(d)]) { n++; d.setDate(d.getDate() - 1); }
   return n;
 }
+// ───────────────────────── Sala de trofeos ─────────────────────────
+const worldDone = (s, w) => { for (let j = 0; j < 9; j++) if (!s.cStars[w * 9 + j]) return false; return true; };
+const starTotal = (s) => Object.values(s.cStars).reduce((a, b) => a + b, 0);
+const TROPHIES = [
+  { id: 'w1', icon: '🥇', name: 'Primera sangre', desc: 'Gana tu primera partida', test: (s) => (s.stat || {}).wins >= 1 },
+  { id: 'w10', icon: '🏅', name: 'Veterano', desc: 'Gana 10 partidas', test: (s) => (s.stat || {}).wins >= 10 },
+  { id: 'w50', icon: '🎖', name: 'Leyenda', desc: 'Gana 50 partidas', test: (s) => (s.stat || {}).wins >= 50 },
+  { id: 'cap50', icon: '🏰', name: 'Conquistador', desc: 'Captura 50 edificios', test: (s) => (s.stat || {}).cap >= 50 },
+  { id: 'kill500', icon: '⚔', name: 'Azote del reino', desc: 'Abate 500 soldados enemigos', test: (s) => (s.stat || {}).killed >= 500 },
+  { id: 'cw0', icon: '🌲', name: 'Señor del Bosque', desc: 'Completa el Bosque', test: (s) => worldDone(s, 0) },
+  { id: 'cw1', icon: '🏜', name: 'Señor del Desierto', desc: 'Completa el Desierto', test: (s) => worldDone(s, 1) },
+  { id: 'cw2', icon: '❄', name: 'Señor del Hielo', desc: 'Completa el tercer mundo', test: (s) => worldDone(s, 2) },
+  { id: 'cw3', icon: '🌋', name: 'Señor del Fuego', desc: 'Completa el cuarto mundo', test: (s) => worldDone(s, 3) },
+  { id: 'star30', icon: '⭐', name: 'Estrella naciente', desc: 'Reúne 30 estrellas', test: (s) => starTotal(s) >= 30 },
+  { id: 'star100', icon: '🌟', name: 'Constelación', desc: 'Reúne 100 estrellas', test: (s) => starTotal(s) >= 100 },
+  { id: 'gen', icon: '👑', name: 'General', desc: 'Gana un nivel de campaña como General', test: (s) => Object.keys(s.cBest || {}).some((k) => k.endsWith('_2')) },
+  { id: 'surv10', icon: '🛡', name: 'Resistencia', desc: 'Llega a la oleada 10 en Supervivencia', test: (s) => (s.survBest || {}).wave >= 10 },
+  { id: 'koth', icon: '👸', name: 'Rey de la Colina', desc: 'Gana una partida del Trono', test: (s) => (s.stat || {}).koth >= 1 },
+  { id: 'daily3', icon: '🔥', name: 'Constante', desc: 'Completa 3 desafíos diarios', test: (s) => Object.keys(s.daily || {}).length >= 3 },
+  { id: 'mage', icon: '✨', name: 'Aprendiz de mago', desc: 'Lanza 10 hechizos', test: (s) => (s.stat || {}).spells >= 10 },
+  { id: 'rich', icon: '💰', name: 'Tesoro real', desc: 'Acumula 1000 de oro', test: (s) => s.gold >= 1000 },
+];
+function checkTrophies() { // devuelve los trofeos nuevos y los guarda
+  const s = loadSave(), have = new Set(s.tro || []), fresh = TROPHIES.filter((t) => !have.has(t.id) && t.test(s));
+  if (fresh.length) { s.tro = [...have, ...fresh.map((t) => t.id)]; writeSave(s); }
+  return fresh;
+}
+function trophyScreen() {
+  checkTrophies(); const s = loadSave(), have = new Set(s.tro || []);
+  screen(`<h2>🏆 Sala de trofeos</h2><p class="sub">${have.size} / ${TROPHIES.length} desbloqueados</p>
+    <div class="tgrid">${TROPHIES.map((t) => `<div class="troph ${have.has(t.id) ? 'on' : ''}"><div class="ti">${have.has(t.id) ? t.icon : '🔒'}</div><b>${t.name}</b><small>${t.desc}</small></div>`).join('')}</div>
+    <button class="big" id="back">Volver</button>`);
+  $('#back').onclick = menuScreen;
+}
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date());
   const info = { survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', conquest: (() => { const q = cqLoad(); return q ? `Turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `✔ Hoy: ${fmtTime(s.daily[key])}` : `🔥 Racha ${dailyStreak(s)}` };
@@ -1298,7 +1385,7 @@ function campaignScreen(w, sel) {
       ${on ? '<circle r="34" fill="none" stroke="#b3261e" stroke-width="3" stroke-dasharray="6 5"/>' : ''}
       <circle r="25" fill="#00000030" cx="2" cy="4"/><circle class="face" r="25" fill="${fill}" stroke="#5a3a14" stroke-width="3"/>
       <text y="9" text-anchor="middle" font-size="${locked ? 20 : 26}" font-weight="700" fill="${locked ? '#5a4a30' : '#5a3a14'}">${face}</text>
-      <text y="-32" text-anchor="middle" font-size="14" font-weight="700" fill="#4a2e0e">${j + 1}</text>
+      <text y="-41" text-anchor="middle" font-size="14" font-weight="700" fill="#4a2e0e">${j + 1}</text>
       ${done ? `<text y="42" text-anchor="middle" font-size="14" fill="#c98a00" stroke="#5a3a14" stroke-width=".6">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</text>` : ''}</g>`;
   }).join('');
   const m = MISSIONS[selIdx], wd = WORLDS[w];
@@ -1360,9 +1447,24 @@ function startMission(i, diff) {
   hideScreen(); newGame({ ...m, diff: d, mode: 'campaign', index: i });
   $('#missionName').textContent = `${WORLDS[m.world].name} ${m.level + 1}: ${m.name}`;
 }
+// Pantalla de resultado: primero un cartel y "haz clic para continuar" (como en el original)
+function endGate(win, fn) {
+  setTimeout(() => {
+    if (navigator.webdriver && !Q.gate) { fn(); return; } // las pruebas automáticas saltan el cartel
+    screen(`<div class="gate"><h1 class="${win ? 'win' : 'lose'}">${win ? '¡VICTORIA!' : 'DERROTA'}</h1><p class="sub blink">Haz clic para continuar</p></div>`, true);
+    const go = () => { scr.onclick = null; document.removeEventListener('keydown', go); fn(); };
+    scr.onclick = go; document.addEventListener('keydown', go);
+  }, 900);
+}
 function endGame(win) {
   if (G.over) return;
   G.over = win ? 'win' : 'lose';
+  if (!G.demo && G.cfg.mode !== 'tutorial') { // estadísticas acumuladas para los trofeos
+    const s = loadSave(), st = (s.stat = Object.assign({ games: 0, wins: 0, killed: 0, cap: 0, lost: 0, spells: 0, koth: 0, time: 0 }, s.stat)), S = stats();
+    st.games++; if (win) st.wins++; st.killed += Math.round(S.killed); st.cap += S.cap; st.lost += Math.round(S.lost); st.time += Math.round(G.time);
+    if (win && G.cfg.mode === 'koth') st.koth++;
+    writeSave(s);
+  }
   const c = G.cfg; let stars = 0, extra = '', shareText = '';
   document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
   $('#tut').classList.add('hidden');
@@ -1382,12 +1484,12 @@ function endGame(win) {
     const record = wave > prev.wave || (wave === prev.wave && G.time > prev.time);
     if (record) { s.survBest = { wave, time: Math.round(G.time) }; writeSave(s); }
     if (win) Sound.capture(); else Sound.lose();
-    setTimeout(() => {
+    endGate(win, () => {
       screen(`<h2 class="${win ? 'win' : 'lose'}">${win ? '¡Victoria! Dominas todo el reino' : '¡Tu reino cayó!'}</h2><p>${win ? 'Conquistaste todos los edificios y derrotaste a la horda en la' : 'Llegaste a la'} <b>oleada ${wave}</b> · Tiempo: ${fmtTime(G.time)}</p>
         <p>${record ? '🏆 ¡Nuevo récord!' : `Récord: oleada ${prev.wave} (${fmtTime(prev.time)})`}</p>
         <button class="big" id="retry">Reintentar</button><button class="big" id="menu">Menú</button>`, true);
       $('#retry').onclick = () => { hideScreen(); newGame(c); }; $('#menu').onclick = menuScreen;
-    }, 900);
+    });
     return;
   }
   if (win) {
@@ -1411,10 +1513,12 @@ function endGame(win) {
     Sound.capture();
   } else Sound.lose();
   const hasNext = win && c.mode === 'campaign' && c.index + 1 < MISSIONS.length;
-  setTimeout(() => {
+  endGate(win, () => {
+    const tro = checkTrophies();
     screen(`<h2 class="${win ? 'win' : 'lose'}">${win ? '¡Victoria!' : 'Derrota'}</h2>
       ${win ? `<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : '<p>Tu reino ha caído...</p>'}
       <p>Tiempo: ${fmtTime(G.time)}${extra}</p>
+      ${tro.length ? `<p class="trophy">🏆 ¡Trofeo desbloqueado! ${tro.map((t) => t.icon + ' ' + t.name).join(' · ')}</p>` : ''}
       <p class="sub">⚔ Enemigos abatidos: <b>${Math.round(stats().killed)}</b> · ☠ Soldados perdidos: <b>${Math.round(stats().lost)}</b><br>🏰 Edificios capturados: <b>${stats().cap}</b> · 💔 Perdidos: <b>${stats().blost}</b></p>
       ${shareText ? '<button id="share">📋 Copiar resultado</button>' : ''}
       ${hasNext ? '<button class="big" id="next">Siguiente misión</button>' : ''}
@@ -1423,7 +1527,7 @@ function endGame(win) {
     if (shareText) $('#share').onclick = () => { try { navigator.clipboard.writeText(shareText); } catch (e) { /* sin portapapeles */ } $('#share').textContent = '¡Copiado!'; };
     $('#retry').onclick = () => (c.mode === 'campaign' ? startMission(c.index, c.diff) : (hideScreen(), newGame(c)));
     $('#menu').onclick = menuScreen;
-  }, 900);
+  });
 }
 
 $('#btnPause').onclick = togglePause;
@@ -1458,7 +1562,7 @@ function frame(now) {
   }
   if (G) {
     hudT += dt;
-    if (hudT > 0.2) { hudT = 0; $('#gold').textContent = wallet(); $('#income').textContent = ''; $('#clock').textContent = fmtTime(G.time); updatePower(); updateModeInfo(); updateInfo(); }
+    if (hudT > 0.2) { hudT = 0; $('#gold').textContent = wallet(); $('#income').textContent = G.earned ? '+1/s' : ''; $('#clock').textContent = fmtTime(G.time); updatePower(); updateModeInfo(); updateInfo(); }
     tutCheck(); render();
   }
   requestAnimationFrame(frame);

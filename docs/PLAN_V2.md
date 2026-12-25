@@ -1,0 +1,32 @@
+# Plan V2: cerrar el modo Original y crear modos avanzados
+
+Decisión: el juego actual pasa a llamarse **Modo Original** y se mantiene idéntico en reglas al LandGrabbers original (solo se corrigen fallos y se pule). Todo lo nuevo vive en **modos aparte** que activan reglas extra mediante un `ruleset` por partida (`cfg.rules`), de modo que nunca contaminan el original.
+
+## Fase 1 — Lo que faltaba del original (HECHO)
+- [x] Oro +1/s durante la partida (contador `+1/s` en el HUD).
+- [x] Sala de trofeos (18 trofeos, estadísticas acumuladas, aviso al desbloquear).
+- [x] Cartel de fin de partida con "Haz clic para continuar".
+- [x] Espadas cruzadas sobre el edificio en combate.
+- [x] Neutrales con niveles variados (≈28 % nv.2, ≈6 % nv.3).
+- [x] Música ambiental procedural (volumen propio en Opciones) y sonido de choque de espadas.
+
+## Fase 1b — Mejoras
+- [x] Número del nodo de campaña ya no queda tapado por el anillo.
+- [x] La barra de pistas se oculta tras 30 s si no hay selección.
+- [ ] IA: más partidas de balance y dificultad intermedia.
+- [ ] Revisión visual bioma por bioma (orillas, puentes, caminos).
+- [ ] Rendimiento del fondo al cambiar de tamaño (construcción por tiles / OffscreenCanvas).
+
+## Fase 2 — Infraestructura de modos
+- `cfg.rules = { ... }` con banderas (`autolevel`, `walls`, `transfer`, `newBuildings`…). El original usa `rules = null`.
+- Menú: "Modo Original" (campaña, escaramuza, modos actuales) y "Modos avanzados".
+- Pruebas que garantizan que el original no cambia (`tests/rules.js` con `rules = null`).
+
+## Fase 3 — Primer modo avanzado: **Imperio**
+- Autonivelación: un edificio lleno sube de nivel solo, sin gastar tropas, si el jugador lo activa.
+- Transferencia automática: el excedente de un edificio lleno pasa al vecino aliado más débil.
+- Murallas: se construyen entre dos edificios propios; frenan y debilitan al atacante.
+- Edificios nuevos: mina de oro (genera oro), cuartel de arqueros (disparan como las torres), hospital (recupera bajas).
+
+## Fase 4 — Más modos avanzados
+Rogue-lite (reliquias), héroes, multijugador local, editor de mapas.

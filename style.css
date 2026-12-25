@@ -161,3 +161,11 @@ button.seg:hover{filter:brightness(1.15)}
 .cside{flex:0 0 250px}
 .panel .cside button.big{min-width:0;width:100%;font-size:18px;padding:10px 12px}
 #info{pointer-events:none!important}
+
+.gate{text-align:center;padding:40px 60px;cursor:pointer}.gate h1{font-size:64px;margin:0 0 16px;letter-spacing:4px;text-shadow:0 4px 0 #0006}
+.gate h1.win{color:#ffd24a}.gate h1.lose{color:#e0594a}.blink{animation:blk 1.2s ease-in-out infinite}@keyframes blk{50%{opacity:.35}}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px;max-width:680px}
+.troph{background:#0003;border:2px solid #0005;border-radius:8px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.55}
+.troph.on{opacity:1;background:#ffd24a22;border-color:#c9a03a}.troph .ti{font-size:28px}.troph small{font-size:11px;opacity:.85}
+.trophy{color:#ffd24a;font-weight:700}
+#info{transition:opacity 1s}#info.faded{opacity:0}
