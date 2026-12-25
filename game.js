@@ -329,7 +329,7 @@ function sendArmy(from, toId, frac) {
   src.troops -= count;
   const mine = src.owner === 1;
   G.armies.push({ owner: src.owner, count, path: sp.path, seg: 0, pos: 0, x: src.x, y: src.y,
-    spd: (src.type === 'stable' ? 2 : 1) * (mine ? G.mods.speed : 1), pow: (src.type === 'armory' ? 2 : 1) * (mine ? G.mods.str : 1), fast: src.type === 'stable', gold: src.type === 'armory' });
+    spd: (src.type === 'stable' ? 2 : 1) * (G.cfg.world ? 1.8 : 1) * (mine ? G.mods.speed : 1), pow: (src.type === 'armory' ? 2 : 1) * (mine ? G.mods.str : 1), fast: src.type === 'stable', gold: src.type === 'armory' });
   return true;
 }
 
@@ -623,7 +623,7 @@ function aiThink(me, dt) {
   const D = DIFFS[G.owners[me].diff];
   G.aiTimers[me] = D.think * (0.8 + Math.random() * 0.4);
   // presión: si la partida se alarga, la IA se arriesga más (evita tablas eternas)
-  const press = G.rules && G.rules.limited ? Math.min(1, Math.max(0, G.time - D.grace) / 40) : Math.min(1, Math.max(0, G.time - D.grace - 60) / 180), margin = Math.max(0.85, D.margin * (1 - 0.6 * press)), keep = D.keep * (1 - 0.6 * press);
+  const press = G.rules && (G.rules.limited || G.rules.world) ? Math.min(1, Math.max(0, G.time - D.grace) / 40) : Math.min(1, Math.max(0, G.time - D.grace - 60) / 180), margin = Math.max(0.85, D.margin * (1 - 0.6 * press)), keep = D.keep * (1 - 0.6 * press);
   const mine = G.nodes.filter((n) => n.owner === me);
   if (!mine.length) return;
   const ow = G.owners[me];
@@ -658,7 +658,7 @@ function aiThink(me, dt) {
     let avail = 0; const srcs = [];
     for (const n of mine) {
       const sp = shortestPath(n.id, id);
-      if (!sp || sp.len > 720) continue;
+      if (!sp || sp.len > (G.cfg.world ? 1500 : 720)) continue;
       const threatened = G.adj[n.id].some((e) => { const o = G.nodes[e.to]; return o.owner !== me && o.owner !== 0 && o.troops > n.troops * 0.8; });
       const a = Math.floor(n.troops * (1 - (threatened ? 0.5 : keep)));
       if (a >= 3) { srcs.push({ n, a, len: sp.len }); avail += a; }

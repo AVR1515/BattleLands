@@ -36,3 +36,13 @@ Rogue-lite (reliquias), héroes, multijugador local, editor de mapas.
 - Archipiélago de 5–9 islas; cada isla tiene su red de caminos. Entre islas solo hay **rutas marítimas entre puertos** (`TYPES.port`, sprite propio); los ejércitos que las cruzan se dibujan como barcos.
 - La IA cruza el mar usando las mismas rutas. Reglas: `{ world, mines, hospital }` + arqueros/hospitales neutrales.
 - Pendiente: ajustar el balance (nº de puertos, velocidad de los barcos), puertos con defensa propia, niebla de guerra opcional.
+
+## Medición de balance (IA contra IA, dificultad Coronel)
+Se simulan partidas con las dos partes controladas por la IA (`G.owners[1].ai = true`):
+| Modo | Partidas | Victorias J1 / J2 | Duración típica |
+|---|---|---|---|
+| Original | 24 | 10 / 13 (1 sin terminar) | 3–7 min |
+| Imperio | 24 | 15 / 8 (1 sin terminar) | 2–10 min |
+| Soldados Limitados | 8 | 3 / 5 | 3–6 min |
+| Guerra Mundial (3 reinos) | 6 | 2 / 1 (3 sin terminar a los 25 min) | 5–25 min |
+Notas: Imperio favorece algo al jugador 1 (no concluyente con 24 partidas). En Guerra Mundial se subió la velocidad de marcha ×1,8, el alcance de recolección de la IA y la presión de ataque; aún quedan partidas a tres bandas que se alargan.
