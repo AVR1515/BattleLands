@@ -1613,16 +1613,37 @@ function trophyScreen() {
   $('#back').onclick = menuScreen;
 }
 // ── Vistas previas animadas de cada modo (se reproducen al pasar el ratón / siempre en táctil) ──
-const PV = {
-  skirmish: { b: [['castle', 1, 3, .2, .7, .5], ['village', 2, 2, .78, .3, .34], ['stable', 3, 2, .8, .78, .36]], a: [[0, 1, 1, 5, .16, 0], [2, 0, 3, 4, .13, .4], [0, 2, 1, 4, .14, .7]] },
-  daily: { b: [['armory', 1, 3, .5, .55, .6], ['village', 1, 2, .15, .78, .3], ['village', 2, 2, .86, .3, .3]], a: [[1, 0, 1, 5, .15, 0], [2, 0, 2, 4, .13, .5]] },
-  survival: { b: [['tower', 1, 4, .5, .6, .62]], a: [[null, 0, 2, 6, .12, 0, .05, .1], [null, 0, 2, 6, .12, .33, .95, .12], [null, 0, 2, 6, .12, .66, .5, .95]], ring: true },
-  koth: { b: [['castle', 1, 4, .5, .6, .66]], a: [[null, 0, 1, 5, .13, 0, .05, .2], [null, 0, 2, 5, .13, .35, .95, .25], [null, 0, 3, 5, .13, .7, .5, .96]], crown: true },
-  conquest: { b: [['castle', 1, 2, .2, .75, .38], ['castle', 2, 3, .78, .3, .38], ['tower', 3, 2, .8, .82, .3]], a: [[0, 1, 1, 5, .12, 0], [1, 2, 2, 4, .1, .5], [0, 2, 1, 4, .13, .8]] },
-  mundial: { b: [['port', 1, 4, .2, .66, .42], ['port', 2, 3, .82, .42, .38]], ship: [0, 1], waves: true },
-  limitados: { b: [['archers', 1, 4, .5, .62, .64]], a: [[null, 0, 2, 5, .1, 0, .95, .5], [null, 0, 2, 5, .1, .5, .05, .55]], arrows: true },
-  imperio: { b: [['castle', 1, 5, .5, .62, .66]], a: [[null, 0, 2, 5, .1, 0, .06, .5], [null, 0, 2, 5, .1, .5, .94, .45]], wall: true },
+const PV = { // escenas de vista previa: b = edificios [tipo, dueño, nivel, x, y, tamaño]; a = ejércitos [desde, hasta, dueño, n, velocidad, desfase, x0, y0]
+  skirmish: { bg: 'grass', b: [['castle', 1, 3, .2, .7, .46], ['village', 2, 2, .78, .3, .3], ['stable', 3, 2, .8, .8, .34], ['tower', 0, 1, .46, .36, .26]], a: [[0, 3, 1, 5, .12, 0], [2, 1, 3, 4, .1, .4], [0, 2, 1, 4, .11, .7]], hud: 'Escaramuza · mapa aleatorio' },
+  daily: { bg: 'grass', b: [['armory', 1, 3, .5, .55, .54], ['village', 1, 2, .15, .78, .28], ['village', 2, 2, .86, .28, .28]], a: [[1, 0, 1, 5, .13, 0], [2, 0, 2, 4, .11, .5]], hud: 'Reto de hoy · un mapa para todos' },
+  survival: { bg: 'night', b: [['tower', 1, 4, .5, .6, .56]], a: [[null, 0, 2, 6, .1, 0, .05, .1], [null, 0, 2, 6, .1, .33, .95, .12], [null, 0, 2, 6, .1, .66, .5, .97]], ring: true, hud: 'wave' },
+  koth: { bg: 'dusk', b: [['castle', 1, 4, .5, .6, .6]], a: [[null, 0, 1, 5, .11, 0, .05, .2], [null, 0, 2, 5, .11, .35, .95, .25], [null, 0, 3, 5, .11, .7, .5, .96]], crown: true, hud: 'throne' },
+  conquest: { bg: 'parch', b: [['castle', 1, 2, .2, .75, .34], ['castle', 2, 3, .78, .3, .34], ['tower', 3, 2, .8, .82, .26], ['village', 0, 2, .45, .5, .24]], a: [[0, 3, 1, 5, .1, 0], [3, 1, 1, 4, .1, .4], [1, 2, 2, 4, .09, .5], [0, 2, 1, 4, .11, .8]], hud: 'Conquista del Reino · turno 3' },
+  mundial: { bg: 'sea', b: [['port', 1, 4, .2, .66, .4], ['port', 2, 3, .82, .42, .36], ['village', 3, 2, .5, .86, .24]], ship: [0, 1], ship2: [1, 2], hud: 'Guerra Mundial · islas y barcos' },
+  limitados: { bg: 'forest', b: [['archers', 1, 4, .5, .6, .58]], a: [[null, 0, 2, 5, .09, 0, .95, .5], [null, 0, 2, 5, .09, .5, .05, .55]], arrows: true, hud: 'reserve' },
+  imperio: { bg: 'dirt', b: [['castle', 1, 5, .5, .6, .6]], a: [[null, 0, 2, 5, .09, 0, .06, .5], [null, 0, 2, 5, .09, .5, .94, .45]], wall: true, hud: 'Imperio · murallas, minas y hospital' },
 };
+function pvRng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function pvBG(id, W, H, sc) { // terreno de la vista previa (se dibuja una vez y se reutiliza)
+  const o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d'), R = pvRng([...id].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7));
+  const P = { grass: ['#8fd45a', '#5fa83a', '#3f7a28'], night: ['#3a3a66', '#26264a', '#14142c'], dusk: ['#e8a24a', '#c06a34', '#7a3a24'], parch: ['#f0dca4', '#d9bd7e', '#b8955a'], sea: ['#5ad0f0', '#2a8ad0', '#124c90'], forest: ['#6aa84a', '#3f7a2c', '#244a1c'], dirt: ['#c9a06a', '#a5784a', '#6a4a2a'] }[sc.bg];
+  const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, P[0]); gr.addColorStop(.6, P[1]); gr.addColorStop(1, P[2]); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+  for (let k = 0; k < 90; k++) { c.fillStyle = R() < .5 ? '#ffffff14' : '#00000018'; c.beginPath(); c.ellipse(R() * W, R() * H, 10 + R() * 40, 5 + R() * 20, 0, 0, 7); c.fill(); }
+  const Bs = sc.b.map(([, , , x, y]) => ({ x: x * W, y: y * H })), near = (x, y, d) => Bs.some((b) => Math.hypot(b.x - x, b.y - y) < d);
+  if (sc.bg === 'sea') { Bs.forEach((b, k) => { const rr = (sc.b[k][5] * W) * .75; const g2 = c.createRadialGradient(b.x, b.y + 6, rr * .3, b.x, b.y + 6, rr); g2.addColorStop(0, '#6ab84a'); g2.addColorStop(.7, '#4a9a38'); g2.addColorStop(.86, '#e8d89a'); g2.addColorStop(1, '#e8d89a00'); c.fillStyle = g2; c.beginPath(); c.ellipse(b.x, b.y + 6, rr, rr * .6, 0, 0, 7); c.fill(); }); return o; }
+  if (sc.bg === 'parch') { c.strokeStyle = '#8a5a26'; c.lineWidth = 3; c.setLineDash([2, 9]); c.lineCap = 'round'; Bs.forEach((b, k) => { const n = Bs[(k + 1) % Bs.length]; c.beginPath(); c.moveTo(b.x, b.y); c.quadraticCurveTo((b.x + n.x) / 2 + 20, (b.y + n.y) / 2 - 20, n.x, n.y); c.stroke(); }); c.setLineDash([]); for (let k = 0; k < 7; k++) { const x = R() * W, y = R() * H; if (near(x, y, 70)) continue; c.fillStyle = '#3f7a28'; c.beginPath(); c.moveTo(x, y - 16); c.lineTo(x - 9, y + 4); c.lineTo(x + 9, y + 4); c.fill(); } return o; }
+  // camino de tierra entre edificios
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const path = (w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); Bs.forEach((b, k) => { if (!k) c.moveTo(b.x, b.y + 10); else { const p = Bs[k - 1]; c.quadraticCurveTo((p.x + b.x) / 2 + 30, (p.y + b.y) / 2 + 24, b.x, b.y + 10); } }); c.stroke(); };
+  if (Bs.length > 1) { path(26, '#00000022'); path(20, '#d2ae78'); path(8, '#e4c796aa'); }
+  else { c.fillStyle = '#d2ae7888'; c.beginPath(); c.ellipse(Bs[0].x, Bs[0].y + 14, W * .28, W * .1, 0, 0, 7); c.fill(); }
+  for (let k = 0; k < 34; k++) { const x = R() * W, y = R() * H; if (near(x, y, 78)) continue; const s = 14 + R() * 14, night = sc.bg === 'night';
+    if (R() < .22) { c.fillStyle = night ? '#4a4a6a' : '#9a9a9a'; c.beginPath(); c.ellipse(x, y, s * .7, s * .45, 0, 0, 7); c.fill(); continue; }
+    c.fillStyle = '#00000030'; c.beginPath(); c.ellipse(x, y + s * .8, s * .9, s * .35, 0, 0, 7); c.fill(); c.fillStyle = '#5a3a1a'; c.fillRect(x - 2.5, y, 5, s * .8);
+    const gc = night ? ['#2a3a5a', '#34466a'] : sc.bg === 'dusk' ? ['#a8602a', '#c98a3a'] : sc.bg === 'dirt' ? ['#6a7a3a', '#8a9a4a'] : ['#2f8a3a', '#46b04a'];
+    [[0, -s * .5, s], [-s * .45, -s * .15, s * .75], [s * .45, -s * .15, s * .75]].forEach(([dx, dy, r], q) => { c.fillStyle = gc[q ? 0 : 1]; c.beginPath(); c.arc(x + dx, y + dy, r * .62, 0, 7); c.fill(); }); }
+  return o;
+}
 function pvSoldier(c, x, y, col, s, t) {
   const bob = Math.sin(t * 14 + x) * 1.2 * s;
   c.fillStyle = '#0005'; c.beginPath(); c.ellipse(x, y + 5 * s, 4 * s, 1.6 * s, 0, 0, 7); c.fill();
@@ -1631,24 +1652,38 @@ function pvSoldier(c, x, y, col, s, t) {
   c.fillStyle = '#f0cfa0'; c.beginPath(); c.arc(x, y - 5 * s + bob, 2.8 * s, 0, 7); c.fill();
   c.fillStyle = '#c9ced6'; c.beginPath(); c.arc(x, y - 6 * s + bob, 2.8 * s, Math.PI, 0); c.fill();
 }
+function pvChip(c, x, y, txt, s, col = '#2f6fdb') { c.font = `700 ${11 * s}px Georgia,serif`; const w = c.measureText(txt).width + 12 * s; c.fillStyle = '#120a03cc'; c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, y - 9 * s, w, 18 * s, 9 * s) : c.rect(x - w / 2, y - 9 * s, w, 18 * s); c.fill(); c.stroke(); c.fillStyle = '#ffe9a8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x, y + 1); }
 function drawPreview(cvs, id, t) {
-  const sc = PV[id]; if (!sc) return; const c = cvs.getContext('2d'), W = cvs.width, H = cvs.height, COL = ['', '#2f6fdb', '#d4392a', '#2f9e44'];
-  c.clearRect(0, 0, W, H);
-  if (sc.waves) { c.strokeStyle = '#ffffff55'; c.lineWidth = 2; for (let k = 0; k < 6; k++) { const y = H * (.3 + k * .12), o = (t * 30 + k * 40) % W; c.beginPath(); for (let x = -20; x < W + 20; x += 8) c.lineTo(x, y + Math.sin((x + o) / 14) * 4); c.stroke(); } }
-  const B = sc.b.map(([ty, ow, lv, x, y, s]) => ({ ty, ow, lv, x: x * W, y: y * H, s: s * W }));
-  const drawB = (b) => { try { c.drawImage(Art.sprite(b.ty, b.ow, b.lv), b.x - b.s / 2, b.y - b.s * .72, b.s, b.s); } catch (e) { /* sin sprites */ } };
-  const items = [];
-  B.forEach((b) => items.push({ y: b.y, f: () => drawB(b) }));
+  const sc = PV[id]; if (!sc) return; const c = cvs.getContext('2d'), W = cvs.width, H = cvs.height, S = W / 190, COL = ['#8a8a8a', '#2f6fdb', '#d4392a', '#2f9e44'];
+  if (!cvs._bg) cvs._bg = pvBG(id, W, H, sc);
+  c.clearRect(0, 0, W, H); c.drawImage(cvs._bg, 0, 0);
+  if (sc.bg === 'sea') { c.strokeStyle = '#ffffff66'; c.lineWidth = 2; for (let k = 0; k < 9; k++) { const y = H * (.12 + k * .1), o = (t * 28 + k * 53) % W; c.beginPath(); for (let x = -20; x < W + 20; x += 8) c.lineTo(x, y + Math.sin((x + o) / 13) * 4); c.stroke(); } }
+  const sh = c.createLinearGradient(0, 0, W, 0), ph = (t * .08) % 1; c.fillStyle = '#00000018'; c.beginPath(); c.ellipse(((ph * 1.6) - .3) * W, H * .35, W * .3, H * .12, .3, 0, 7); c.fill(); // sombra de nube
+  const B = sc.b.map(([ty, ow, lv, x, y, s]) => ({ ty, ow, lv, x: Math.min(W - s * W * .42, Math.max(s * W * .42, x * W)), y: Math.min(H * .86, y * H), s: s * W * .92, show: ow }));
+  const items = [], fx = [];
   (sc.a || []).forEach(([fi, ti, ow, n, sp, off, sx, sy]) => {
-    const from = fi == null ? { x: sx * W, y: sy * H } : B[fi], to = B[ti], p = (t * sp + off) % 1;
-    for (let k = 0; k < n; k++) { const q = Math.min(1, Math.max(0, p - k * 0.028)); if (p - k * 0.028 < 0) continue; const x = from.x + (to.x - from.x) * q + (k % 2 ? 4 : -4), y = from.y + (to.y - from.y) * q + (k % 2 ? 3 : -3); items.push({ y, f: () => pvSoldier(c, x, y, COL[ow], W / 190, t + k) }); }
+    const from = fi == null ? { x: sx * W, y: sy * H } : B[fi], to = B[ti], u = t * sp + off, p = u % 1;
+    if (p > .8) { fx.push([to.x, to.y - to.s * .3, p, ow]); if (p > .9) to.show = ow; }
+    const pp = Math.min(p / .8, 1);
+    for (let k = 0; k < n; k++) { const q = pp - k * 0.035; if (q < 0 || p > .82) continue; const x = from.x + (to.x - from.x) * q + (k % 2 ? 5 : -5), y = from.y + (to.y - from.y) * q + (k % 2 ? 4 : -4); items.push({ y, f: () => pvSoldier(c, x, y, COL[ow], S, t + k) }); }
   });
+  B.forEach((b) => items.push({ y: b.y, f: () => { try { c.drawImage(Art.sprite(b.ty, b.show, b.lv), b.x - b.s / 2, b.y - b.s * .72, b.s, b.s); } catch (e) { /* sin sprites */ } if (b.ty !== 'tower' || sc.hud !== 'wave') { const n = Math.round(12 + 8 * Math.sin(t * 1.3 + b.x)); pvChip(c, b.x, b.y + b.s * .3, `${n} / ${b.lv * 10 + 10}`, S, COL[b.show]); } } }));
   items.sort((a, b) => a.y - b.y).forEach((i) => i.f());
+  fx.forEach(([x, y, p, ow]) => { const k = (p - .8) / .2; for (let q = 0; q < 7; q++) { const ang = q * 0.9 + p * 9, r = 8 + k * 30; c.fillStyle = q % 2 ? '#ffd24a' : '#fff'; c.globalAlpha = 1 - k * .7; c.beginPath(); c.arc(x + Math.cos(ang) * r, y + Math.sin(ang) * r * .6, 2.6 * S, 0, 7); c.fill(); } c.globalAlpha = 1; c.font = `900 ${15 * S}px Georgia,serif`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = '#7a1008'; c.lineWidth = 3; c.strokeText('-' + (3 + Math.floor(p * 7) % 6), x, y - k * 26 - 10); c.fillText('-' + (3 + Math.floor(p * 7) % 6), x, y - k * 26 - 10); });
   if (sc.ring) { c.strokeStyle = '#ffd24acc'; c.lineWidth = 3; c.setLineDash([8, 8]); c.lineDashOffset = -t * 30; c.beginPath(); c.ellipse(B[0].x, B[0].y + 6, W * .3, W * .13, 0, 0, 7); c.stroke(); c.setLineDash([]); }
-  if (sc.wall) { c.strokeStyle = '#9a8e78'; c.lineWidth = 9; c.beginPath(); c.ellipse(B[0].x, B[0].y + 12, W * .34, W * .15, 0, 0, 7); c.stroke(); c.strokeStyle = '#c9bfa6'; c.lineWidth = 3; c.stroke(); }
-  if (sc.crown) { const y = B[0].y - B[0].s * .85 + Math.sin(t * 3) * 5, x = B[0].x; c.fillStyle = '#ffd23a'; c.strokeStyle = '#6a3d00'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 16, y + 12); c.lineTo(x - 18, y - 6); c.lineTo(x - 8, y + 2); c.lineTo(x, y - 10); c.lineTo(x + 8, y + 2); c.lineTo(x + 18, y - 6); c.lineTo(x + 16, y + 12); c.closePath(); c.fill(); c.stroke(); }
-  if (sc.arrows) { c.strokeStyle = '#3a2a14'; c.lineWidth = 2; for (let k = 0; k < 4; k++) { const p = (t * 1.1 + k * .25) % 1, ang = k * Math.PI / 2 + .6, x = B[0].x + Math.cos(ang) * p * W * .38, y = B[0].y - 24 + Math.sin(ang) * p * W * .2 - Math.sin(p * Math.PI) * 26; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(ang) * 9, y + Math.sin(ang) * 4); c.stroke(); } }
-  if (sc.ship) { const [fa, ta] = sc.ship, p = (Math.sin(t * .7) + 1) / 2, x = B[fa].x + (B[ta].x - B[fa].x) * p, y = B[fa].y + (B[ta].y - B[fa].y) * p + 22 + Math.sin(t * 4) * 3, dir = Math.cos(t * .7) >= 0 ? 1 : -1; c.save(); c.translate(x, y); c.scale(dir, 1); c.fillStyle = '#6a3d18'; c.strokeStyle = '#2a1608'; c.lineWidth = 2; c.beginPath(); c.moveTo(-22, -4); c.lineTo(24, -4); c.lineTo(16, 8); c.lineTo(-16, 8); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = '#3a2a14'; c.beginPath(); c.moveTo(0, -4); c.lineTo(0, -34); c.stroke(); c.fillStyle = '#f4f0e4'; c.beginPath(); c.moveTo(2, -32); c.lineTo(20, -8); c.lineTo(2, -8); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+  if (sc.wall) { for (const [w, col] of [[11, '#6a5e48'], [7, '#a89c82'], [2, '#d4c8ae']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.ellipse(B[0].x, B[0].y + 14, W * .36, W * .16, 0, 0, 7); c.stroke(); } const g = Math.floor(t * 2) % 2 ? '+8' : '+12'; c.fillStyle = '#ffd23a'; c.font = `900 ${14 * S}px Georgia`; c.fillText(g, W * .88, H * .15 + Math.sin(t * 3) * 4); }
+  if (sc.crown) { const y = B[0].y - B[0].s * .78 + Math.sin(t * 3) * 5, x = B[0].x; c.fillStyle = '#ffd23a'; c.strokeStyle = '#6a3d00'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 18, y + 14); c.lineTo(x - 20, y - 6); c.lineTo(x - 9, y + 3); c.lineTo(x, y - 12); c.lineTo(x + 9, y + 3); c.lineTo(x + 20, y - 6); c.lineTo(x + 18, y + 14); c.closePath(); c.fill(); c.stroke(); }
+  if (sc.arrows) { c.strokeStyle = '#3a2a14'; c.lineWidth = 2; for (let k = 0; k < 6; k++) { const p = (t * 1.1 + k * .17) % 1, ang = k * 1.05 + .6, x = B[0].x + Math.cos(ang) * p * W * .4, y = B[0].y - 24 + Math.sin(ang) * p * W * .2 - Math.sin(p * Math.PI) * 30; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(ang) * 10, y + Math.sin(ang) * 4); c.stroke(); } }
+  const ship = (pair, off) => { const [fa, ta] = pair, p = (Math.sin(t * .6 + off) + 1) / 2, x = B[fa].x + (B[ta].x - B[fa].x) * p, y = B[fa].y + (B[ta].y - B[fa].y) * p + 26 + Math.sin(t * 4 + off) * 3, dir = Math.cos(t * .6 + off) >= 0 ? 1 : -1; c.save(); c.translate(x, y); c.scale(dir * S * .9, S * .9); c.fillStyle = '#00000033'; c.beginPath(); c.ellipse(0, 9, 26, 5, 0, 0, 7); c.fill(); c.fillStyle = '#6a3d18'; c.strokeStyle = '#2a1608'; c.lineWidth = 2; c.beginPath(); c.moveTo(-22, -4); c.lineTo(24, -4); c.lineTo(16, 8); c.lineTo(-16, 8); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = '#3a2a14'; c.beginPath(); c.moveTo(0, -4); c.lineTo(0, -34); c.stroke(); c.fillStyle = '#f4f0e4'; c.beginPath(); c.moveTo(2, -32); c.lineTo(20, -8); c.lineTo(2, -8); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#2f6fdb'; c.fillRect(-1, -38, 9, 5); c.restore(); };
+  if (sc.ship) { ship(sc.ship, 0); ship(sc.ship2 || sc.ship, 2.2); }
+  if (sc.bg === 'night') { c.fillStyle = '#05051a55'; c.fillRect(0, 0, W, H); for (let k = 0; k < 14; k++) { const x = (k * 97 + Math.sin(t + k) * 20) % W, y = (k * 53 + Math.cos(t * .8 + k) * 18) % H; c.fillStyle = `rgba(255,240,150,${.4 + .4 * Math.sin(t * 3 + k)})`; c.beginPath(); c.arc(x, y, 1.8 * S, 0, 7); c.fill(); } if (Math.sin(t * 1.7) > .985 || (t % 5) < .12) { c.fillStyle = '#ffffff55'; c.fillRect(0, 0, W, H); } }
+  if (sc.bg === 'dusk') { const g3 = c.createRadialGradient(W * .8, H * .1, 5, W * .8, H * .1, W * .7); g3.addColorStop(0, '#ffd27a55'); g3.addColorStop(1, '#0000'); c.fillStyle = g3; c.fillRect(0, 0, W, H); }
+  // etiqueta de modo (como un fragmento de la interfaz real)
+  const TX = 'Georgia,serif';
+  if (sc.hud === 'wave') { const w = 1 + Math.floor(t / 6) % 9, left = 6 - (t % 6); pvChip(c, W / 2, 20 * S, `Oleada ${w} · próxima en ${Math.ceil(left)} s`, S, '#d4392a'); }
+  else if (sc.hud === 'throne') { const p = (t * .12) % 1; pvChip(c, W / 2, 20 * S, `Trono ${Math.round(p * 100)} / 100 s`, S, '#ffd23a'); c.fillStyle = '#120a03'; c.fillRect(W * .25, 34 * S, W * .5, 5 * S); c.fillStyle = '#ffd23a'; c.fillRect(W * .25, 34 * S, W * .5 * p, 5 * S); }
+  else if (sc.hud === 'reserve') { pvChip(c, W / 2, 20 * S, `Reserva: ${Math.max(0, 150 - Math.floor(t * 6) % 150)} soldados`, S, '#e8a24a'); }
+  else if (sc.hud) pvChip(c, W / 2, 20 * S, sc.hud, S, '#e2c06a');
 }
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date());
@@ -1658,16 +1693,16 @@ function modesScreen() {
   const nuevo = { imperio: 1, limitados: 1, mundial: 1 }, st = lbStats();
   screen(`<div class="lobby lbModes mz">${lbTopHtml('modes', st.sv, st.rank, st.lvl)}
     <div class="lbBody"><div class="gBanner big"><i></i><h3>Modos de juego</h3><i></i></div><p class="mzSub">Pasa el ratón (o mantén el dedo) sobre un modo para ver de qué va.</p>
-    <div class="mzWrap"><button class="mzArrow l" id="mzL">${ico('back')}</button><div class="mzRail">${list.map((m) => `<div class="card mode pc ${m.ready ? '' : 'soon'}" data-id="${m.id}">${nuevo[m.id] ? '<em class="pcNew">NUEVO</em>' : ''}<div class="pcArt"><canvas width="300" height="300"></canvas></div><div class="pcBody"><b>${m.name}</b><small>${m.ready ? m.desc : 'Próximamente'}</small><span class="pcInfo">${m.ready ? info[m.id] : 'En desarrollo'}</span></div><span class="pcGo">${m.ready ? `${ico('play')} Jugar` : ico('lock')}</span></div>`).join('')}</div><button class="mzArrow r" id="mzR">${ico('back')}</button></div>
+    <div class="mzWrap"><button class="mzArrow l" id="mzL">${ico('back')}</button><div class="mzRail">${list.map((m) => `<div class="card mode pc ${m.ready ? '' : 'soon'}" data-id="${m.id}">${nuevo[m.id] ? '<em class="pcNew">NUEVO</em>' : ''}<div class="pcArt"><canvas width="420" height="440"></canvas></div><div class="pcBody"><b>${m.name}</b><small>${m.ready ? m.desc : 'Próximamente'}</small><span class="pcInfo">${m.ready ? info[m.id] : 'En desarrollo'}</span></div><span class="pcGo">${m.ready ? `${ico('play')} Jugar` : ico('lock')}</span></div>`).join('')}</div><button class="mzArrow r" id="mzR">${ico('back')}</button></div>
     <button id="back" class="gbtn"><span>Volver</span></button></div></div>`);
   lbWire();
   const rail = scr.querySelector('.mzRail'), anim = new Set(); let raf = 0, last = 0;
-  const loop = (ts) => { if (!rail.isConnected) { cancelAnimationFrame(raf); return; } raf = requestAnimationFrame(loop); if (ts - last < 40) return; last = ts; anim.forEach((cv) => drawPreview(cv, cv.closest('.card').dataset.id, ts / 1000)); };
+  const loop = (ts) => { if (!rail.isConnected) { cancelAnimationFrame(raf); Sound.theme(null); return; } raf = requestAnimationFrame(loop); if (ts - last < 40) return; last = ts; anim.forEach((cv) => drawPreview(cv, cv.closest('.card').dataset.id, ts / 1000)); };
   scr.querySelectorAll('.card.pc').forEach((el) => {
     const id = el.dataset.id, cvs = el.querySelector('canvas');
     if (PV[id]) drawPreview(cvs, id, 1.2);
-    else if (art[id]) { try { cvs.getContext('2d').drawImage(Art.sprite(art[id][0], 1, art[id][1]), 0, 0, 300, 300); } catch (e) { /* sin sprites */ } } else cvs.remove();
-    if (PV[id]) { const on = () => anim.add(cvs), off = () => { anim.delete(cvs); drawPreview(cvs, id, 1.2); }; el.addEventListener('pointerenter', on); el.addEventListener('pointerleave', off); if (IS_TOUCH) anim.add(cvs); }
+    else if (art[id]) { try { cvs.getContext('2d').drawImage(Art.sprite(art[id][0], 1, art[id][1]), 0, 0, 420, 420); } catch (e) { /* sin sprites */ } } else cvs.remove();
+    if (PV[id]) { const on = () => { anim.add(cvs); Sound.theme(id); }, off = () => { anim.delete(cvs); drawPreview(cvs, id, 1.2); Sound.theme(null); }; el.addEventListener('pointerenter', on); el.addEventListener('pointerleave', off); if (IS_TOUCH) anim.add(cvs); }
   });
   raf = requestAnimationFrame(loop);
   const step = (d) => rail.scrollBy({ left: d * (rail.querySelector('.card').offsetWidth + 22), behavior: 'smooth' });

@@ -76,11 +76,20 @@ const Sound = (() => {
 
   // ── música ──
   // Menor dórico en La; 8 compases. Capa de pad, bajo, laúd y flauta; la percusión depende de S.intensity.
-  const PROG = [[57, 60, 64], [53, 57, 60], [55, 59, 62], [50, 53, 57], [57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]];
-  const SCALE = [0, 2, 3, 5, 7, 9, 10]; // dórico
-  const BPM = 78, BEAT = 60 / BPM;
+  const THEMES = { // cada modo tiene su propia pieza: tonalidad, escala, tempo y qué instrumentos suenan
+    base: { bpm: 78, root: 57, scale: [0, 2, 3, 5, 7, 9, 10], prog: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [50, 53, 57], [57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], drums: 0, flute: 1, lute: 1 },
+    skirmish: { bpm: 92, root: 55, scale: [0, 2, 4, 5, 7, 9, 10], prog: [[55, 59, 62], [60, 64, 67], [53, 57, 60], [55, 59, 62], [55, 59, 62], [60, 64, 67], [62, 66, 69], [55, 59, 62]], drums: 0.45, flute: 0.8, lute: 1 },
+    daily: { bpm: 100, root: 60, scale: [0, 2, 4, 7, 9, 12, 14], prog: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62], [60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], drums: 0.3, flute: 1, lute: 1.2 },
+    survival: { bpm: 104, root: 52, scale: [0, 1, 3, 5, 7, 8, 10], prog: [[52, 55, 59], [53, 56, 60], [52, 55, 59], [50, 53, 57], [52, 55, 59], [53, 56, 60], [55, 58, 62], [53, 56, 60]], drums: 0.9, flute: 0.2, lute: 0.4 },
+    koth: { bpm: 110, root: 57, scale: [0, 2, 4, 5, 7, 9, 11], prog: [[57, 61, 64], [62, 66, 69], [59, 62, 66], [64, 68, 71], [57, 61, 64], [62, 66, 69], [64, 68, 71], [57, 61, 64]], drums: 0.8, flute: 0.5, lute: 1 },
+    conquest: { bpm: 70, root: 57, scale: [0, 2, 3, 5, 7, 8, 11], prog: [[57, 60, 64], [56, 59, 64], [53, 57, 60], [52, 56, 59], [57, 60, 64], [53, 57, 60], [52, 56, 59], [57, 60, 64]], drums: 0.25, flute: 1, lute: 0.8 },
+    mundial: { bpm: 84, root: 55, scale: [0, 2, 4, 6, 7, 9, 11], prog: [[55, 59, 62], [62, 66, 69], [55, 59, 62], [64, 67, 71], [55, 59, 62], [62, 66, 69], [60, 64, 67], [62, 66, 69]], drums: 0, flute: 1.5, lute: 0.7 },
+    limitados: { bpm: 88, root: 50, scale: [0, 2, 3, 5, 7, 8, 10], prog: [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52], [50, 53, 57], [46, 50, 53], [45, 49, 52], [50, 53, 57]], drums: 0.55, flute: 0.4, lute: 0.7 },
+    imperio: { bpm: 96, root: 53, scale: [0, 2, 3, 5, 7, 9, 10], prog: [[53, 57, 60], [58, 62, 65], [55, 58, 62], [60, 64, 67], [53, 57, 60], [58, 62, 65], [60, 64, 67], [53, 57, 60]], drums: 0.85, flute: 0.7, lute: 0.9 },
+  };
+  let T = THEMES.base, BEAT = 60 / T.bpm;
   let next = 0, beat = 0, timer = null, leadNote = 0, leadRest = 0;
-  const scaleNote = (deg) => 57 + 12 * Math.floor(deg / 7) + SCALE[((deg % 7) + 7) % 7];
+  const scaleNote = (deg) => T.root + 12 * Math.floor(deg / 7) + T.scale[((deg % 7) + 7) % 7];
   function pluck(t, m, v) { const f = mtof(m); osc('triangle', f, t, 0.9, 0.13 * v, { lp: 2600, att: 0.004 }); osc('sine', f * 2, t, 0.35, 0.05 * v, { att: 0.004 }); osc('triangle', f, t, 0.2, 0.05 * v, { lp: 5000, att: 0.002 }); }
   function pad(t, chord, dur, v) { chord.forEach((m, i) => { const f = mtof(m); [-7, 7].forEach((det) => osc('sawtooth', f, t, dur + 0.8, 0.028 * v, { lp: 700 + 120 * i, att: 0.9, det })); osc('sine', f / 2, t, dur + 0.8, 0.03 * v, { att: 1.2 }); }); }
   function flute(t, m, dur, v) {
@@ -92,25 +101,26 @@ const Sound = (() => {
   }
   function drum(t, v, low = 62) { osc('sine', low * 2.4, t, 0.3, 0.32 * v, { to: low, bus: musBus }); noise(t, 0.07, 0.08 * v, { type: 'lowpass', f: 800, bus: musBus }); }
   function tick(t, beatIdx) { // programa un pulso (corchea) de la pieza
-    const bar = Math.floor(beatIdx / 4) % 8, inBar = beatIdx % 4, chord = PROG[bar], menu = S.mode === 'menu', I = S._int, v = menu ? 0.85 : 1;
+    const bar = Math.floor(beatIdx / 4) % 8, inBar = beatIdx % 4, chord = T.prog[bar], menu = S.mode === 'menu', I = S._int, v = menu ? 0.85 : 1;
     if (inBar === 0) { pad(t, chord, BEAT * 4, v); osc('sine', mtof(chord[0] - 12), t, BEAT * 2.2, 0.16 * v, { att: 0.03, bus: musBus }); }
     if (inBar === 2) osc('sine', mtof(chord[0] - (bar % 2 ? 5 : 12)), t, BEAT * 1.6, 0.11 * v, { att: 0.03, bus: musBus });
     for (let h = 0; h < 2; h++) { // laúd: arpegio en corcheas
-      const pat = [0, 1, 2, 1, 2, 1, 2, 0], k = (inBar * 2 + h) % 8; if (!(k % 2 === 0 || Math.random() < 0.55)) continue;
-      pluck(t + h * BEAT / 2, chord[pat[k] % 3] + (pat[k] === 2 ? 12 : 0) + (pat[k] === 0 ? 12 : 0), v * (0.8 + 0.2 * (k % 2 === 0)));
+      const pat = [0, 1, 2, 1, 2, 1, 2, 0], k = (inBar * 2 + h) % 8; if (!(k % 2 === 0 || Math.random() < 0.55) || T.lute <= 0) continue;
+      pluck(t + h * BEAT / 2, chord[pat[k] % 3] + (pat[k] === 2 ? 12 : 0) + (pat[k] === 0 ? 12 : 0), v * T.lute * (0.8 + 0.2 * (k % 2 === 0)));
     }
     if (inBar === 0 && bar % 2 === 0) { // frase de flauta cada dos compases
       let d = leadNote; const len = 3 + Math.floor(Math.random() * 3);
       for (let i = 0, tt = t + BEAT * (Math.random() < 0.5 ? 0 : 0.5); i < len && tt < t + BEAT * 7; i++) {
         d += [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)]; d = Math.max(2, Math.min(11, d)); const dur = BEAT * [1, 1.5, 2][Math.floor(Math.random() * 3)];
-        if (Math.random() < 0.85) flute(tt, scaleNote(d), dur, v * (0.8 + 0.4 * (1 - I)));
+        if (Math.random() < 0.85 && T.flute > 0) flute(tt, scaleNote(d), dur, v * T.flute * (0.8 + 0.4 * (1 - I)));
         tt += dur + (Math.random() < 0.3 ? BEAT * 0.5 : 0);
       } leadNote = d;
     }
-    if (!menu && I > 0.05) { // percusión de guerra
-      if (inBar === 0 || inBar === 2) drum(t, 0.5 + 0.7 * I);
-      if (I > 0.35 && (inBar === 1 || inBar === 3)) drum(t + BEAT * 0.5, 0.35 * I, 80);
-      if (I > 0.6) { drum(t + BEAT * 0.25, 0.3 * I, 70); drum(t + BEAT * 0.75, 0.3 * I, 70); osc('sawtooth', mtof(chord[0] - 12), t, BEAT, 0.07 * I, { lp: 500, bus: musBus }); }
+    const DI = menu ? T.drums : Math.max(I, T.drums * 0.6);
+    if (DI > 0.05) { // percusión de guerra
+      if (inBar === 0 || inBar === 2) drum(t, 0.5 + 0.7 * DI);
+      if (DI > 0.35 && (inBar === 1 || inBar === 3)) drum(t + BEAT * 0.5, 0.35 * DI, 80);
+      if (DI > 0.6) { drum(t + BEAT * 0.25, 0.3 * DI, 70); drum(t + BEAT * 0.75, 0.3 * DI, 70); osc('sawtooth', mtof(chord[0] - 12), t, BEAT, 0.07 * DI, { lp: 500, bus: musBus }); }
     }
   }
   function schedule() {
@@ -124,6 +134,9 @@ const Sound = (() => {
     const m = mode === true ? 'game' : mode || null; if (m === S.mode && timer) return;
     S.mode = m; if (!m) { clearInterval(timer); timer = null; return; }
     init(); if (!timer) { next = ctx ? ctx.currentTime + 0.2 : 0; timer = setInterval(schedule, 120); }
+  };
+  S.theme = (id) => { // cambia la pieza (vista previa de un modo); sin id vuelve a la base
+    const n = THEMES[id] || THEMES.base; if (n === T) return; T = n; BEAT = 60 / T.bpm; beat = 0; leadNote = 0; if (ctx) next = ctx.currentTime + 0.15;
   };
   S.setIntensity = (x) => { S.intensity = Math.max(0, Math.min(1, x)); };
   return S;
