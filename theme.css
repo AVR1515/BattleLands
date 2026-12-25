@@ -789,3 +789,11 @@ label[hidden]{display:none!important}
 .edProps select,.edProps input,.edw textarea{background:#1c1006;color:#ffe9a8;border:2px solid #7a5a22;border-radius:8px;padding:5px 8px;font:14px Georgia,serif}
 #edCv{width:100%;height:auto;border-radius:14px;border:3px solid #1a0e04;box-shadow:0 0 0 2px #e2c06a;touch-action:none;background:#385a2a}
 #edMsg{min-height:22px;font-size:14px;text-align:center}#edMsg .mm{display:inline-flex;gap:8px;align-items:center;margin:3px 0}
+
+/* Desafíos tácticos */
+.pzH{margin:10px 0 4px;font:700 15px Georgia,serif;color:#ffe9a8;letter-spacing:2px;text-transform:uppercase;text-align:center}
+.pzGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 8px}
+.pz{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px;border-radius:14px;border:3px solid #1a0e04;background:linear-gradient(#5a3d1a,#2a1a0a);box-shadow:0 0 0 2px #e2c06a,0 4px 8px #000a;color:#ffe9a8;cursor:pointer;font-family:Georgia,serif}
+.pz b{font-size:24px;line-height:1}.pz span{font-size:12px;text-align:center}.pz em{font-style:normal;color:#ffd24a;letter-spacing:2px;font-size:15px}
+.pz:hover{filter:brightness(1.15)}
+@media(max-width:700px){.pzGrid{grid-template-columns:repeat(2,1fr)}}

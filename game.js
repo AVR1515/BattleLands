@@ -49,6 +49,8 @@ WORLDS.forEach((w, wi) => w.names.forEach((name, j) => {
     desc: `${enemies} ${enemies > 1 ? 'ejércitos enemigos' : 'ejército enemigo'} · ${n} edificios.` });
 }));
 // Registro de modos: aquí se enchufarán los modos futuros (ver ROADMAP, Fase 4).
+// Desafíos tácticos: generados y verificados con un solucionador (sol = solución registrada [origen, destino, fracción]); min = envíos mínimos comprobados
+const PUZZLES = [{"name":"Primer paso","pack":0,"min":3,"map":{"nodes":[{"x":125,"y":303,"type":"castle","owner":1,"lvl":2,"troops":39},{"x":357,"y":228,"type":"armory","owner":0,"lvl":1,"troops":3},{"x":613,"y":377,"type":"village","owner":0,"lvl":1,"troops":9},{"x":875,"y":294,"type":"village","owner":2,"lvl":2,"troops":16},{"x":670,"y":187.10359590873122,"type":"village","owner":0,"lvl":1,"troops":8}],"edges":[[0,1],[1,2],[2,3],[2,4]]},"sol":[[0,1,0.5],[0,2,0.5],[1,3,1]]},{"name":"El relevo","pack":0,"min":3,"map":{"nodes":[{"x":94,"y":283,"type":"castle","owner":1,"lvl":3,"troops":58},{"x":378,"y":302,"type":"armory","owner":0,"lvl":1,"troops":4},{"x":613,"y":213,"type":"village","owner":0,"lvl":1,"troops":6},{"x":897,"y":355,"type":"village","owner":2,"lvl":3,"troops":21},{"x":434,"y":475.1115859374404,"type":"stable","owner":0,"lvl":1,"troops":4}],"edges":[[0,1],[1,2],[2,3],[1,4],[2,4]]},"sol":[[0,1,0.5],[0,2,0.5],[1,3,0.5]]},{"name":"Dos frentes","pack":0,"min":3,"map":{"nodes":[{"x":124,"y":251,"type":"castle","owner":1,"lvl":3,"troops":43},{"x":377,"y":377,"type":"armory","owner":0,"lvl":1,"troops":4},{"x":650,"y":353,"type":"village","owner":2,"lvl":1,"troops":7},{"x":908,"y":239,"type":"castle","owner":2,"lvl":1,"troops":16},{"x":705,"y":520,"type":"village","owner":0,"lvl":1,"troops":10}],"edges":[[0,1],[1,2],[2,3],[2,4],[3,4]]},"sol":[[0,1,0.5],[0,2,0.5],[1,3,1]]},{"name":"Camino largo","pack":0,"min":3,"map":{"nodes":[{"x":111,"y":325,"type":"castle","owner":1,"lvl":3,"troops":44},{"x":362,"y":366,"type":"armory","owner":0,"lvl":1,"troops":3},{"x":627,"y":374,"type":"village","owner":2,"lvl":2,"troops":11},{"x":883,"y":311,"type":"village","owner":2,"lvl":2,"troops":17},{"x":362,"y":520,"type":"village","owner":0,"lvl":1,"troops":10}],"edges":[[0,1],[1,2],[2,3],[1,4],[2,4]]},"sol":[[0,1,0.5],[0,2,1],[1,3,0.5]]},{"name":"Rodeo","pack":1,"min":3,"map":{"nodes":[{"x":120,"y":347,"type":"castle","owner":1,"lvl":3,"troops":59},{"x":363,"y":363,"type":"village","owner":0,"lvl":1,"troops":9},{"x":636,"y":340,"type":"armory","owner":2,"lvl":1,"troops":6},{"x":894,"y":257,"type":"village","owner":2,"lvl":3,"troops":25},{"x":422,"y":520,"type":"village","owner":0,"lvl":1,"troops":7}],"edges":[[0,1],[1,2],[2,3],[1,4]]},"sol":[[0,1,0.5],[0,2,1],[2,3,1]]},{"name":"Golpe doble","pack":1,"min":3,"map":{"nodes":[{"x":112,"y":307,"type":"castle","owner":1,"lvl":3,"troops":56},{"x":385,"y":240,"type":"village","owner":0,"lvl":1,"troops":10},{"x":630,"y":280,"type":"village","owner":0,"lvl":1,"troops":3},{"x":902,"y":304,"type":"village","owner":2,"lvl":2,"troops":14},{"x":676,"y":128.60439906828105,"type":"stable","owner":0,"lvl":1,"troops":6},{"x":612,"y":432.6201637648046,"type":"village","owner":0,"lvl":2,"troops":11}],"edges":[[0,1],[1,2],[2,3],[2,4],[2,5],[3,5]]},"sol":[[0,1,0.5],[0,2,0.5],[1,3,1]]},{"name":"Cadena","pack":1,"min":3,"map":{"nodes":[{"x":127,"y":238,"type":"castle","owner":1,"lvl":3,"troops":56},{"x":362,"y":300,"type":"village","owner":0,"lvl":1,"troops":6},{"x":617,"y":297,"type":"stable","owner":0,"lvl":1,"troops":8},{"x":871,"y":305,"type":"village","owner":2,"lvl":2,"troops":18},{"x":409,"y":450.0775704346597,"type":"village","owner":0,"lvl":1,"troops":8},{"x":397,"y":129.605299429968,"type":"village","owner":0,"lvl":1,"troops":6}],"edges":[[0,1],[1,2],[2,3],[1,4],[1,5]]},"sol":[[0,1,0.5],[0,2,0.5],[1,3,1]]},{"name":"El puente","pack":1,"min":3,"map":{"nodes":[{"x":119,"y":273,"type":"castle","owner":1,"lvl":3,"troops":50},{"x":359,"y":314,"type":"armory","owner":0,"lvl":1,"troops":9},{"x":648,"y":265,"type":"village","owner":0,"lvl":1,"troops":7},{"x":881,"y":305,"type":"village","owner":2,"lvl":2,"troops":19},{"x":318,"y":503.83533104881644,"type":"armory","owner":0,"lvl":1,"troops":6},{"x":386,"y":125.80680607445538,"type":"village","owner":0,"lvl":1,"troops":7}],"edges":[[0,1],[1,2],[2,3],[1,4],[2,4],[1,5]]},"sol":[[0,1,0.5],[0,2,0.5],[1,3,1]]},{"name":"Paciencia","pack":2,"min":3,"map":{"nodes":[{"x":123,"y":225,"type":"castle","owner":1,"lvl":2,"troops":39},{"x":384,"y":372,"type":"stable","owner":0,"lvl":1,"troops":4},{"x":626,"y":238,"type":"armory","owner":2,"lvl":2,"troops":14},{"x":896,"y":242,"type":"village","owner":2,"lvl":2,"troops":12},{"x":667,"y":110,"type":"village","owner":0,"lvl":1,"troops":10},{"x":429,"y":520,"type":"stable","owner":0,"lvl":2,"troops":11}],"edges":[[0,1],[1,2],[2,3],[2,4],[1,5],[2,5]]},"sol":[[0,1,0.5],[0,2,1],[1,3,1]]},{"name":"Corona lejana","pack":2,"min":3,"map":{"nodes":[{"x":104,"y":358,"type":"castle","owner":1,"lvl":3,"troops":43},{"x":375,"y":244,"type":"village","owner":0,"lvl":1,"troops":10},{"x":648,"y":239,"type":"armory","owner":2,"lvl":2,"troops":14},{"x":891,"y":273,"type":"village","owner":2,"lvl":2,"troops":13},{"x":616,"y":110,"type":"armory","owner":0,"lvl":1,"troops":4},{"x":406,"y":407.8712586276233,"type":"stable","owner":0,"lvl":1,"troops":8}],"edges":[[0,1],[1,2],[2,3],[2,4],[3,4],[1,5],[2,5]]},"sol":[[0,1,0.5],[0,2,1],[2,3,1]]},{"name":"Último esfuerzo","pack":2,"min":3,"map":{"nodes":[{"x":105,"y":296,"type":"castle","owner":1,"lvl":2,"troops":36},{"x":384,"y":281,"type":"armory","owner":0,"lvl":1,"troops":3},{"x":611,"y":344,"type":"stable","owner":2,"lvl":1,"troops":6},{"x":886,"y":289,"type":"village","owner":2,"lvl":3,"troops":25},{"x":432,"y":119.95878890529275,"type":"stable","owner":0,"lvl":1,"troops":3},{"x":571,"y":167.5024539101869,"type":"armory","owner":0,"lvl":1,"troops":8}],"edges":[[0,1],[1,2],[2,3],[1,4],[2,4],[2,5]]},"sol":[[0,1,0.5],[0,2,0.5],[1,3,1]]},{"name":"Gran maniobra","pack":2,"min":3,"map":{"nodes":[{"x":121,"y":320,"type":"castle","owner":1,"lvl":3,"troops":56},{"x":386,"y":387,"type":"village","owner":0,"lvl":1,"troops":3},{"x":641,"y":340,"type":"armory","owner":2,"lvl":2,"troops":13},{"x":903,"y":332,"type":"village","owner":2,"lvl":3,"troops":23},{"x":589,"y":177.2804952133447,"type":"stable","owner":0,"lvl":1,"troops":7},{"x":419,"y":520,"type":"armory","owner":0,"lvl":1,"troops":5}],"edges":[[0,1],[1,2],[2,3],[2,4],[3,4],[1,5],[2,5]]},"sol":[[0,1,0.5],[0,2,0.5],[1,3,1]]}];
 const MODES = [ // tag = etiqueta corta; goal = qué hay que hacer (se muestra en la card); meta = datos rápidos
   { id: 'campaign', name: 'Campaña', tag: 'Historia', desc: '54 niveles en 6 mundos', goal: 'Conquista todos los edificios enemigos. Ganas estrellas según tu rapidez y desbloqueas el siguiente nivel.', meta: ['1 jugador', '5–10 min'], ready: true },
   { id: 'rogue', name: 'Expedición', tag: 'Roguelike', desc: 'Una run, sin segundas oportunidades', goal: 'Encadena batallas cada vez más duras. Tras cada victoria eliges una reliquia con poderes. Si caes, la expedición termina.', meta: ['1 jugador', 'Run de 8 batallas'], ready: true },
@@ -59,6 +61,7 @@ const MODES = [ // tag = etiqueta corta; goal = qué hay que hacer (se muestra e
   { id: 'duel', name: 'Duelo local', tag: '2 jugadores', desc: 'Dos personas, una pantalla', goal: 'Tú (azul) contra un amigo (rojo) en el mismo dispositivo. Cada uno toca sus edificios y luego el objetivo; los dos pueden jugar a la vez. Gana quien elimine al otro.', meta: ['2 jugadores', 'Mismo dispositivo'], ready: true },
   { id: 'teams', name: 'Equipos', tag: 'Cooperativo', desc: '2 contra 2 y 3 contra 3', goal: 'Juegas junto a aliados controlados por la IA contra otro equipo. Los aliados te refuerzan y no te atacan. Gana tu equipo cuando no quede ningún rival.', meta: ['Tú + aliados', '4–8 min'], ready: true },
   { id: 'editor', name: 'Creador de mapas', tag: 'Crea y comparte', desc: 'Diseña tu propio campo de batalla', goal: 'Coloca edificios, únelos con caminos, reparte reinos y tropas, prueba el mapa y guárdalo. Compártelo con un código y úsalo en Batalla personalizada, Duelo, Equipos o Decapitación.', meta: ['Editor táctil', 'Mis mapas'], ready: true },
+  { id: 'puzzle', name: 'Desafíos tácticos', tag: 'Ingenio', desc: 'Puzzles de estrategia', goal: 'Mapas fijos sin producción de tropas y con un límite de envíos. Piensa el orden de tus ataques: gana 3 estrellas con el mínimo de envíos.', meta: ['1 jugador', '12 desafíos'], ready: true },
   { id: 'decap', name: 'Decapitación', tag: 'Rey y corona', desc: 'Pierde tu castillo, pierdes todo', goal: 'Cada reino tiene un castillo-rey marcado con una corona. Si cae, ese reino queda eliminado al instante. Protege el tuyo y decapita a los demás.', meta: ['Hasta 6 rivales', '3–6 min'], ready: true },
   { id: 'timeattack', name: 'Contrarreloj', tag: 'Puntuación', desc: 'Conquista lo máximo a tiempo', goal: 'Tienes 60, 90 o 120 segundos. Suma puntos por edificios conquistados, tropas y tiempo sobrante si eliminas a todos. Bate tu récord.', meta: ['1 jugador', '1–2 min'], ready: true },
   { id: 'skirmish', name: 'Batalla personalizada', tag: 'A tu medida', desc: 'Tú pones las reglas', goal: 'Configura rivales, tamaño y bioma del mapa. Añade reglas especiales: Imperio (murallas, minas, hospital) o Reserva limitada.', meta: ['Hasta 6 rivales', 'Reglas a elegir'], ready: true },
@@ -263,6 +266,7 @@ function newGame(cfg) {
     owners: {}, time: 0, paused: false, speed: 1, selected: new Set(), pct: 0.5,
     demo: !!cfg.demo, over: null, passive: !!cfg.passive, tut: cfg.mode === 'tutorial' ? { step: -1 } : null, terrDirty: true, parts: [], aiTimers: {}, drag: null, mouse: { x: 0, y: 0 }, fx: [],
   };
+  G.puzzle = cfg.puzzle ? { min: cfg.puzzle.min, max: cfg.puzzle.min + 2, sends: 0 } : null;
   G.duel = cfg.mode === 'duel'; G.selBy = {}; G.selT = {}; G.ptr = new Map();
   G.humans = new Set(cfg.humans || [1]); G.me = [...G.humans][0]; G.team = cfg.teams || {}; // reinos controlados por personas, reino activo en la entrada y equipos (reino -> id de equipo)
   for (let o = 1; o <= cfg.enemies + 1; o++) {
@@ -328,7 +332,7 @@ const PROD_SCALE = 0.5; // regeneración más lenta que la medida en el original
 const isHuman = (o) => !!G && !!G.humans && G.humans.has(+o); // ¿lo controla una persona?
 const allied = (a, b) => +a === +b || !!(G && G.team && G.team[a] !== undefined && G.team[a] === G.team[b]); // mismo reino o mismo equipo
 function plagued(n) { const p = G.plague; return !!p && p.t > 0 && Math.hypot(n.x - p.x, n.y - p.y) < p.r; }
-function nodeProd(n) { return PROD_SCALE * (G.prodMul || 1) * (plagued(n) ? 0 : 1) * TYPES[n.type].prod[n.lvl - 1] * (G.bonus && isHuman(n.owner) ? 1 + G.bonus.prod : 1); }
+function nodeProd(n) { return PROD_SCALE * (G.puzzle ? 0 : 1) * (G.prodMul || 1) * (plagued(n) ? 0 : 1) * TYPES[n.type].prod[n.lvl - 1] * (G.bonus && isHuman(n.owner) ? 1 + G.bonus.prod : 1); }
 function nodeDef(n) { return TYPES[n.type].def * (G.bonus && isHuman(n.owner) ? 1 + G.bonus.def : 1) * (1 + 0.4 * (n.wall || 0)); }
 function upgradeCost(n) { return Math.floor(n.troops / 2); } // como en el original: cuesta la mitad de las tropas
 
@@ -339,6 +343,7 @@ function sendArmy(from, toId, frac) {
   if (!sp) return false;
   const count = Math.floor(src.troops * frac);
   if (count < 1) return false;
+  if (G.puzzle && isHuman(src.owner)) { if (G.puzzle.sends >= G.puzzle.max) { toast('Sin envíos: reinicia el desafío'); return false; } G.puzzle.sends++; updateModeInfo(); }
   src.troops -= count;
   const mine = isHuman(src.owner);
   G.armies.push({ owner: src.owner, count, path: sp.path, seg: 0, pos: 0, x: src.x, y: src.y,
@@ -347,7 +352,7 @@ function sendArmy(from, toId, frac) {
 }
 
 const UPGRADE_TIME = 3; // segundos que tarda una mejora
-const canUpgrade = (n) => !(G && G.rules && G.rules.limited) && n.lvl < MAX_LVL && !(n.up > 0) && n.troops >= nodeCap(n) / 2; // se puede mejorar al llegar a la mitad de la capacidad
+const canUpgrade = (n) => !(G && G.puzzle) && !(G && G.rules && G.rules.limited) && n.lvl < MAX_LVL && !(n.up > 0) && n.troops >= nodeCap(n) / 2; // se puede mejorar al llegar a la mitad de la capacidad
 function upgradeNode(n) {
   if (!canUpgrade(n)) return false;
   n.troops -= upgradeCost(n); n.up = UPGRADE_TIME;
@@ -496,7 +501,7 @@ function update(dt) {
       if (G.rules && G.rules.limited) { const ow = G.owners[nd.owner]; inc = Math.min(inc, Math.max(0, ow.reserve)); ow.reserve -= Math.min(inc, cap - nd.troops); } // Soldados Limitados: cada soldado nuevo sale de la reserva
       nd.troops = Math.min(cap, nd.troops + inc);
     }
-    else nd.troops = Math.max(cap, nd.troops - 1.0 * dt); // lo que excede la capacidad se desperdicia
+    else if (!G.puzzle) nd.troops = Math.max(cap, nd.troops - 1.0 * dt); // lo que excede la capacidad se desperdicia
   }
   for (const o in G.owners) G.owners[o].income = 0;
   // Ejércitos
@@ -622,6 +627,7 @@ function updateModeInfo() {
   if (G.surv) { el.classList.remove('hidden'); el.textContent = `Oleada ${G.surv.wave} · ${Math.max(0, Math.ceil(G.surv.next))} s · Próx: ${SURV_TYPES[survType(G.surv.wave + 1)].name}`; }
   else if (G.rules && G.rules.limited) { el.classList.remove('hidden'); el.textContent = '🪖 Reserva: ' + Object.keys(G.owners).map((o) => `${+o === 1 ? 'Tú' : OWNER_NAME[o].replace('Reino ', '')} ${Math.max(0, Math.floor(G.owners[o].reserve))}`).join(' · '); }
   else if (G.cfg.mode === 'teams') { const nm = (o) => (+o === 1 ? 'Tú' : OWNER_NAME[o].replace('Reino ', '')), al = Object.keys(G.owners).filter((o) => +o !== 1 && allied(1, o)).map(nm), en = Object.keys(G.owners).filter((o) => !allied(1, o) && !G.owners[o].out && G.owners[o].alive !== false).map(nm); el.classList.remove('hidden'); el.textContent = `🤝 Tú + ${al.join(', ')}  ⚔ ${en.join(', ')}`; }
+  else if (G.puzzle) { const P = G.puzzle; el.classList.remove('hidden'); el.textContent = `Envíos ${P.sends}/${P.max} · ★★★ con ${P.min} o menos`; }
   else if (G.tl) { el.classList.remove('hidden'); el.textContent = `⏱ ${Math.ceil(G.taLeft)} s · Puntos ${taScore()}`; }
   else if (G.decap) { el.classList.remove('hidden'); el.textContent = '👑 Reyes en pie: ' + Object.keys(G.owners).filter((o) => !G.owners[o].out && G.nodes.some((n) => n.king === +o && n.owner === +o)).length; }
   else if (G.hillTime) { el.classList.remove('hidden'); el.textContent = '👑 ' + Object.keys(G.hillTime).map((o) => `${+o === 1 ? 'Tú' : OWNER_NAME[o]} ${Math.floor(G.hillTime[o])}/${G.goal}`).join(' · '); }
@@ -657,6 +663,10 @@ function checkEnd() {
   if (G.cfg.versus) { // duelo entre personas: gana el último equipo en pie
     if (aliveTeams.size <= 1) { const w = Object.keys(G.owners).find((o) => G.owners[o].alive); G.winner = w ? +w : 0; endGame(!!w && allied(G.me, w)); }
     return;
+  }
+  if (G.puzzle && !G.over && aliveFoes > 0) { // sin envíos o sin tropas con las que atacar: desafío fallido
+    const flying = G.armies.some((a) => isHuman(a.owner) && a.count > 0), canSend = G.nodes.some((n) => isHuman(n.owner) && n.troops >= 1);
+    if (!flying && (G.puzzle.sends >= G.puzzle.max || !canSend)) { endGame(false); return; }
   }
   if (!humanAlive) endGame(false);
   else if (G.surv) { if (G.nodes.every((n) => n.owner === 1) && !G.armies.some((a) => a.owner !== 1 && a.count > 0)) endGame(true); return; } // supervivencia: ganas al conquistar todos los edificios y vencer a la horda en pie; si no, resistes
@@ -1316,7 +1326,7 @@ const SPELLS = [
 ];
 function renderSpells() {
   const box = $('#spells');
-  if (!G || G.cfg.mode === 'tutorial' || G.duel) { box.classList.add('hidden'); return; }
+  if (!G || G.cfg.mode === 'tutorial' || G.duel || G.puzzle) { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
   box.innerHTML = SPELLS.map((s) => `<button data-id="${s.id}" title="${s.name} (${s.key.toUpperCase()}): ${s.desc}"><span>${ico(s.icon)}</span><small><i class="coin"></i>${s.cost}</small></button>`).join('');
   box.querySelectorAll('button').forEach((b) => b.onclick = () => castSpell(b.dataset.id));
@@ -1833,9 +1843,9 @@ function drawPreview(cvs, id, t) {
 }
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date()), cdone = Object.values(s.cStars || {}).filter((x) => x > 0).length, rb = s.rogueBest;
-  const info = { campaign: `${cdone}/${MISSIONS.length} niveles`, rogue: rb ? `Mejor run: ${rb.won ? '¡completada!' : `batalla ${rb.battle}/${ROGUE_LEN}`}` : 'Sin runs aún', survival: sb ? `Récord: oleada ${sb.wave}` : 'Sin récord aún', koth: 'Trono: 100 s', conquest: (() => { const q = cqLoad(); return q ? `En curso: turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), mundial: '40 edificios · islas', skirmish: 'Clásicas · Imperio · Reserva', duel: 'Multitáctil · sin IA', decap: 'Castillo-rey 👑', teams: '2v2 · 3v3', editor: (() => { const n = savedMaps().length; return n ? n + (n === 1 ? ' mapa guardado' : ' mapas guardados') : 'Sin mapas aún'; })(), timeattack: (() => { const t = loadSave().taBest || {}; return Object.keys(t).length ? 'Récord: ' + Math.max(...Object.values(t)) : 'Sin récord aún'; })() };
+  const info = { campaign: `${cdone}/${MISSIONS.length} niveles`, rogue: rb ? `Mejor run: ${rb.won ? '¡completada!' : `batalla ${rb.battle}/${ROGUE_LEN}`}` : 'Sin runs aún', survival: sb ? `Récord: oleada ${sb.wave}` : 'Sin récord aún', koth: 'Trono: 100 s', conquest: (() => { const q = cqLoad(); return q ? `En curso: turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), mundial: '40 edificios · islas', skirmish: 'Clásicas · Imperio · Reserva', duel: 'Multitáctil · sin IA', decap: 'Castillo-rey 👑', teams: '2v2 · 3v3', puzzle: (() => { const s = loadSave().puz || {}; return Object.values(s).reduce((a, b) => a + b, 0) + '/' + PUZZLES.length * 3 + ' ★'; })(), editor: (() => { const n = savedMaps().length; return n ? n + (n === 1 ? ' mapa guardado' : ' mapas guardados') : 'Sin mapas aún'; })(), timeattack: (() => { const t = loadSave().taBest || {}; return Object.keys(t).length ? 'Récord: ' + Math.max(...Object.values(t)) : 'Sin récord aún'; })() };
   const list = MODES.slice();
-  const art = { campaign: ['castle', 3], rogue: ['castle', 4], skirmish: ['castle', 3], duel: ['castle', 3], decap: ['castle', 4], teams: ['castle', 3], editor: ['village', 2], timeattack: ['castle', 2], survival: ['tower', 1], koth: ['castle', 4], conquest: ['castle', 2], mundial: ['port', 4] };
+  const art = { campaign: ['castle', 3], rogue: ['castle', 4], skirmish: ['castle', 3], duel: ['castle', 3], decap: ['castle', 4], teams: ['castle', 3], editor: ['village', 2], puzzle: ['armory', 2], timeattack: ['castle', 2], survival: ['tower', 1], koth: ['castle', 4], conquest: ['castle', 2], mundial: ['port', 4] };
   const nuevo = { rogue: 1 }, st = lbStats();
   screen(`<div class="lobby lbModes mz">${lbTopHtml('modes', st.sv, st.rank, st.lvl)}
     <div class="lbBody"><div class="gBanner big"><i></i><h3>Modos de juego</h3><i></i></div><p class="mzSub">Elige cómo quieres jugar. Pasa el ratón por un modo para verlo en acción.</p>
@@ -1854,7 +1864,7 @@ function modesScreen() {
   const step = (d) => rail.scrollBy({ left: d * (rail.querySelector('.card').offsetWidth + 22), behavior: 'smooth' });
   $('#mzL').onclick = () => step(-1); $('#mzR').onclick = () => step(1);
   rail.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rail.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ campaign: campaignScreen, rogue: rogueScreen, skirmish: skirmishScreen, duel: duelScreen, editor: editorScreen, teams: teamsScreen, decap: decapScreen, timeattack: taScreen, survival: survivalScreen, koth: kothScreen, conquest: conquestScreen, mundial: worldScreen })[el.dataset.id]());
+  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ campaign: campaignScreen, rogue: rogueScreen, skirmish: skirmishScreen, duel: duelScreen, puzzle: puzzleScreen, editor: editorScreen, teams: teamsScreen, decap: decapScreen, timeattack: taScreen, survival: survivalScreen, koth: kothScreen, conquest: conquestScreen, mundial: worldScreen })[el.dataset.id]());
   $('#back').onclick = menuScreen;
 }
 // ── Misiones diarias: 3 objetivos que se renuevan cada día y dan oro ──
@@ -2301,6 +2311,33 @@ function editorScreen() {
   draw();
 }
 
+// ───────────────────────── Desafíos tácticos ─────────────────────────
+const PUZZLE_PACKS = ['Primeros pasos', 'Estrategia', 'Maestría'];
+function puzzleScreen() {
+  const sv = loadSave().puz || {};
+  screen(`<h2>Desafíos tácticos</h2><p class="sub">Sin producción de tropas y con envíos limitados. <b>★★★</b> con el mínimo de envíos, ★★ con uno más, ★ con dos más.</p>
+    ${PUZZLE_PACKS.map((pk, k) => `<h3 class="pzH">${pk}</h3><div class="pzGrid">${PUZZLES.map((p, i) => [p, i]).filter(([p]) => p.pack === k).map(([p, i]) => `<button type="button" class="pz" data-i="${i}"><b>${i + 1}</b><span>${p.name}</span><em>${'★'.repeat(sv[i] || 0)}${'☆'.repeat(3 - (sv[i] || 0))}</em></button>`).join('')}</div>`).join('')}
+    <button class="big" id="back">Volver</button>`);
+  scr.querySelectorAll('.pz').forEach((b) => b.onclick = () => startPuzzle(+b.dataset.i));
+  $('#back').onclick = modesScreen;
+}
+function startPuzzle(i) {
+  const p = PUZZLES[i]; hideScreen();
+  newGame({ mode: 'puzzle', label: `Desafío ${i + 1}: ${p.name}`, puzzle: { min: p.min, index: i }, map: p.map, enemies: 1, diff: 1, neutral: 1, seed: 1, par: 9999, biome: p.biome || 'verde', passive: true });
+}
+function puzzleEnd(win) {
+  const c = G.cfg, P = G.puzzle, i = c.puzzle.index, stars = win ? (P.sends <= P.min ? 3 : P.sends <= P.min + 1 ? 2 : 1) : 0, s = loadSave();
+  s.puz = s.puz || {}; const first = win && !s.puz[i]; if (win) s.puz[i] = Math.max(s.puz[i] || 0, stars); if (first) s.gold += 20 * stars; writeSave(s);
+  if (win) Sound.victory(); else Sound.defeat();
+  endGate(win, () => {
+    const next = win && i + 1 < PUZZLES.length;
+    screen(resultHtml({ win, title: win ? '¡Desafío superado!' : 'Sin salida', stars: win ? stars : null, sub: win ? (stars === 3 ? '¡Solución perfecta!' : `Se puede con ${P.min} envíos.`) : 'Te quedaste sin envíos o sin tropas. ¡Piénsalo de otro modo!',
+      chips: [`Envíos ${P.sends}/${P.max}`, first ? `<i class="coin"></i>+${20 * stars}` : ''].filter(Boolean),
+      btns: [next ? { id: 'next', t: 'Siguiente desafío', ic: 'next', cls: 'main' } : null, { id: 'retry', t: 'Reintentar', ic: 'restart', cls: next ? '' : 'main' }, { id: 'list', t: 'Desafíos', ic: 'menu' }].filter(Boolean) }), true);
+    if (next) $('#next').onclick = () => startPuzzle(i + 1);
+    $('#retry').onclick = () => startPuzzle(i); $('#list').onclick = puzzleScreen;
+  });
+}
 function teamsScreen() { // Equipos: tú y aliados de la IA contra otro equipo
   screen(`<h2>Equipos</h2><p class="sub">Tú y tus <b>aliados</b> (controlados por la IA) contra el equipo rival. Los aliados no te atacan, refuerzan tus edificios y ayudan a conquistar. Ganáis cuando no quede ningún rival.</p>
     <div class="row"><label>Formato<select id="tF"><option value="2">2 contra 2</option><option value="3">3 contra 3</option><option value="23">2 contra 3 (difícil)</option></select></label>
@@ -2383,7 +2420,7 @@ function endGate(win, fn) {
 function endGame(win) {
   if (G.over) return;
   G.over = win ? 'win' : 'lose'; impact(win ? 7 : 10, 0.7, win ? [30, 40, 30, 40, 90] : [120]);
-  if (!G.demo && G.cfg.mode !== 'tutorial' && !G.duel) { // estadísticas acumuladas para los trofeos
+  if (!G.demo && G.cfg.mode !== 'tutorial' && !G.duel && !G.puzzle) { // estadísticas acumuladas para los trofeos
     const s = loadSave(), st = (s.stat = Object.assign({ games: 0, wins: 0, killed: 0, cap: 0, lost: 0, spells: 0, koth: 0, time: 0 }, s.stat)), S = stats();
     st.games++; if (win) st.wins++; st.killed += Math.round(S.killed); st.cap += S.cap; st.lost += Math.round(S.lost); st.time += Math.round(G.time);
     if (win && G.cfg.mode === 'koth') st.koth++;
@@ -2403,6 +2440,7 @@ function endGame(win) {
     return;
   }
   if (c.mode === 'duel') { duelEnd(); return; }
+  if (c.mode === 'puzzle') { puzzleEnd(win); return; }
   if (c.mode === 'timeattack') { taEnd(win); return; }
   if (c.mode === 'conquest') { cqBattleEnd(win); return; }
   if (c.mode === 'rogue') { rogueEnd(win); return; }
@@ -2502,7 +2540,7 @@ document.addEventListener('pointerdown', (e) => { if (e.target.closest('button:n
 requestAnimationFrame(frame);
 
 // Exponer para pruebas automáticas
-window.BL = { editorScreen, duelScreen, skirmishScreen, parseMapCode, cleanMap, Q, cam, zoomAt, clampCam, isWorld, worldMap,  rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
+window.BL = { puzzleScreen, startPuzzle, editorScreen, duelScreen, skirmishScreen, parseMapCode, cleanMap, Q, cam, zoomAt, clampCam, isWorld, worldMap,  rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
 
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button,.card,.cnode')) Sound.click(); }, true);
 
