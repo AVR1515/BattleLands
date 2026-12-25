@@ -118,7 +118,7 @@ function generateMap(opts) {
   const nodes = pts.map((p, i) => ({ id: i, x: p.x, y: p.y, type: 'village', lvl: 1, owner: 0, troops: 0 }));
   // Tipos
   for (const nd of nodes) {
-    const r = R(), t = opts.towers || 0.14;
+    const r = R(), t = opts.towers ?? 0.14;
     nd.type = r < t ? 'tower' : r < t + 0.09 ? 'stable' : r < t + 0.18 ? 'armory' : 'village';
   }
   // Aristas: grafo de Gabriel (planar y conexo)
@@ -190,7 +190,7 @@ function worldMap(cfg) {
     const cx = ids.reduce((s, id) => s + nodes[id].x, 0) / ids.length, cy = ids.reduce((s, id) => s + nodes[id].y, 0) / ids.length;
     isl.push({ ids, cx, cy, x: cx, y: cy, links: 0 });
   });
-  for (const nd of nodes) { const r = R(), t = cfg.towers || 0.14; nd.type = r < t ? 'tower' : r < t + 0.09 ? 'stable' : r < t + 0.18 ? 'armory' : 'village'; }
+  for (const nd of nodes) { const r = R(), t = cfg.towers ?? 0.14; nd.type = r < t ? 'tower' : r < t + 0.09 ? 'stable' : r < t + 0.18 ? 'armory' : 'village'; }
   // caminos dentro de cada isla (grafo de Gabriel)
   const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2, edges = [];
   for (const I of isl) {
@@ -272,6 +272,7 @@ function newGame(cfg) {
   G.haste = 0; G.spCd = {}; G.casting = null;
   G.bonus = cfg.bonus || null; G.spDisc = 1;
   if (cfg.relics) { const R = relicFx(cfg.relics); G.bonus = R.bonus; G.mods.speed *= R.speed; G.mods.str *= R.str; G.spDisc = R.spell; if (R.start > 1) for (const n of G.nodes) if (n.owner === 1) n.troops = Math.round(n.troops * R.start); }
+  G.prodMul = cfg.prodMul || 1; G.events = cfg.events ? { next: 28 + Math.random() * 10, warn: null } : null; G.fog = !!cfg.fog; G.plague = null; G.storm = 0;
   G.rules = cfg.rules || null; if (G.rules && G.rules.limited) for (const o in G.owners) G.owners[o].reserve = G.rules.limited; // reglas extra de los modos avanzados; null = Modo Original (idéntico al juego de referencia)
   if (G.bonus) { // bonos permanentes de las regiones conquistadas
     G.owners[1].gold += G.bonus.gold || 0;
@@ -324,7 +325,8 @@ function nodeCap(n) { return TYPES[n.type].cap[n.lvl - 1]; }
 const PROD_SCALE = 0.5; // regeneración más lenta que la medida en el original (pedido del usuario): los edificios de nivel alto eran casi imposibles de conquistar
 const isHuman = (o) => !!G && !!G.humans && G.humans.has(+o); // ¿lo controla una persona?
 const allied = (a, b) => +a === +b || !!(G && G.team && G.team[a] !== undefined && G.team[a] === G.team[b]); // mismo reino o mismo equipo
-function nodeProd(n) { return PROD_SCALE * TYPES[n.type].prod[n.lvl - 1] * (G.bonus && isHuman(n.owner) ? 1 + G.bonus.prod : 1); }
+function plagued(n) { const p = G.plague; return !!p && p.t > 0 && Math.hypot(n.x - p.x, n.y - p.y) < p.r; }
+function nodeProd(n) { return PROD_SCALE * (G.prodMul || 1) * (plagued(n) ? 0 : 1) * TYPES[n.type].prod[n.lvl - 1] * (G.bonus && isHuman(n.owner) ? 1 + G.bonus.prod : 1); }
 function nodeDef(n) { return TYPES[n.type].def * (G.bonus && isHuman(n.owner) ? 1 + G.bonus.def : 1) * (1 + 0.4 * (n.wall || 0)); }
 function upgradeCost(n) { return Math.floor(n.troops / 2); } // como en el original: cuesta la mitad de las tropas
 
@@ -475,6 +477,7 @@ function update(dt) {
   G.time += dt;
   if (G.surv) survTick(dt);
   if (G.hillTime) hillTick(dt);
+  if (G.events) eventsTick(dt);
   if (G.tl && !G.over) { G.taLeft -= dt; if (G.taLeft <= 0) { G.taLeft = 0; endGame(true); } }
   if (G.haste > 0) G.haste -= dt;
   if (!G.demo && !G.passive && !G.duel && G.cfg.mode !== 'tutorial' && G.cfg.mode !== 'conquest') { // como en el original: +1 de oro por segundo de partida
@@ -496,7 +499,7 @@ function update(dt) {
   for (const o in G.owners) G.owners[o].income = 0;
   // Ejércitos
   for (const a of G.armies) {
-    let move = ARMY_SPEED * dt * (a.spd || 1);
+    let move = ARMY_SPEED * dt * (a.spd || 1) * (G.storm > 0 ? 0.55 : 1);
     while (move > 0 && a.count > 0) {
       const A = G.nodes[a.path[a.seg]], B = G.nodes[a.path[a.seg + 1]];
       const len = dist(A, B), left = len - a.pos;
@@ -904,6 +907,44 @@ function drawShip(c, a) { // ejército en el mar: viaja en barco
   c.restore();
   const t2 = String(Math.round(a.count)); c.font = 'bold 14px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3.5; c.strokeStyle = '#1b1208'; c.strokeText(t2, a.x, a.y - 56 * sc + 6); c.fillStyle = '#fff'; c.fillText(t2, a.x, a.y - 56 * sc + 6);
 }
+// ── Eventos caóticos: cada 25–40 s, avisados 3 s antes (terremoto, plaga, tormenta) ──
+function eventsTick(dt) {
+  const E = G.events; if (G.plague) { G.plague.t -= dt; if (G.plague.t <= 0) G.plague = null; } if (G.storm > 0) G.storm -= dt;
+  if (E.warn) {
+    E.warn.t -= dt;
+    if (E.warn.t <= 0) {
+      const w = E.warn; E.warn = null;
+      if (w.type === 'quake') { const n = G.nodes[w.id]; if (n.owner) { const lost = Math.floor(n.troops * 0.4); n.troops -= lost; addFx(n.x, n.y - 30, '💥 -' + lost, '#ff9a6a'); impact(8, 0.5, 60); } n.pop = 0.5; }
+      else if (w.type === 'plague') { G.plague = { x: w.x, y: w.y, r: 260, t: 20 }; toast('☣ La plaga detiene la producción de la zona'); }
+      else { G.storm = 15; toast('⛈ ¡Tormenta! Los ejércitos van más lentos'); }
+    }
+    return;
+  }
+  E.next -= dt; if (E.next > 0) return;
+  E.next = 25 + Math.random() * 15;
+  const type = ['quake', 'plague', 'storm'][(Math.random() * 3) | 0], owned = G.nodes.filter((n) => n.owner), pick = (owned.length ? owned : G.nodes)[(Math.random() * (owned.length || G.nodes.length)) | 0];
+  E.warn = { type, t: 3, id: pick.id, x: pick.x, y: pick.y };
+  toast(type === 'quake' ? '⚠ ¡Terremoto en 3 s!' : type === 'plague' ? '⚠ ¡Plaga en 3 s!' : '⚠ ¡Tormenta en 3 s!');
+}
+function drawEvents(c, vx0, vy0, vwu, vhu, t) {
+  const E = G.events; if (!E) return;
+  if (E.warn && E.warn.type !== 'storm') { const w = E.warn, r = (w.type === 'quake' ? 70 : 260) * (0.85 + 0.15 * Math.sin(t * 14)); c.strokeStyle = w.type === 'quake' ? '#ff7a3a' : '#9be05a'; c.lineWidth = 5; c.setLineDash([12, 8]); c.beginPath(); c.arc(w.x, w.y + 16, r, 0, 7); c.stroke(); c.setLineDash([]); }
+  if (G.plague) { const p = G.plague, a = Math.min(1, p.t / 3); c.fillStyle = `rgba(120,200,60,${0.16 * a + 0.04 * Math.sin(t * 3)})`; c.beginPath(); c.arc(p.x, p.y + 16, p.r, 0, 7); c.fill(); c.strokeStyle = `rgba(140,220,70,${0.6 * a})`; c.lineWidth = 3; c.stroke(); }
+  if (G.storm > 0 || (E.warn && E.warn.type === 'storm')) {
+    const a = G.storm > 0 ? Math.min(1, G.storm / 2) : 0.25; c.fillStyle = `rgba(20,30,60,${0.28 * a})`; c.fillRect(vx0, vy0, vwu, vhu);
+    c.strokeStyle = `rgba(190,210,255,${0.45 * a})`; c.lineWidth = 1.5; c.beginPath();
+    for (let i = 0; i < 70; i++) { const x = vx0 + ((i * 97.3 + t * 260) % vwu), y = vy0 + ((i * 61.7 + t * 520) % vhu); c.moveTo(x, y); c.lineTo(x - 6, y + 16); } c.stroke();
+  }
+}
+function drawFog(c, k, setW, vx0, vy0, vwu, vhu) { // niebla de guerra: solo se ve cerca de tus edificios y ejércitos
+  const w = cv.width, h = cv.height; if (!G.fogC || G.fogC.width !== w || G.fogC.height !== h) { G.fogC = document.createElement('canvas'); G.fogC.width = w; G.fogC.height = h; }
+  const f = G.fogC.getContext('2d'); f.setTransform(1, 0, 0, 1, 0, 0); f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, w, h);
+  f.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k); f.fillStyle = 'rgba(6,10,18,.97)'; f.fillRect(vx0 - 4, vy0 - 4, vwu + 8, vhu + 8); f.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r) => { const gr = f.createRadialGradient(x, y, r * 0.55, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); f.fillStyle = gr; f.fillRect(x - r, y - r, 2 * r, 2 * r); };
+  for (const n of G.nodes) if (allied(G.me, n.owner) && n.owner) hole(n.x, n.y + 10, 230 + 25 * n.lvl);
+  for (const a of G.armies) if (allied(G.me, a.owner) && a.count > 0) hole(a.x, a.y, 120);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(G.fogC, 0, 0); setW();
+}
 function drawArmy(c, a) {
   if (a.path && G.seaSet && G.seaSet.has(a.path[a.seg] + '-' + a.path[a.seg + 1])) return drawShip(c, a);
   const f = a.fx || 1, t = performance.now() / 1000, col = OWNER_COLOR[a.owner];
@@ -1111,6 +1152,8 @@ function render() {
       c.beginPath(); c.ellipse(n.x, n.y + 10, 52 + pulse * 8, 40 + pulse * 6, 0, 0, 7); c.stroke();
     }
   }
+  drawEvents(c, vx0, vy0, vwu, vhu, performance.now() / 1000);
+  if (G.fog) drawFog(c, k, setW, vx0, vy0, vwu, vhu);
   // Efectos
   for (const f of G.fx) {
     c.globalAlpha = 1 - f.t; c.fillStyle = f.color; c.strokeStyle = '#1b1208'; c.lineWidth = 5; c.lineJoin = 'round'; c.font = 'bold 26px Georgia'; c.textAlign = 'center';
@@ -2099,6 +2142,11 @@ function skirmishScreen() { // Batalla personalizada (antes Escaramuza): incluye
     <label>Edificios<select id="sN"><option>10</option><option selected>14</option><option>18</option><option>22</option><option>28</option></select></label>
     <label>Bioma<select id="sBi"><option value="">Aleatorio</option><option value="verde">Praderas</option><option value="otono">Bosque otoñal</option><option value="desierto">Desierto</option><option value="nieve">Nieve</option><option value="isla">Islas</option><option value="volcan">Isla volcánica</option><option value="glaciar">Glaciar</option><option value="pantano">Pantano</option><option value="sakura">Valle de cerezos</option></select></label>
     <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
+    <div class="row" id="sExtra"><span class="lbl">Extras</span>
+      <button type="button" class="chip tg" data-k="fog" title="Solo ves cerca de tus edificios y tropas">🌫 Niebla</button>
+      <button type="button" class="chip tg" data-k="events" title="Terremotos, plagas y tormentas, avisados 3 s antes">⚡ Eventos caóticos</button>
+      <button type="button" class="chip tg" data-k="notowers" title="El mapa no tiene torres">🚫 Sin torres</button>
+      <button type="button" class="chip tg" data-k="prod2" title="Todos los edificios producen el doble">⏩ Producción doble</button></div>
     <p class="sub" id="sRlInfo"></p>
     <button class="big" id="go">Jugar</button><button id="back">Volver</button>`);
   const INFO = { '': 'Las reglas del juego original: sin añadidos.', imperio: 'Autonivel, traspaso de tropas, murallas, minas de oro, arqueros y hospitales.', limited: 'Reserva fija de soldados: producen solo mientras quede reserva, no se mejora y hay hambruna. Conquistar da botín.' };
@@ -2109,8 +2157,15 @@ function skirmishScreen() { // Batalla personalizada (antes Escaramuza): incluye
     const cfg = { mode: 'skirmish', label: r === 'imperio' ? 'Imperio' : r === 'limited' ? 'Reserva limitada' : 'Batalla personalizada', n: Math.max(+$('#sN').value, 2 * en + 8), enemies: en, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: r ? 500 : 400, biome: $('#sBi').value || undefined };
     if (r === 'imperio') Object.assign(cfg, { mines: 0.16, archers: 0.14, hospitals: 0.12, rules: IMPERIO_RULES });
     if (r === 'limited') cfg.rules = { limited: +$('#sRes').value };
+    const ex = [...scr.querySelectorAll('#sExtra .tg.on')].map((b) => b.dataset.k);
+    if (ex.includes('fog')) cfg.fog = true;
+    if (ex.includes('events')) cfg.events = true;
+    if (ex.includes('notowers')) cfg.towers = 0;
+    if (ex.includes('prod2')) cfg.prodMul = 2;
+    if (ex.length && cfg.label === 'Batalla personalizada') cfg.label = 'Personalizada · ' + ex.length + (ex.length === 1 ? ' extra' : ' extras');
     hideScreen(); newGame(cfg);
   };
+  scr.querySelectorAll('#sExtra .tg').forEach((b) => { b.onclick = () => b.classList.toggle('on'); });
   $('#back').onclick = modesScreen;
 }
 function duelScreen() { // Duelo local: dos personas en el mismo dispositivo

@@ -747,3 +747,7 @@ label[hidden]{display:none!important}
 
 /* Duelo local: sin oro, hechizos ni botones de selección; sin zoom */
 .duel #goldBox,.duel #spells,.duel #actGrp,.duel #camUI{display:none!important}
+
+/* Extras de Batalla personalizada */
+#sExtra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:8px 0}
+#sExtra .lbl{font:700 13px Georgia,serif;color:#ffe9a8;letter-spacing:1px;text-transform:uppercase;margin-right:4px}
