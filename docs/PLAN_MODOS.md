@@ -99,3 +99,4 @@ Se unificó la rejilla del HUD: la barra de dominio, la medalla de porcentaje y 
 - **Fase 8 (hecha):** Modo sin conexión: el service worker precachea todos los archivos (incluido el icono maskable) y, sin red, cualquier navegación cae a `index.html`. Aviso «Sin conexión · modo local» (`#netBadge`) y avisos al perder/recuperar la red; `requireOnline(fn, qué)` queda listo para las funciones multijugador futuras. `tests/phase8.js` recarga sin red con el SW real y juega una partida.
 - **Extra (hecho):** Modo daltónico en Opciones (paleta Okabe-Ito para edificios, ejércitos y barra de dominio; `OPTS.cb`).
 - **Extra (hecho):** Pista en Desafíos tácticos (botón «💡 Pista»: marca el siguiente envío de la solución registrada; con pista, máximo ★★). `tests/phase9.js`.
+- **Extra (hecho):** Campaña: corona 👑 en el jefe de cada región y botón «Repasar historia».

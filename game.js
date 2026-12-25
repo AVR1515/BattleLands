@@ -2101,6 +2101,7 @@ function campaignScreen(w, sel) {
       <circle r="25" fill="#00000030" cx="2" cy="4"/><circle class="face" r="25" fill="${fill}" stroke="#5a3a14" stroke-width="3"/>
       ${locked ? '<g transform="translate(-11,-12) scale(.92)" fill="#5a4a30" stroke="#5a4a30">' + IC.lock.replace('fill="#1a0e04"', 'fill="#9a8e78"') + '</g>' : `<text y="9" text-anchor="middle" font-size="26" font-weight="700" fill="#5a3a14">${face}</text>`}
       <text y="-41" text-anchor="middle" font-size="14" font-weight="700" fill="#4a2e0e">${j + 1}</text>
+      ${j === 8 ? '<text y="-56" text-anchor="middle" font-size="17">👑</text>' : ''}
       ${done ? `<text y="42" text-anchor="middle" font-size="14" fill="#c98a00" stroke="#5a3a14" stroke-width=".6">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</text>` : ''}</g>`;
   }).join('');
   const m = MISSIONS[selIdx], wd = WORLDS[w];
@@ -2109,7 +2110,7 @@ function campaignScreen(w, sel) {
   const side = () => `<div class="cside"><h3>${wd.icon} ${wd.name} ${m.level + 1}</h3><b>${m.name}</b><p>${m.desc}</p>
     <div class="drows">${DIFFS.map((D, k) => `<button class="dsel ${k === dd ? 'on' : ''}" data-d="${k}"><span>${D.name}</span><small><i class="coin"></i>×${D.reward}</small><em>${best(k) ? ico('clock', 'tiny') + ' ' + fmtTime(best(k)) : '—'}</em></button>`).join('')}</div>
     <p class="sub">★★★ en ${fmtTime(m.par)} · Recompensa: <i class="coin"></i>${rewardOf(selIdx, dd)}+</p>
-    <button class="gbtn main" id="go">${ico('play')}<span>Jugar</span></button></div>`;
+    <button class="gbtn main" id="go">${ico('play')}<span>Jugar</span></button>${storyKey('pre' + w) || selIdx > w * 9 ? '<button class="gbtn" id="stRe"><span>📖 Repasar historia</span></button>' : ''}</div>`;
   screen(`<div class="gBanner"><i></i><h3>CAMPAÑA</h3><i></i></div><div class="tabs">${WORLDS.map((wx, i) => `<button class="tab ${i === w ? 'on' : ''}" data-w="${i}" ${i * 9 >= cu ? 'disabled' : ''}>${i * 9 >= cu ? ico('lock', 'tiny') : wx.icon} ${wx.name}</button>`).join('')}</div>
     <div class="cmap"><svg class="parch" viewBox="0 0 700 520" preserveAspectRatio="xMidYMid meet">
       <defs><radialGradient id="pg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#f5e6b8"/><stop offset=".7" stop-color="#e6cc92"/><stop offset="1" stop-color="#c9a15a"/></radialGradient></defs>
@@ -2124,6 +2125,7 @@ function campaignScreen(w, sel) {
   scr.querySelectorAll('.dsel').forEach((b) => b.onclick = () => { dd = +b.dataset.d; const sv = loadSave(); sv.lastDiff = dd; writeSave(sv); scr.querySelector('.cside').outerHTML = side(); rebind(); });
   const rebind = () => { scr.querySelectorAll('.dsel').forEach((b) => b.onclick = () => { dd = +b.dataset.d; const sv = loadSave(); sv.lastDiff = dd; writeSave(sv); scr.querySelector('.cside').outerHTML = side(); rebind(); }); $('#go').onclick = () => { const sv = loadSave(); sv.lastDiff = dd; writeSave(sv); startMission(selIdx, dd); }; };
   rebind();
+  scr.onclick = (e) => { if (!e.target.closest('#stRe')) return; storyScreen({ key: 'replay', beats: [...STORY.pre[w], ...(selIdx % 9 === 8 || s.cStars[w * 9 + 8] ? STORY.boss[w] : [])] }, () => campaignScreen(w, selIdx)); };
   $('#shop').onclick = () => shopScreen(() => campaignScreen(w, selIdx)); $('#back').onclick = menuScreen;
 }
 function missionBrief(i) {
