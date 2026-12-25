@@ -334,7 +334,7 @@ function sendArmy(from, toId, frac) {
 }
 
 const UPGRADE_TIME = 3; // segundos que tarda una mejora
-const canUpgrade = (n) => n.lvl < MAX_LVL && !(n.up > 0) && n.troops >= nodeCap(n) / 2; // se puede mejorar al llegar a la mitad de la capacidad
+const canUpgrade = (n) => !(G && G.rules && G.rules.limited) && n.lvl < MAX_LVL && !(n.up > 0) && n.troops >= nodeCap(n) / 2; // se puede mejorar al llegar a la mitad de la capacidad
 function upgradeNode(n) {
   if (!canUpgrade(n)) return false;
   n.troops -= upgradeCost(n); n.up = UPGRADE_TIME;
@@ -382,6 +382,9 @@ function arrive(a, node) {
     node.owner = a.owner; node.lvl = 1; node.up = 0; node.wall = 0; // al conquistar vuelve al nivel 1
     node.troops = Math.max(1, (atk - defPow) / pw);
     G.terrDirty = true; node.pop = 0.6;
+    if (G.rules && G.rules.limited && prevOwner) { // botín: quien conquista un edificio enemigo recibe refuerzos a su reserva
+      const loot = Math.round(6 + prevTroops * 0.5 + 4 * node.lvl); G.owners[a.owner].reserve += loot; addFx(node.x, node.y - 40, '🪖 +' + loot, '#ffe27a');
+    }
     addFx(node.x + 24, node.y - 6, '-' + Math.round(prevTroops), '#ff6b5a');
     celebrate(node.x, node.y, OWNER_COLOR[a.owner]);
     if (a.owner === 1) Sound.capture(); else if (prevOwner === 1) Sound.lose();
@@ -404,6 +407,10 @@ function hospitalRecover(owner, dead) { // el hospital devuelve una parte de las
 }
 function imperioTick(dt) {
   let inc = 0;
+  if (G.rules.limited && G.time > 45) { // hambruna: pasado un tiempo, las guarniciones ociosas se van desgastando; hay que conquistar para sobrevivir
+    const h = 0.025 * (1 + (G.time - 45) / 90) * dt;
+    for (const n of G.nodes) { if (!n.owner || (G.surv && n.owner === 2)) continue; const fl = G.owners[n.owner].reserve < 1 ? 0 : 3; if (n.troops > fl) n.troops = Math.max(fl, n.troops - h * (0.5 + n.troops / 20)); }
+  }
   for (const n of G.nodes) {
     if (!n.owner || (G.surv && n.owner === 2)) continue;
     const cap = nodeCap(n), full = n.troops >= cap - 0.05;
@@ -615,7 +622,7 @@ function aiThink(me, dt) {
   const D = DIFFS[G.owners[me].diff];
   G.aiTimers[me] = D.think * (0.8 + Math.random() * 0.4);
   // presión: si la partida se alarga, la IA se arriesga más (evita tablas eternas)
-  const press = Math.min(1, Math.max(0, G.time - D.grace - 60) / 180), margin = Math.max(0.85, D.margin * (1 - 0.6 * press)), keep = D.keep * (1 - 0.6 * press);
+  const press = G.rules && G.rules.limited ? Math.min(1, Math.max(0, G.time - D.grace) / 40) : Math.min(1, Math.max(0, G.time - D.grace - 60) / 180), margin = Math.max(0.85, D.margin * (1 - 0.6 * press)), keep = D.keep * (1 - 0.6 * press);
   const mine = G.nodes.filter((n) => n.owner === me);
   if (!mine.length) return;
   const ow = G.owners[me];
@@ -1650,7 +1657,7 @@ function missionBrief(i) {
 }
 const IMPERIO_RULES = { autolevel: true, transfer: true, walls: true, mines: true, hospital: true };
 function limitedScreen() {
-  screen(`<h2>🪖 Soldados Limitados</h2><p class="sub">Cada reino empieza con una <b>reserva fija de soldados</b>. Tus edificios solo producen mientras te quede reserva: cada soldado nuevo sale de ella. Pierde quien se queda primero sin soldados y sin reserva. ¡Gasta tus tropas con cabeza!</p><div class="row">
+  screen(`<h2>🪖 Soldados Limitados</h2><p class="sub">Cada reino empieza con una <b>reserva fija de soldados</b>. Tus edificios solo producen mientras te quede reserva y <b>no se pueden mejorar</b>. Con el tiempo llega la <b>hambruna</b>: las guarniciones ociosas se desgastan, así que hay que atacar. Conquistar un edificio enemigo te da <b>botín</b> para tu reserva. Pierde quien se queda sin soldados y sin reserva.</p><div class="row">
     <label>Reserva inicial<select id="sRes"><option value="60">60 (brutal)</option><option value="100">100</option><option value="150" selected>150</option><option value="250">250</option></select></label>
     <label>Enemigos<select id="sEn"><option selected>1</option><option>2</option><option>3</option></select></label>
     <label>Dificultad<select id="sDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>

@@ -32,9 +32,11 @@ const { chromium } = require('playwright');
     const G = BL.G; G.passive = true; const me = G.nodes.filter((n) => n.owner === 1); me.forEach((n) => (n.troops = 0));
     for (let i = 0; i < 30 * 60; i++) BL.update(1 / 30);
     const res = G.owners[1].reserve, ganado = me.reduce((s, n) => s + n.troops, 0);
-    return { reserva: +res.toFixed(1), ganado: +ganado.toFixed(1) };
+    const mine = me[0]; mine.troops = 40; const sinMejora = !BL.upgradeNode(mine) && mine.lvl === 1;
+    const en = G.nodes.find((n) => n.owner === 2); G.owners[1].reserve = 0; en.troops = 2; en.lvl = 1; BL.arrive({ owner: 1, count: 30, pow: 1, path: [mine.id, en.id], seg: 0, pos: 0 }, en);
+    return { reserva: +res.toFixed(1), ganado: +ganado.toFixed(1), sinMejora, botin: G.owners[1].reserve > 5 };
   });
-  const okL = L.reserva < 1 && L.ganado > 10 && L.ganado <= 12.5;
+  const okL = L.sinMejora && L.botin && L.reserva < 1 && L.ganado > 10 && L.ganado <= 12.5;
   R.limitados = L;
   const WM = await p.evaluate(() => { // Guerra Mundial: islas unidas solo por puertos, cámara con zoom
     BL.newGame({ mode: 'skirmish', world: true, biome: 'isla', n: 40, enemies: 2, islands: 7, diff: 1, neutral: 1, seed: 5, par: 900, rules: { world: true } });
