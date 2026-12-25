@@ -1283,7 +1283,7 @@ function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s));
 
 // ───────────────────────── Pantallas ─────────────────────────
 const scr = $('#screen');
-function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); scr.innerHTML = `<div class="pin ${/class="lobby[ "]/.test(html) ? 'lobby' : /class="crest"/.test(html) ? 'menu' : /class="gate"/.test(html) ? 'gatep' : /class="(rs|pm|splash)[ "]/.test(html) ? 'plain' : 'frame'}">${html}</div>`; scr.classList.remove('hidden'); document.documentElement.classList.add('ovl'); gameify(scr.firstElementChild); fitPin(); }
+function screen(html, over) { scr.className = 'panel' + (over ? ' over' : ''); scr.innerHTML = `<div class="pin ${/class="lobby[ "]/.test(html) ? 'lobby' : /class="crest"/.test(html) ? 'menu' : /class="gate"/.test(html) ? 'gatep' : /class="(rs|pm|splash)[ "]/.test(html) ? 'plain' : 'frame'}">${html}</div>`; scr.classList.remove('hidden'); gameify(scr.firstElementChild); fitPin(); }
 
 // ── "Gameify": convierte los formularios sencillos (h2 + selects + botones) en pantallas de videojuego ──
 const HERO = [[/Supervivencia/, 'tower', 1], [/Rey de la Colina/, 'castle', 4], [/diario/i, 'armory', 3], [/Imperio/, 'castle', 5], [/Limitados/, 'archers', 4], [/Mundial/, 'port', 4], [/Escaramuza/, 'castle', 2], [/:/, 'castle', 3]];
@@ -1327,7 +1327,8 @@ function fitPin() { // si el contenido de la pantalla no cabe en la ventana, se 
   pin.style.zoom = ''; const h = pin.getBoundingClientRect().height, avail = window.innerHeight - 24;
   if (h > avail) pin.style.zoom = Math.max(0.45, (parseFloat(getComputedStyle(pin).zoom) || 1) * avail / h);
 }
-function hideScreen() { scr.classList.add('hidden'); document.documentElement.classList.remove('ovl'); }
+function hideScreen() { scr.classList.add('hidden'); }
+new MutationObserver(() => document.documentElement.classList.toggle('ovl', !scr.classList.contains('hidden'))).observe(scr, { attributes: true, attributeFilter: ['class'] });
 
 function lbTopHtml(act, sv, rank, lvl) {
   return `<div class="lbTop">
