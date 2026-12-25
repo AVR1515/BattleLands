@@ -58,6 +58,7 @@ const MODES = [ // tag = etiqueta corta; goal = qué hay que hacer (se muestra e
   { id: 'mundial', name: 'Guerra Mundial', tag: 'Gran escala', desc: 'Islas, puertos y barcos', goal: 'Un archipiélago enorme: mueve el mapa, conquista puertos y envía barcos para dominar todas las islas.', meta: ['Hasta 3 rivales', '15–30 min'], ready: true },
   { id: 'duel', name: 'Duelo local', tag: '2 jugadores', desc: 'Dos personas, una pantalla', goal: 'Tú (azul) contra un amigo (rojo) en el mismo dispositivo. Cada uno toca sus edificios y luego el objetivo; los dos pueden jugar a la vez. Gana quien elimine al otro.', meta: ['2 jugadores', 'Mismo dispositivo'], ready: true },
   { id: 'teams', name: 'Equipos', tag: 'Cooperativo', desc: '2 contra 2 y 3 contra 3', goal: 'Juegas junto a aliados controlados por la IA contra otro equipo. Los aliados te refuerzan y no te atacan. Gana tu equipo cuando no quede ningún rival.', meta: ['Tú + aliados', '4–8 min'], ready: true },
+  { id: 'editor', name: 'Creador de mapas', tag: 'Crea y comparte', desc: 'Diseña tu propio campo de batalla', goal: 'Coloca edificios, únelos con caminos, reparte reinos y tropas, prueba el mapa y guárdalo. Compártelo con un código y úsalo en Batalla personalizada, Duelo, Equipos o Decapitación.', meta: ['Editor táctil', 'Mis mapas'], ready: true },
   { id: 'decap', name: 'Decapitación', tag: 'Rey y corona', desc: 'Pierde tu castillo, pierdes todo', goal: 'Cada reino tiene un castillo-rey marcado con una corona. Si cae, ese reino queda eliminado al instante. Protege el tuyo y decapita a los demás.', meta: ['Hasta 6 rivales', '3–6 min'], ready: true },
   { id: 'timeattack', name: 'Contrarreloj', tag: 'Puntuación', desc: 'Conquista lo máximo a tiempo', goal: 'Tienes 60, 90 o 120 segundos. Suma puntos por edificios conquistados, tropas y tiempo sobrante si eliminas a todos. Bate tu récord.', meta: ['1 jugador', '1–2 min'], ready: true },
   { id: 'skirmish', name: 'Batalla personalizada', tag: 'A tu medida', desc: 'Tú pones las reglas', goal: 'Configura rivales, tamaño y bioma del mapa. Añade reglas especiales: Imperio (murallas, minas, hospital) o Reserva limitada.', meta: ['Hasta 6 rivales', 'Reglas a elegir'], ready: true },
@@ -1586,11 +1587,13 @@ function pauseMenu() {
       <button class="gbtn" id="pmRestart">${ico('restart')}<span>Reiniciar</span></button>
       <button class="gbtn" id="pmOpts">${ico('gear')}<span>Opciones</span></button>
       <button class="gbtn" id="pmHelp">${ico('help')}<span>Cómo jugar</span></button>
+      ${G.cfg.testMap ? `<button class="gbtn" id="pmEd">${ico('back')}<span>Volver al editor</span></button>` : ''}
       <button class="gbtn red" id="pmQuit">${ico('door')}<span>Abandonar</span></button>
     </div></div>`, true);
   const resume = () => { G.pausedByMenu = false; G.paused = !!G.wasPaused; hideScreen(); };
   $('#pmResume').onclick = resume;
   $('#pmRestart').onclick = () => gconfirm('Perderás el progreso de esta partida.', () => { hideScreen(); newGame(G.cfg); }, pauseMenu);
+  if ($('#pmEd')) $('#pmEd').onclick = () => { G.pausedByMenu = false; editorScreen(); };
   $('#pmOpts').onclick = () => optionsScreen(pauseMenu);
   $('#pmHelp').onclick = () => { helpScreen(); $('#back').onclick = pauseMenu; scr.classList.add('over'); };
   $('#pmQuit').onclick = () => gconfirm('Abandonarás la partida en curso.', () => { G.pausedByMenu = false; menuScreen(); }, pauseMenu);
@@ -1830,9 +1833,9 @@ function drawPreview(cvs, id, t) {
 }
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date()), cdone = Object.values(s.cStars || {}).filter((x) => x > 0).length, rb = s.rogueBest;
-  const info = { campaign: `${cdone}/${MISSIONS.length} niveles`, rogue: rb ? `Mejor run: ${rb.won ? '¡completada!' : `batalla ${rb.battle}/${ROGUE_LEN}`}` : 'Sin runs aún', survival: sb ? `Récord: oleada ${sb.wave}` : 'Sin récord aún', koth: 'Trono: 100 s', conquest: (() => { const q = cqLoad(); return q ? `En curso: turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), mundial: '40 edificios · islas', skirmish: 'Clásicas · Imperio · Reserva', duel: 'Multitáctil · sin IA', decap: 'Castillo-rey 👑', teams: '2v2 · 3v3', timeattack: (() => { const t = loadSave().taBest || {}; return Object.keys(t).length ? 'Récord: ' + Math.max(...Object.values(t)) : 'Sin récord aún'; })() };
+  const info = { campaign: `${cdone}/${MISSIONS.length} niveles`, rogue: rb ? `Mejor run: ${rb.won ? '¡completada!' : `batalla ${rb.battle}/${ROGUE_LEN}`}` : 'Sin runs aún', survival: sb ? `Récord: oleada ${sb.wave}` : 'Sin récord aún', koth: 'Trono: 100 s', conquest: (() => { const q = cqLoad(); return q ? `En curso: turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), mundial: '40 edificios · islas', skirmish: 'Clásicas · Imperio · Reserva', duel: 'Multitáctil · sin IA', decap: 'Castillo-rey 👑', teams: '2v2 · 3v3', editor: (() => { const n = savedMaps().length; return n ? n + (n === 1 ? ' mapa guardado' : ' mapas guardados') : 'Sin mapas aún'; })(), timeattack: (() => { const t = loadSave().taBest || {}; return Object.keys(t).length ? 'Récord: ' + Math.max(...Object.values(t)) : 'Sin récord aún'; })() };
   const list = MODES.slice();
-  const art = { campaign: ['castle', 3], rogue: ['castle', 4], skirmish: ['castle', 3], duel: ['castle', 3], decap: ['castle', 4], teams: ['castle', 3], timeattack: ['castle', 2], survival: ['tower', 1], koth: ['castle', 4], conquest: ['castle', 2], mundial: ['port', 4] };
+  const art = { campaign: ['castle', 3], rogue: ['castle', 4], skirmish: ['castle', 3], duel: ['castle', 3], decap: ['castle', 4], teams: ['castle', 3], editor: ['village', 2], timeattack: ['castle', 2], survival: ['tower', 1], koth: ['castle', 4], conquest: ['castle', 2], mundial: ['port', 4] };
   const nuevo = { rogue: 1 }, st = lbStats();
   screen(`<div class="lobby lbModes mz">${lbTopHtml('modes', st.sv, st.rank, st.lvl)}
     <div class="lbBody"><div class="gBanner big"><i></i><h3>Modos de juego</h3><i></i></div><p class="mzSub">Elige cómo quieres jugar. Pasa el ratón por un modo para verlo en acción.</p>
@@ -1851,7 +1854,7 @@ function modesScreen() {
   const step = (d) => rail.scrollBy({ left: d * (rail.querySelector('.card').offsetWidth + 22), behavior: 'smooth' });
   $('#mzL').onclick = () => step(-1); $('#mzR').onclick = () => step(1);
   rail.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rail.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ campaign: campaignScreen, rogue: rogueScreen, skirmish: skirmishScreen, duel: duelScreen, teams: teamsScreen, decap: decapScreen, timeattack: taScreen, survival: survivalScreen, koth: kothScreen, conquest: conquestScreen, mundial: worldScreen })[el.dataset.id]());
+  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ campaign: campaignScreen, rogue: rogueScreen, skirmish: skirmishScreen, duel: duelScreen, editor: editorScreen, teams: teamsScreen, decap: decapScreen, timeattack: taScreen, survival: survivalScreen, koth: kothScreen, conquest: conquestScreen, mundial: worldScreen })[el.dataset.id]());
   $('#back').onclick = menuScreen;
 }
 // ── Misiones diarias: 3 objetivos que se renuevan cada día y dan oro ──
@@ -2144,7 +2147,7 @@ function skirmishScreen() { // Batalla personalizada (antes Escaramuza): incluye
     <label>Dificultad<select id="sDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
     <label>Edificios<select id="sN"><option>10</option><option selected>14</option><option>18</option><option>22</option><option>28</option></select></label>
     <label>Bioma<select id="sBi"><option value="">Aleatorio</option><option value="verde">Praderas</option><option value="otono">Bosque otoñal</option><option value="desierto">Desierto</option><option value="nieve">Nieve</option><option value="isla">Islas</option><option value="volcan">Isla volcánica</option><option value="glaciar">Glaciar</option><option value="pantano">Pantano</option><option value="sakura">Valle de cerezos</option></select></label>
-    <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
+    <label>Semilla<input id="sSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label>${mapPick()}</div>
     <div class="row" id="sExtra"><span class="lbl">Extras</span>
       <button type="button" class="chip tg" data-k="fog" title="Solo ves cerca de tus edificios y tropas">🌫 Niebla</button>
       <button type="button" class="chip tg" data-k="events" title="Terremotos, plagas y tormentas, avisados 3 s antes">⚡ Eventos caóticos</button>
@@ -2161,6 +2164,7 @@ function skirmishScreen() { // Batalla personalizada (antes Escaramuza): incluye
     if (r === 'imperio') Object.assign(cfg, { mines: 0.16, archers: 0.14, hospitals: 0.12, rules: IMPERIO_RULES });
     if (r === 'limited') cfg.rules = { limited: +$('#sRes').value };
     const ex = [...scr.querySelectorAll('#sExtra .tg.on')].map((b) => b.dataset.k);
+    applyMap(cfg);
     if (ex.includes('fog')) cfg.fog = true;
     if (ex.includes('events')) cfg.events = true;
     if (ex.includes('notowers')) cfg.towers = 0;
@@ -2176,22 +2180,141 @@ function duelScreen() { // Duelo local: dos personas en el mismo dispositivo
     <div class="row">
     <label>Edificios<select id="dN"><option>10</option><option selected>14</option><option>18</option><option>22</option></select></label>
     <label>Bioma<select id="dBi"><option value="">Aleatorio</option><option value="verde">Praderas</option><option value="otono">Bosque otoñal</option><option value="desierto">Desierto</option><option value="nieve">Nieve</option></select></label>
-    <label>Semilla<input id="dSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label></div>
+    <label>Semilla<input id="dSeed" type="number" value="${Math.floor(Math.random() * 99999)}"></label>${mapPick()}</div>
     <button class="big" id="go">Empezar duelo</button><button id="back">Volver</button>`);
-  $('#go').onclick = () => { hideScreen(); newGame({ mode: 'duel', label: 'Duelo local', n: +$('#dN').value, enemies: 1, diff: 1, neutral: 1, humans: [1, 2], versus: true, seed: +$('#dSeed').value || 1, par: 9999, biome: $('#dBi').value || undefined }); };
+  $('#go').onclick = () => { const cfg = { mode: 'duel', label: 'Duelo local', n: +$('#dN').value, enemies: 1, diff: 1, neutral: 1, humans: [1, 2], versus: true, seed: +$('#dSeed').value || 1, par: 9999, biome: $('#dBi').value || undefined }; if (!applyMap(cfg, (k) => k === 2)) { toast('Para el duelo el mapa debe tener exactamente 2 reinos'); return; } hideScreen(); newGame(cfg); };
   $('#back').onclick = modesScreen;
 }
+// ───────────────────────── Creador de mapas ─────────────────────────
+const MAPS_KEY = 'battlelands.maps', ED_TYPES = ['village', 'tower', 'stable', 'armory', 'mine', 'archers', 'hospital', 'castle'];
+const ED_TNAME = { village: 'Aldea', tower: 'Torre', stable: 'Establo', armory: 'Armería', mine: 'Mina', archers: 'Arqueros', hospital: 'Hospital', castle: 'Castillo' };
+function savedMaps() { try { const a = JSON.parse(localStorage.getItem(MAPS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function writeMaps(a) { try { localStorage.setItem(MAPS_KEY, JSON.stringify(a)); } catch (e) { /* sin espacio */ } }
+function cleanMap(m) { // valida y limpia un mapa de cualquier origen (guardado o importado)
+  if (!m || !Array.isArray(m.nodes) || !Array.isArray(m.edges)) return null;
+  const nodes = m.nodes.slice(0, 60).map((n) => ({ x: Math.max(30, Math.min(970, +n.x || 0)), y: Math.max(50, Math.min(600, +n.y || 0)), type: ED_TYPES.includes(n.type) ? n.type : 'village', owner: Math.max(0, Math.min(7, n.owner | 0)), lvl: Math.max(1, Math.min(5, (n.lvl | 0) || 1)), troops: Math.max(0, Math.min(200, Math.round(+n.troops || 0))) }));
+  const seen = new Set(), edges = [];
+  for (const e of m.edges) { const a = e[0] | 0, b = e[1] | 0; if (a === b || a < 0 || b < 0 || a >= nodes.length || b >= nodes.length) continue; const k = Math.min(a, b) + '-' + Math.max(a, b); if (!seen.has(k)) { seen.add(k); edges.push([Math.min(a, b), Math.max(a, b)]); } }
+  return { v: 1, name: String(m.name || 'Mi mapa').replace(/[<>&"]/g, '').slice(0, 24) || 'Mi mapa', biome: BIOMES[m.biome] ? m.biome : 'verde', nodes, edges };
+}
+function validateMap(m) { // devuelve la lista de problemas (vacía = el mapa es jugable)
+  const errs = [], N = m.nodes.length; if (N < 4) errs.push('Pon al menos 4 edificios.');
+  const owners = [...new Set(m.nodes.map((n) => n.owner).filter(Boolean))].sort((a, b) => a - b);
+  if (owners.length < 2) errs.push('Hacen falta al menos 2 reinos (asigna dueño a edificios).');
+  else if (owners.some((o, i) => o !== i + 1)) errs.push('Los reinos deben ser consecutivos: Azul, Rojo, Verde… sin saltos.');
+  if (N) { const adj = m.nodes.map(() => []); for (const [a, b] of m.edges) { adj[a].push(b); adj[b].push(a); } const seen = new Set([0]), st = [0]; while (st.length) for (const o of adj[st.pop()]) if (!seen.has(o)) { seen.add(o); st.push(o); } if (seen.size < N) errs.push(`Hay edificios sin conexión (${N - seen.size}). Usa «Auto-conectar» o une los caminos.`); }
+  return errs;
+}
+function mapOwners(m) { return Math.max(0, ...m.nodes.map((n) => n.owner)); }
+function mapCode(m) { return 'BL1:' + btoa(unescape(encodeURIComponent(JSON.stringify({ n: m.name, b: m.biome, a: m.nodes.map((n) => [Math.round(n.x), Math.round(n.y), ED_TYPES.indexOf(n.type), n.owner, n.lvl, n.troops]), e: m.edges })))); }
+function parseMapCode(s) {
+  try {
+    s = String(s || '').trim(); if (!s.startsWith('BL1:')) return null; const o = JSON.parse(decodeURIComponent(escape(atob(s.slice(4)))));
+    return cleanMap({ name: o.n, biome: o.b, nodes: o.a.map(([x, y, t, ow, lv, tr]) => ({ x, y, type: ED_TYPES[t], owner: ow, lvl: lv, troops: tr })), edges: o.e });
+  } catch (e) { return null; }
+}
+function mapPick() { // selector de mapa propio para las pantallas de partida
+  const ms = savedMaps(); if (!ms.length) return '';
+  return `<label>Mapa<select id="mapSel"><option value="">Aleatorio</option>${ms.map((m, i) => `<option value="${i}">${m.name}</option>`).join('')}</select></label>`;
+}
+function applyMap(cfg, need) { // aplica el mapa elegido a la configuración; devuelve false si no sirve para este modo
+  const el = $('#mapSel'); if (!el || el.value === '') return true;
+  const m = cleanMap(savedMaps()[+el.value]); if (!m) return true;
+  const k = mapOwners(m); if (need && !need(k)) return false;
+  cfg.map = { nodes: m.nodes, edges: m.edges }; cfg.enemies = Math.max(1, k - 1); cfg.biome = m.biome; cfg.n = m.nodes.length; return true;
+}
+let ED = null; // estado del editor (se conserva al probar el mapa)
+function editorScreen() {
+  if (!ED) ED = { nodes: [], edges: [], tool: 'place', type: 'village', owner: 0, lvl: 1, biome: 'verde', sel: -1, link: -1, name: 'Mi mapa' };
+  const OWN = ['Neutral', ...OWNER_NAME.slice(1, 8).map((n, i) => (i === 0 ? 'Azul' : n.replace('Reino ', '')))];
+  screen(`<h2>Creador de mapas</h2><div class="edw">
+    <div class="edBar" id="edTools">${[['place', 'Colocar'], ['move', 'Mover'], ['link', 'Conectar'], ['del', 'Borrar']].map(([k, t]) => `<button type="button" class="chip tl${ED.tool === k ? ' on' : ''}" data-t="${k}">${t}</button>`).join('')}
+      <span class="sep"></span><button type="button" class="chip" id="edAuto">Auto-conectar</button><button type="button" class="chip" id="edClear">Limpiar</button></div>
+    <div class="edBar" id="edTypes">${ED_TYPES.map((t) => `<button type="button" class="chip ty${ED.type === t ? ' on' : ''}" data-ty="${t}">${ED_TNAME[t]}</button>`).join('')}</div>
+    <div class="edBar edProps"><span>Dueño <select id="edOwn">${OWN.map((n, i) => `<option value="${i}"${ED.owner === i ? ' selected' : ''}>${n}</option>`).join('')}</select></span>
+      <span>Nivel <select id="edLvl">${[1, 2, 3, 4, 5].map((l) => `<option${ED.lvl === l ? ' selected' : ''}>${l}</option>`).join('')}</select></span>
+      <span>Tropas <input id="edTr" type="number" min="0" max="200" placeholder="auto" style="width:64px"></span>
+      <span>Bioma <select id="edBi">${Object.keys(BIOMES).filter((b) => !BIOMES[b].sea).map((b) => `<option value="${b}"${ED.biome === b ? ' selected' : ''}>${b}</option>`).join('')}</select></span>
+      <span>Nombre <input id="edName" maxlength="24" value="${ED.name}" style="width:130px"></span></div>
+    <canvas id="edCv" width="1000" height="620"></canvas>
+    <p class="sub" id="edMsg">Toca el mapa para colocar edificios. Con «Mover» arrastras; con «Conectar» tocas dos edificios para unirlos o separarlos.</p>
+    <div class="edBar"><button type="button" class="chip" id="edVal">Validar</button><button type="button" class="chip on" id="edTest">▶ Probar</button><button type="button" class="chip" id="edSave">Guardar</button><button type="button" class="chip" id="edList">Mis mapas</button><button type="button" class="chip" id="edShare">Compartir / Importar</button></div></div>
+    <button class="big" id="back">Salir</button>`);
+  const cvE = $('#edCv'), c = cvE.getContext('2d'), msg = (t, bad) => { const m = $('#edMsg'); m.textContent = t; m.style.color = bad ? '#ff9a8a' : ''; };
+  const cur = () => ED.nodes[ED.sel];
+  const syncProps = () => { const n = cur(); if (n) { $('#edOwn').value = n.owner; $('#edLvl').value = n.lvl; $('#edTr').value = n.troops; } };
+  const defTroops = (n) => { const cap = TYPES[n.type].cap[n.lvl - 1]; return n.owner ? (n.type === 'castle' ? 20 : Math.min(cap, 10)) : Math.round(cap * 0.6); };
+  const draw = () => {
+    c.clearRect(0, 0, 1000, 620); const gr = c.createLinearGradient(0, 0, 0, 620); gr.addColorStop(0, '#4e7a3a'); gr.addColorStop(1, '#385a2a'); c.fillStyle = gr; c.fillRect(0, 0, 1000, 620);
+    c.strokeStyle = '#ffffff14'; c.lineWidth = 1; for (let x = 0; x <= 1000; x += 50) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 620); c.stroke(); } for (let y = 0; y <= 620; y += 50) { c.beginPath(); c.moveTo(0, y); c.lineTo(1000, y); c.stroke(); }
+    c.lineCap = 'round'; for (const [a, b] of ED.edges) { const A = ED.nodes[a], B = ED.nodes[b]; c.strokeStyle = '#2a1a08'; c.lineWidth = 9; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke(); c.strokeStyle = '#d9c28a'; c.lineWidth = 5; c.stroke(); }
+    ED.nodes.forEach((n, i) => {
+      try { c.drawImage(Art.sprite(n.type, n.owner, n.lvl), n.x - 38, n.y - 52, 76, 76); } catch (e) { c.fillStyle = OWNER_COLOR[n.owner]; c.beginPath(); c.arc(n.x, n.y, 18, 0, 7); c.fill(); }
+      c.font = 'bold 15px Georgia'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#000'; c.fillStyle = '#fff'; c.strokeText(n.troops, n.x, n.y + 38); c.fillText(n.troops, n.x, n.y + 38);
+      if (i === ED.sel) { c.strokeStyle = '#ffe27a'; c.lineWidth = 3; c.beginPath(); c.ellipse(n.x, n.y + 14, 38, 24, 0, 0, 7); c.stroke(); }
+      if (i === ED.link) { c.strokeStyle = '#7ad8ff'; c.lineWidth = 3; c.setLineDash([6, 5]); c.beginPath(); c.ellipse(n.x, n.y + 14, 44, 28, 0, 0, 7); c.stroke(); c.setLineDash([]); }
+    });
+  };
+  const at = (x, y) => { let best = -1, bd = 34; ED.nodes.forEach((n, i) => { const d = Math.hypot(n.x - x, n.y + 6 - y); if (d < bd) { bd = d; best = i; } }); return best; };
+  const pt = (e) => { const r = cvE.getBoundingClientRect(); return { x: (e.clientX - r.left) * 1000 / r.width, y: (e.clientY - r.top) * 620 / r.height }; };
+  let dragging = -1;
+  cvE.onpointerdown = (e) => {
+    const p = pt(e), i = at(p.x, p.y); cvE.setPointerCapture(e.pointerId);
+    if (ED.tool === 'place') { if (i >= 0) { ED.sel = i; syncProps(); } else if (ED.nodes.length < 60) { const n = { x: Math.max(30, Math.min(970, p.x)), y: Math.max(50, Math.min(600, p.y)), type: ED.type, owner: ED.owner, lvl: ED.lvl, troops: 0 }; n.troops = +$('#edTr').value || defTroops(n); ED.nodes.push(n); ED.sel = ED.nodes.length - 1; } }
+    else if (ED.tool === 'move') { if (i >= 0) { ED.sel = i; dragging = i; syncProps(); } }
+    else if (ED.tool === 'del') { if (i >= 0) { ED.nodes.splice(i, 1); ED.edges = ED.edges.filter(([a, b]) => a !== i && b !== i).map(([a, b]) => [a > i ? a - 1 : a, b > i ? b - 1 : b]); ED.sel = -1; ED.link = -1; } }
+    else if (ED.tool === 'link') { if (i >= 0) { if (ED.link < 0) ED.link = i; else if (ED.link === i) ED.link = -1; else { const a = Math.min(ED.link, i), b = Math.max(ED.link, i), k = ED.edges.findIndex((x) => x[0] === a && x[1] === b); if (k >= 0) ED.edges.splice(k, 1); else ED.edges.push([a, b]); ED.link = -1; } } else ED.link = -1; }
+    draw();
+  };
+  cvE.onpointermove = (e) => { if (dragging < 0) return; const p = pt(e), n = ED.nodes[dragging]; n.x = Math.max(30, Math.min(970, p.x)); n.y = Math.max(50, Math.min(600, p.y)); draw(); };
+  cvE.onpointerup = cvE.onpointercancel = () => { dragging = -1; };
+  scr.querySelectorAll('#edTools .tl').forEach((b) => b.onclick = () => { ED.tool = b.dataset.t; ED.link = -1; scr.querySelectorAll('#edTools .tl').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
+  scr.querySelectorAll('#edTypes .ty').forEach((b) => b.onclick = () => { ED.type = b.dataset.ty; scr.querySelectorAll('#edTypes .ty').forEach((x) => x.classList.toggle('on', x === b)); const n = cur(); if (n && ED.tool !== 'place') { n.type = ED.type; draw(); } });
+  $('#edOwn').onchange = () => { ED.owner = +$('#edOwn').value; const n = cur(); if (n && ED.tool !== 'place') { n.owner = ED.owner; draw(); } };
+  $('#edLvl').onchange = () => { ED.lvl = +$('#edLvl').value; const n = cur(); if (n && ED.tool !== 'place') { n.lvl = ED.lvl; draw(); } };
+  $('#edTr').onchange = () => { const n = cur(); if (n && ED.tool !== 'place') { n.troops = Math.max(0, Math.min(200, +$('#edTr').value || 0)); draw(); } };
+  $('#edBi').onchange = () => { ED.biome = $('#edBi').value; }; $('#edName').oninput = () => { ED.name = $('#edName').value; };
+  $('#edAuto').onclick = () => { // grafo de Gabriel: caminos naturales, sin cruces
+    const N = ED.nodes, d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2; ED.edges = [];
+    for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) { const dij = d2(N[i], N[j]); let ok = true; for (let k = 0; k < N.length && ok; k++) if (k !== i && k !== j && d2(N[i], N[k]) + d2(N[k], N[j]) < dij) ok = false; if (ok) ED.edges.push([i, j]); }
+    msg(`${ED.edges.length} caminos creados. Puedes quitar o añadir los que quieras con «Conectar».`); draw();
+  };
+  $('#edClear').onclick = () => gconfirm('Se borrará todo el mapa del editor.', () => { ED.nodes = []; ED.edges = []; ED.sel = -1; ED.link = -1; editorScreen(); }, editorScreen);
+  const build = () => cleanMap({ name: ED.name, biome: ED.biome, nodes: ED.nodes, edges: ED.edges });
+  $('#edVal').onclick = () => { const e = validateMap(build()); msg(e.length ? '⚠ ' + e.join(' ') : '✔ El mapa es válido: ' + mapOwners(build()) + ' reinos, ' + ED.nodes.length + ' edificios.', !!e.length); };
+  $('#edTest').onclick = () => {
+    const m = build(), e = validateMap(m); if (e.length) { msg('⚠ ' + e.join(' '), true); return; }
+    hideScreen(); newGame({ mode: 'skirmish', label: 'Prueba: ' + m.name, testMap: true, map: { nodes: m.nodes, edges: m.edges }, enemies: Math.max(1, mapOwners(m) - 1), diff: 1, neutral: 1, seed: 1, par: 9999, biome: m.biome });
+  };
+  $('#edSave').onclick = () => { const m = build(), e = validateMap(m); if (e.length) { msg('⚠ ' + e.join(' '), true); return; } const a = savedMaps(), k = a.findIndex((x) => x.name === m.name); if (k >= 0) a[k] = m; else a.push(m); writeMaps(a.slice(-20)); msg(`✔ «${m.name}» guardado en Mis mapas.`); };
+  $('#edList').onclick = () => { // Mis mapas: cargar / borrar
+    const a = savedMaps(); scr.querySelector('#edMsg').innerHTML = a.length ? a.map((m, i) => `<span class="mm"><b>${m.name}</b> · ${m.nodes.length} edif. <button type="button" class="chip" data-l="${i}">Abrir</button><button type="button" class="chip" data-d="${i}">Borrar</button></span>`).join('<br>') : 'Aún no has guardado mapas.';
+    scr.querySelectorAll('#edMsg [data-l]').forEach((b) => b.onclick = () => { const m = cleanMap(savedMaps()[+b.dataset.l]); if (m) { ED = { ...ED, nodes: m.nodes, edges: m.edges, biome: m.biome, name: m.name, sel: -1, link: -1 }; editorScreen(); } });
+    scr.querySelectorAll('#edMsg [data-d]').forEach((b) => b.onclick = () => { const a2 = savedMaps(); a2.splice(+b.dataset.d, 1); writeMaps(a2); $('#edList').onclick(); });
+  };
+  $('#edShare').onclick = () => {
+    const m = build(), code = mapCode(m); $('#edMsg').innerHTML = `Código de este mapa (cópialo para compartirlo):<br><textarea id="edCode" rows="3" style="width:100%" readonly>${code}</textarea><br><button type="button" class="chip" id="edCopy">Copiar</button> · Pega un código para importar:<br><textarea id="edImp" rows="2" style="width:100%" placeholder="BL1:…"></textarea><button type="button" class="chip" id="edDoImp">Importar</button>`;
+    $('#edCopy').onclick = () => { try { navigator.clipboard.writeText(code); $('#edCopy').textContent = '¡Copiado!'; } catch (e) { $('#edCode').select(); } };
+    $('#edDoImp').onclick = () => { const mm = parseMapCode($('#edImp').value); if (!mm) { $('#edImp').style.outline = '2px solid #ff6a5a'; return; } ED = { ...ED, nodes: mm.nodes, edges: mm.edges, biome: mm.biome, name: mm.name, sel: -1, link: -1 }; editorScreen(); };
+  };
+  $('#back').onclick = modesScreen;
+  draw();
+}
+
 function teamsScreen() { // Equipos: tú y aliados de la IA contra otro equipo
   screen(`<h2>Equipos</h2><p class="sub">Tú y tus <b>aliados</b> (controlados por la IA) contra el equipo rival. Los aliados no te atacan, refuerzan tus edificios y ayudan a conquistar. Ganáis cuando no quede ningún rival.</p>
     <div class="row"><label>Formato<select id="tF"><option value="2">2 contra 2</option><option value="3">3 contra 3</option><option value="23">2 contra 3 (difícil)</option></select></label>
     <label>Dificultad<select id="tD"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
-    <label>Edificios<select id="tN"><option>18</option><option selected>22</option><option>28</option></select></label>
+    <label>Edificios<select id="tN"><option>18</option><option selected>22</option><option>28</option></select></label>${mapPick()}
     <label>Bioma<select id="tB"><option value="">Aleatorio</option><option value="verde">Praderas</option><option value="otono">Bosque otoñal</option><option value="desierto">Desierto</option><option value="nieve">Nieve</option></select></label></div>
     <button class="big" id="go">¡Al combate!</button><button id="back">Volver</button>`);
   $('#go').onclick = () => {
     const f = $('#tF').value, mine = f === '3' ? 3 : 2, foe = f === '2' ? 2 : 3, total = mine + foe, teams = {};
     for (let o = 1; o <= total; o++) teams[o] = o <= mine ? 'a' : 'b';
-    hideScreen(); newGame({ mode: 'teams', label: `Equipos ${mine}v${foe}`, n: Math.max(+$('#tN').value, 2 * total + 8), enemies: total - 1, teams, diff: +$('#tD').value, neutral: 1, seed: 1 + Math.floor(Math.random() * 99999), par: 300, biome: $('#tB').value || undefined });
+    const cfg = { mode: 'teams', label: `Equipos ${mine}v${foe}`, n: Math.max(+$('#tN').value, 2 * total + 8), enemies: total - 1, teams, diff: +$('#tD').value, neutral: 1, seed: 1 + Math.floor(Math.random() * 99999), par: 300, biome: $('#tB').value || undefined };
+    if (!applyMap(cfg, (k) => k >= 3)) { toast('Para Equipos el mapa necesita al menos 3 reinos'); return; }
+    if (cfg.map) { const k = cfg.enemies + 1, a = Math.ceil(k / 2); cfg.teams = {}; for (let o = 1; o <= k; o++) cfg.teams[o] = o <= a ? 'a' : 'b'; cfg.label = 'Equipos ' + a + 'v' + (k - a); }
+    hideScreen(); newGame(cfg);
   };
   $('#back').onclick = modesScreen;
 }
@@ -2199,9 +2322,9 @@ function decapScreen() {
   screen(`<h2>Decapitación</h2><p class="sub">Cada reino tiene un <b>castillo-rey</b> con una corona 👑. Si cae, ese reino queda <b>eliminado</b> y sus edificios pasan a neutrales. Gana el último rey en pie.</p>
     <div class="row"><label>Rivales<select id="dEn"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
     <label>Dificultad<select id="dDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
-    <label>Edificios<select id="dN"><option>12</option><option selected>16</option><option>20</option><option>26</option></select></label></div>
+    <label>Edificios<select id="dN"><option>12</option><option selected>16</option><option>20</option><option>26</option></select></label>${mapPick()}</div>
     <button class="big" id="go">¡Por la corona!</button><button id="back">Volver</button>`);
-  $('#go').onclick = () => { const en = +$('#dEn').value; hideScreen(); newGame({ mode: 'decap', label: 'Decapitación', n: Math.max(+$('#dN').value, 2 * en + 8), enemies: en, diff: +$('#dDf').value, neutral: 1, seed: 1 + Math.floor(Math.random() * 99999), par: 240 }); };
+  $('#go').onclick = () => { const en = +$('#dEn').value, cfg = { mode: 'decap', label: 'Decapitación', n: Math.max(+$('#dN').value, 2 * en + 8), enemies: en, diff: +$('#dDf').value, neutral: 1, seed: 1 + Math.floor(Math.random() * 99999), par: 240 }; applyMap(cfg); hideScreen(); newGame(cfg); };
   $('#back').onclick = modesScreen;
 }
 const taScore = () => { const mine = G.nodes.filter((n) => isHuman(n.owner)); return Math.round(stats().cap * 100 + mine.reduce((s, n) => s + n.troops, 0) + (G.taBonus || 0)); };
@@ -2379,7 +2502,7 @@ document.addEventListener('pointerdown', (e) => { if (e.target.closest('button:n
 requestAnimationFrame(frame);
 
 // Exponer para pruebas automáticas
-window.BL = { Q, cam, zoomAt, clampCam, isWorld, worldMap,  rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
+window.BL = { editorScreen, duelScreen, skirmishScreen, parseMapCode, cleanMap, Q, cam, zoomAt, clampCam, isWorld, worldMap,  rule, upBtnPos, get W() { return W; }, nodeCap, upgradeNode, sendArmy, arrive, castSpell, applySpellAt, SPELLS, WORLDS, TUTORIAL, startTutorial, tutCheck, get G() { return G; }, newGame, update, MISSIONS, startMission };
 
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button,.card,.cnode')) Sound.click(); }, true);
 

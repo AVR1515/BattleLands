@@ -779,3 +779,13 @@ label[hidden]{display:none!important}
 #hud.narrow #info{bottom:calc(var(--row) + 28px + env(safe-area-inset-bottom,0px));width:max(280px,min(46vw,560px));font-size:15px;padding:6px 14px}
 #hud.narrow #top button,#hud.narrow #top .plate,#hud.narrow #gold{font-size:inherit}
 #hud.narrow #top #missionName{display:block}
+
+/* Creador de mapas */
+.pin.frame:has(.edw){width:min(96vw,1060px);max-width:none}
+.edw{display:flex;flex-direction:column;gap:8px}
+.edBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.edBar .sep{width:14px}
+.edProps span{font:700 13px Georgia,serif;color:#ffe9a8;display:inline-flex;gap:6px;align-items:center}
+.edProps select,.edProps input,.edw textarea{background:#1c1006;color:#ffe9a8;border:2px solid #7a5a22;border-radius:8px;padding:5px 8px;font:14px Georgia,serif}
+#edCv{width:100%;height:auto;border-radius:14px;border:3px solid #1a0e04;box-shadow:0 0 0 2px #e2c06a;touch-action:none;background:#385a2a}
+#edMsg{min-height:22px;font-size:14px;text-align:center}#edMsg .mm{display:inline-flex;gap:8px;align-items:center;margin:3px 0}
