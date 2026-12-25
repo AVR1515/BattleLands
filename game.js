@@ -458,7 +458,7 @@ const wallBtnOn = (n) => rule('walls') && n.owner === 1 && (n.wall || 0) < 2 && 
 function wallBtnAt(x, y) { for (const n of G.nodes) if (wallBtnOn(n)) { const b = wallBtnPos(n); if (Math.hypot(b.x - x, b.y - y) < (IS_TOUCH ? 28 : 14)) return n; } return null; }
 function buildWall(n) {
   const cost = WALL_COST[n.wall || 0], s = loadSave();
-  if (s.gold < cost) { toast(`Una muralla cuesta 🪙${cost} (tienes ${s.gold})`); return false; }
+  if (s.gold < cost) { toast(`Una muralla cuesta ${cost} de oro (tienes ${s.gold})`); return false; }
   s.gold -= cost; writeSave(s); n.wall = (n.wall || 0) + 1; n.pop = 0.4; addFx(n.x, n.y, '🧱', '#d8d0c0'); Sound.wall(); return true;
 }
 function update(dt) {
@@ -1210,7 +1210,7 @@ function castSpell(id) {
   const sp = SPELLS.find((s) => s.id === id);
   if (G.casting === id) { G.casting = null; spellMarks(); return; }
   if ((G.spCd[id] || 0) > 0) { toast(`${sp.name}: recarga ${Math.ceil(G.spCd[id])} s`); return; }
-  if (wallet() < sp.cost) { toast(`Necesitas 🪙${sp.cost} (tienes ${wallet()}). Gana oro completando niveles.`); return; }
+  if (wallet() < sp.cost) { toast(`Necesitas ${sp.cost} de oro (tienes ${wallet()}). Gana oro completando niveles.`); return; }
   if (id === 'haste') { spendSpell(sp, () => { G.haste = 20; toast('⚡ ¡Frenesí! Producción x2 durante 20 s'); for (const n of G.nodes) if (n.owner === 1) { n.pop = 0.5; emit('ring', n.x, n.y + 16, { life: 0.8, col: '#ffe27a', size: 14 }); } }); return; }
   G.casting = id; G.selected.clear(); updateInfo(); toast(id === 'eye' ? '👁 Toca un edificio enemigo (Esc o ✖ cancela)' : '☄️ Toca la zona del impacto (Esc o ✖ cancela)'); spellMarks();
 }
@@ -1405,7 +1405,7 @@ function menuScreen() {
 
 // ───────────────────────── Opciones y menú de pausa ─────────────────────────
 const OPT_KEY = 'battlelands.opts.v1';
-const OPTS = Object.assign({ vol: 0.8, music: 0.5, sfx: 1, quality: 'auto', arrows: true, speed: 1, impact: true }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
+const OPTS = Object.assign({ vol: 0.8, music: 0.5, sfx: 1, quality: 'auto', arrows: true, speed: 1, impact: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
 const QUALITY = { auto: { cap: 1.3, fixed: false }, alta: { cap: 2, fixed: true }, media: { cap: 1.3, fixed: true }, baja: { cap: 0.8, fixed: true } };
 function saveOpts() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); } catch (e) { /* ignorar */ } }
 function applyOpts() {
@@ -1533,7 +1533,7 @@ let cqSel = -1;
 function conquestScreen() {
   const st = cqLoad();
   if (!st) { cqSave(cqNew()); cqSel = -1; return cqMapScreen(); }
-  screen(`<h2>🗺 Conquista del Reino</h2><p>Tienes una campaña en curso: turno <b>${st.turn}</b>, regiones <b>${st.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}</b>.</p>
+  screen(`<h2>Conquista del Reino</h2><p>Tienes una campaña en curso: turno <b>${st.turn}</b>, regiones <b>${st.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}</b>.</p>
     <button class="big" id="cont">Continuar</button><button class="big" id="new">Nueva campaña</button><button id="back">Volver</button>`);
   $('#cont').onclick = () => { cqSel = -1; cqMapScreen(); };
   $('#new').onclick = () => gconfirm('Empezarás una campaña nueva y perderás tu progreso.', () => { cqSave(cqNew()); cqSel = -1; cqMapScreen(); }, conquestScreen);
@@ -1552,8 +1552,8 @@ function cqMapScreen() {
         <text x="${r.x}" y="${r.y + 72}" class="cqname" text-anchor="middle">${r.name}</text></g>`;
     }).join('')}</svg>`;
   const log = st.log.slice(-4).map((l) => `<div>• ${l}</div>`).join('');
-  screen(`<div class="cqtop"><b>🗺 Conquista del Reino</b><span>Turno ${st.turn}</span><span>Regiones ${mine}/${CQ_REGIONS.length}</span>
-      <span>Bonos: 🪙+${b.gold} · ⚡+${Math.round(b.prod * 100)}% · 🛡+${Math.round(b.def * 100)}% · ⚔+${b.troops}</span><button id="back">Salir</button></div>
+  screen(`<div class="cqtop"><b>Conquista del Reino</b><span>Turno ${st.turn}</span><span>Regiones ${mine}/${CQ_REGIONS.length}</span>
+      <span>Bonos: <i class="coin"></i>+${b.gold} · ⚡+${Math.round(b.prod * 100)}% · 🛡+${Math.round(b.def * 100)}% · ⚔+${b.troops}</span><button id="back">Salir</button></div>
     ${svg}<div id="cqInfo" class="cqinfo"></div><div class="cqlog">${log}</div>`);
   $('#back').onclick = modesScreen;
   scr.querySelectorAll('.cqreg').forEach((el) => el.onclick = () => { cqSel = +el.dataset.i; cqMapScreen(); });
@@ -1783,7 +1783,7 @@ function kothScreen() {
 }
 function dailyScreen() {
   const s = loadSave(), key = dateKey(new Date()), best = s.daily && s.daily[key];
-  screen(`<h2>📅 Desafío diario</h2><p>Hoy <b>${key}</b>: un mapa y rivales iguales para todos los jugadores. Intenta ganar lo más rápido posible y compara tu tiempo.</p>
+  screen(`<h2>Desafío diario</h2><p>Hoy <b>${key}</b>: un mapa y rivales iguales para todos los jugadores. Intenta ganar lo más rápido posible y compara tu tiempo.</p>
     <p class="sub">${best ? `Tu mejor tiempo hoy: ${fmtTime(best)}` : 'Aún no lo has completado hoy.'} · 🔥 Racha: ${dailyStreak(s)} día(s)</p>
     <button class="big" id="go">Jugar el desafío</button><button id="back">Volver</button>`);
   $('#go').onclick = () => {
@@ -1802,7 +1802,7 @@ function helpScreen() {
     <p><b>Reforzar:</b> selecciona uno o varios edificios tuyos y haz <b>doble clic</b> sobre otro edificio tuyo para pasarle tropas (así mejoras más rápido, y las torres, que no generan soldados, también). La <b>flecha roja</b> sobre un edificio lo mejora al pulsarla.</p>
     <p><b>Edificios:</b> 🏰 <b>Fortaleza</b> (defiende mejor) · 🏠 <b>Casas</b> (generan soldados) · 🗼 <b>Torre</b> (no genera; dispara a los enemigos que pasan por su círculo) · 🐎 <b>Establo</b> (tropas al doble de velocidad) · ⚔ <b>Armería</b> (tropas con doble fuerza).</p>
     <p><b>Mejorar</b> cuesta la <b>mitad de las tropas</b> del edificio y sube su capacidad y producción. Lo que excede la capacidad se pierde.</p>
-    <p><b>Oro:</b> se gana al ganar niveles (más en dificultades altas). Úsalo en la 🛒 <b>Tienda</b> (velocidad y fuerza de tropas) y en <b>hechizos</b> durante la partida: 👁 Ojo maligno (Q), ☄️ Meteorito (W), ⚡ Frenesí (E).</p>
+    <p><b>Oro:</b> se gana al ganar niveles (más en dificultades altas). Úsalo en la <b>Tienda</b> (velocidad y fuerza de tropas) y en <b>hechizos</b> durante la partida: 👁 Ojo maligno (Q), ☄️ Meteorito (W), ⚡ Frenesí (E).</p>
     <p><b>Con el dedo (iPad / móvil):</b> toca para seleccionar y vuelve a tocar el destino; arrastra desde un edificio tuyo para atacar; <b>doble toque</b> para reforzar; usa los botones <b>✔ Todos</b>, <b>⬆ Mejorar</b> y <b>✖</b> de abajo; en mapas grandes arrastra el terreno para moverte y <b>pellizca</b> para el zoom.</p>
     <p><b>Atajos:</b> Espacio pausa · 1-4 % de envío · A seleccionar todo · U mejorar · F velocidad · Esc cancelar.</p></div>
     <button class="big" id="back">Volver</button>`));
@@ -1935,8 +1935,8 @@ function missionBrief(i) {
   const m = MISSIONS[i], wd = WORLDS[m.world]; let d = loadSave().lastDiff || 0;
   const draw = () => {
     screen(`<h2>${wd.icon} ${wd.name} ${m.level + 1}: ${m.name}</h2><p>${m.desc}</p>
-      <div class="row">${DIFFS.map((D, k) => `<button class="dsel ${k === d ? 'on' : ''}" data-d="${k}">${D.name}<small>🪙 ×${D.reward}</small></button>`).join('')}</div>
-      <p class="sub">Tiempo para ★★★: ${fmtTime(m.par)} · Recompensa: 🪙${rewardOf(i, d)}+</p>
+      <div class="row">${DIFFS.map((D, k) => `<button class="dsel ${k === d ? 'on' : ''}" data-d="${k}">${D.name}<small><i class="coin"></i> ×${D.reward}</small></button>`).join('')}</div>
+      <p class="sub">Tiempo para ★★★: ${fmtTime(m.par)} · Recompensa: <i class="coin"></i>${rewardOf(i, d)}+</p>
       <button class="big" id="go">¡A la batalla!</button><button id="back">Volver</button>`);
     scr.querySelectorAll('.dsel').forEach((b) => b.onclick = () => { d = +b.dataset.d; draw(); });
     $('#go').onclick = () => { const s = loadSave(); s.lastDiff = d; writeSave(s); startMission(i, d); };

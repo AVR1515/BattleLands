@@ -677,3 +677,5 @@ button.lbChip{text-align:left}
 @keyframes dotp{50%{transform:scale(1.25)}}
 .lbPage .gscr:has(.dmList){width:min(94vw,640px)}
 .lbPage .gscr:has(.dmList) .hero canvas{width:130px;height:130px}
+.hlpGrid{min-height:min(300px,40vh);align-content:start}
+.coin{vertical-align:-.15em}
