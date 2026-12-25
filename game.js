@@ -157,7 +157,7 @@ function generateMap(opts) {
     starts.push(best);
   }
   starts.forEach((s, i) => { s.type = 'castle'; s.owner = i + 1; s.troops = 20; });
-  for (const nd of nodes) if (!nd.owner) nd.troops = Math.round(TYPES[nd.type].cap[0] * (opts.neutral || 1) * (nd.type === 'tower' ? 1.3 : 1)); // el original: neutrales llenos
+  for (const nd of nodes) if (!nd.owner) nd.troops = Math.min(TYPES[nd.type].cap[0], Math.round(TYPES[nd.type].cap[0] * (opts.neutral || 1))); // el original: neutrales llenos
   // Garantizar al menos una granja o aldea cerca de cada castillo
   return { nodes, edges, adj, sea, decor: Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, s: 0.7 + R() * 0.8, k: R() < 0.8 ? 0 : 1 })) };
 }
