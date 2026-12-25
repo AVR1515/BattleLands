@@ -54,7 +54,6 @@ const MODES = [ // tag = etiqueta corta; goal = qué hay que hacer (se muestra e
   { id: 'rogue', name: 'Expedición', tag: 'Roguelike', desc: 'Una run, sin segundas oportunidades', goal: 'Encadena batallas cada vez más duras. Tras cada victoria eliges una reliquia con poderes. Si caes, la expedición termina.', meta: ['1 jugador', 'Run de 8 batallas'], ready: true },
   { id: 'survival', name: 'Supervivencia', tag: 'Resistencia', desc: 'Oleadas y jefes', goal: 'Una horda te ataca en oleadas cada vez más fuertes, con jefes. Aguanta lo máximo posible y bate tu récord.', meta: ['1 jugador', 'Sin final'], ready: true },
   { id: 'koth', name: 'Rey de la Colina', tag: 'Territorio', desc: 'Domina el trono', goal: 'El trono está en el centro del mapa. Conquístalo y mantenlo el tiempo indicado antes que tus rivales.', meta: ['Hasta 6 rivales', '3–6 min'], ready: true },
-  { id: 'daily', name: 'Desafío diario', tag: 'Cada día', desc: 'Un mapa por día', goal: 'Hoy todos juegan el mismo mapa. Gana lo más rápido que puedas, mantén tu racha y cobra una recompensa diaria.', meta: ['1 jugador', 'Racha diaria'], ready: true },
   { id: 'conquest', name: 'Conquista del Reino', tag: 'Estrategia', desc: 'Mapa de regiones por turnos', goal: 'Elige qué región atacar en un mapa por turnos. Cada región conquistada da bonos permanentes. Unifica los 12 territorios.', meta: ['1 jugador', 'Campaña larga'], ready: true },
   { id: 'mundial', name: 'Guerra Mundial', tag: 'Gran escala', desc: 'Islas, puertos y barcos', goal: 'Un archipiélago enorme: mueve el mapa, conquista puertos y envía barcos para dominar todas las islas.', meta: ['Hasta 3 rivales', '15–30 min'], ready: true },
   { id: 'skirmish', name: 'Batalla personalizada', tag: 'A tu medida', desc: 'Tú pones las reglas', goal: 'Configura rivales, tamaño y bioma del mapa. Añade reglas especiales: Imperio (murallas, minas, hospital) o Reserva limitada.', meta: ['Hasta 6 rivales', 'Reglas a elegir'], ready: true },
@@ -1204,7 +1203,7 @@ const SPELLS = [
 ];
 function renderSpells() {
   const box = $('#spells');
-  if (!G || G.cfg.mode === 'tutorial' || G.cfg.mode === 'daily') { box.classList.add('hidden'); return; }
+  if (!G || G.cfg.mode === 'tutorial') { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
   box.innerHTML = SPELLS.map((s) => `<button data-id="${s.id}" title="${s.name} (${s.key.toUpperCase()}): ${s.desc}"><span>${ico(s.icon)}</span><small><i class="coin"></i>${s.cost}</small></button>`).join('');
   box.querySelectorAll('button').forEach((b) => b.onclick = () => castSpell(b.dataset.id));
@@ -1604,12 +1603,6 @@ function cqBattleEnd(win) {
   }, 900);
 }
 const dateKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-function dailyStreak(s) {
-  let n = 0; const d = new Date();
-  if (!(s.daily && s.daily[dateKey(d)])) d.setDate(d.getDate() - 1); // si hoy aún no jugaste, cuenta desde ayer
-  while (s.daily && s.daily[dateKey(d)]) { n++; d.setDate(d.getDate() - 1); }
-  return n;
-}
 // ───────────────────────── Sala de trofeos ─────────────────────────
 const worldDone = (s, w) => { for (let j = 0; j < 9; j++) if (!s.cStars[w * 9 + j]) return false; return true; };
 const starTotal = (s) => Object.values(s.cStars).reduce((a, b) => a + b, 0);
@@ -1630,7 +1623,6 @@ const TROPHIES = [
   { id: 'gen', icon: '👑', name: 'General', desc: 'Gana un nivel de campaña como General', test: (s) => Object.keys(s.cBest || {}).some((k) => k.endsWith('_2')) },
   { id: 'surv10', icon: '🛡', name: 'Resistencia', desc: 'Llega a la oleada 10 en Supervivencia', test: (s) => (s.survBest || {}).wave >= 10 },
   { id: 'koth', icon: '👸', name: 'Rey de la Colina', desc: 'Gana una partida del Trono', test: (s) => (s.stat || {}).koth >= 1 },
-  { id: 'daily3', icon: '🔥', name: 'Constante', desc: 'Completa 3 desafíos diarios', test: (s) => Object.keys(s.daily || {}).length >= 3 },
   { id: 'mage', icon: '✨', name: 'Aprendiz de mago', desc: 'Lanza 10 hechizos', test: (s) => (s.stat || {}).spells >= 10 },
   { id: 'rich', icon: '💰', name: 'Tesoro real', desc: 'Acumula 1000 de oro', test: (s) => s.gold >= 1000 },
 ];
@@ -1652,7 +1644,6 @@ const PV = { // escenas de vista previa: b = edificios [tipo, dueño, nivel, x, 
   campaign: { bg: 'grass', b: [['castle', 1, 3, .2, .72, .44], ['village', 0, 2, .55, .45, .28], ['village', 2, 2, .82, .3, .3], ['tower', 2, 2, .8, .8, .28]], a: [[0, 1, 1, 5, .12, 0], [1, 2, 1, 4, .1, .4], [0, 3, 1, 4, .09, .7]], hud: 'Campaña · nivel 3 ★★☆' },
   rogue: { bg: 'dusk', b: [['castle', 1, 3, .5, .66, .5], ['village', 2, 2, .15, .3, .28], ['tower', 2, 2, .86, .3, .28]], a: [[0, 1, 1, 5, .12, 0], [0, 2, 1, 5, .1, .5]], relic: true, hud: 'Expedición · batalla 3/8' },
   skirmish: { bg: 'grass', b: [['castle', 1, 3, .2, .7, .46], ['village', 2, 2, .78, .3, .3], ['stable', 3, 2, .8, .8, .34], ['tower', 0, 1, .46, .36, .26]], a: [[0, 3, 1, 5, .12, 0], [2, 1, 3, 4, .1, .4], [0, 2, 1, 4, .11, .7]], hud: 'Batalla personalizada' },
-  daily: { bg: 'grass', b: [['armory', 1, 3, .5, .55, .54], ['village', 1, 2, .15, .78, .28], ['village', 2, 2, .86, .28, .28]], a: [[1, 0, 1, 5, .13, 0], [2, 0, 2, 4, .11, .5]], hud: 'Reto de hoy · un mapa para todos' },
   survival: { bg: 'night', b: [['tower', 1, 4, .5, .6, .56]], a: [[null, 0, 2, 6, .1, 0, .05, .1], [null, 0, 2, 6, .1, .33, .95, .12], [null, 0, 2, 6, .1, .66, .5, .97]], ring: true, hud: 'wave' },
   koth: { bg: 'dusk', b: [['castle', 1, 4, .5, .6, .6]], a: [[null, 0, 1, 5, .11, 0, .05, .2], [null, 0, 2, 5, .11, .35, .95, .25], [null, 0, 3, 5, .11, .7, .5, .96]], crown: true, hud: 'throne' },
   conquest: { bg: 'parch', b: [['castle', 1, 2, .2, .75, .34], ['castle', 2, 3, .78, .3, .34], ['tower', 3, 2, .8, .82, .26], ['village', 0, 2, .45, .5, .24]], a: [[0, 3, 1, 5, .1, 0], [3, 1, 1, 4, .1, .4], [1, 2, 2, 4, .09, .5], [0, 2, 1, 4, .11, .8]], hud: 'Conquista del Reino · turno 3' },
@@ -1723,9 +1714,9 @@ function drawPreview(cvs, id, t) {
 }
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date()), cdone = Object.values(s.cStars || {}).filter((x) => x > 0).length, rb = s.rogueBest;
-  const info = { campaign: `${cdone}/${MISSIONS.length} niveles`, rogue: rb ? `Mejor run: ${rb.won ? '¡completada!' : `batalla ${rb.battle}/${ROGUE_LEN}`}` : 'Sin runs aún', survival: sb ? `Récord: oleada ${sb.wave}` : 'Sin récord aún', koth: 'Trono: 100 s', conquest: (() => { const q = cqLoad(); return q ? `En curso: turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `Hoy: ${fmtTime(s.daily[key])}` : `Racha ${dailyStreak(s)} día(s)`, mundial: '40 edificios · islas', skirmish: 'Clásicas · Imperio · Reserva' };
+  const info = { campaign: `${cdone}/${MISSIONS.length} niveles`, rogue: rb ? `Mejor run: ${rb.won ? '¡completada!' : `batalla ${rb.battle}/${ROGUE_LEN}`}` : 'Sin runs aún', survival: sb ? `Récord: oleada ${sb.wave}` : 'Sin récord aún', koth: 'Trono: 100 s', conquest: (() => { const q = cqLoad(); return q ? `En curso: turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), mundial: '40 edificios · islas', skirmish: 'Clásicas · Imperio · Reserva' };
   const list = MODES.slice();
-  const art = { campaign: ['castle', 3], rogue: ['castle', 4], skirmish: ['castle', 3], survival: ['tower', 1], koth: ['castle', 4], daily: ['armory', 3], conquest: ['castle', 2], mundial: ['port', 4] };
+  const art = { campaign: ['castle', 3], rogue: ['castle', 4], skirmish: ['castle', 3], survival: ['tower', 1], koth: ['castle', 4], conquest: ['castle', 2], mundial: ['port', 4] };
   const nuevo = { rogue: 1 }, st = lbStats();
   screen(`<div class="lobby lbModes mz">${lbTopHtml('modes', st.sv, st.rank, st.lvl)}
     <div class="lbBody"><div class="gBanner big"><i></i><h3>Modos de juego</h3><i></i></div><p class="mzSub">Elige cómo quieres jugar. Pasa el ratón por un modo para verlo en acción.</p>
@@ -1744,7 +1735,7 @@ function modesScreen() {
   const step = (d) => rail.scrollBy({ left: d * (rail.querySelector('.card').offsetWidth + 22), behavior: 'smooth' });
   $('#mzL').onclick = () => step(-1); $('#mzR').onclick = () => step(1);
   rail.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rail.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ campaign: campaignScreen, rogue: rogueScreen, skirmish: skirmishScreen, survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen, mundial: worldScreen })[el.dataset.id]());
+  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ campaign: campaignScreen, rogue: rogueScreen, skirmish: skirmishScreen, survival: survivalScreen, koth: kothScreen, conquest: conquestScreen, mundial: worldScreen })[el.dataset.id]());
   $('#back').onclick = menuScreen;
 }
 // ── Misiones diarias: 3 objetivos que se renuevan cada día y dan oro ──
@@ -1858,22 +1849,6 @@ function kothScreen() {
     <label>Tiempo en el trono<select id="kGl"><option value="60">60 s</option><option value="100" selected>100 s</option><option value="150">150 s</option></select></label></div>
     <button class="big" id="go">¡A por el trono!</button><button id="back">Volver</button>`);
   $('#go').onclick = () => { hideScreen(); newGame({ mode: 'koth', label: 'Rey de la Colina', n: Math.max(15, 2 * +$('#kEn').value + 8), enemies: +$('#kEn').value, diff: +$('#kDf').value, neutral: 1, seed: 1 + Math.floor(Math.random() * 99999), par: 420, goal: +$('#kGl').value }); };
-  $('#back').onclick = modesScreen;
-}
-function dailyScreen() {
-  const s = loadSave(), key = dateKey(new Date()), best = s.daily && s.daily[key], streak = dailyStreak(s), reward = 50 + 10 * Math.min(streak, 5);
-  const days = [...Array(7)].map((_, k) => { const d = new Date(); d.setDate(d.getDate() - (6 - k)); return { d, ok: !!(s.daily && s.daily[dateKey(d)]), today: k === 6 }; });
-  screen(`<div class="gscr"><div class="gBanner"><i></i><h3>Desafío diario</h3><i></i></div>
-    <div class="hero"><canvas width="200" height="200"></canvas></div>
-    <p class="rsSub">Hoy ${key}: un mapa y rivales iguales para todos los jugadores. Gana lo más rápido que puedas.</p>
-    <div class="dyStrip">${days.map((x) => `<span class="${x.ok ? 'ok' : ''} ${x.today ? 'today' : ''}">${['D', 'L', 'M', 'X', 'J', 'V', 'S'][x.d.getDay()]}<i>${x.ok ? ico('check') : ''}</i></span>`).join('')}</div>
-    <div class="rsTiles"><div class="rsTile">${ico('clock')}<b>${best ? fmtTime(best) : '—'}</b><small>Mejor tiempo hoy</small></div><div class="rsTile">${ico('star')}<b>${streak}</b><small>Racha (días)</small></div><div class="rsTile"><i class="coin"></i><b>+${reward}</b><small>${best ? 'Ya cobrada hoy' : 'Recompensa de hoy'}</small></div></div>
-    <button class="gbtn main" id="go">${ico('play')}<span>${best ? 'Mejorar mi tiempo' : 'Jugar el desafío'}</span></button><button class="gbtn" id="back">${ico('back')}<span>Volver</span></button></div>`);
-  try { scr.querySelector('.hero canvas').getContext('2d').drawImage(Art.sprite('armory', 1, 3), 0, 0, 200, 200); } catch (e) { /* sin sprites */ }
-  $('#go').onclick = () => {
-    const seed = +key.replace(/-/g, ''); hideScreen();
-    newGame({ mode: 'daily', daily: key, label: `Diario ${key}`, n: 12 + (seed % 7), enemies: 1 + (seed % 3), diff: seed % 5 === 0 ? 2 : 1, neutral: 1, seed, par: 380 });
-  };
   $('#back').onclick = modesScreen;
 }
 function helpScreen() {
@@ -2135,14 +2110,6 @@ function endGame(win) {
       s.gold += gain; writeSave(s); extra += ` · +🪙${gain}`;
     }
     if (c.mode === 'skirmish') { const s = loadSave(), gain = Math.round(12 * DIFFS[c.diff].reward); s.gold += gain; writeSave(s); extra += ` · +🪙${gain}`; }
-    if (c.mode === 'daily') {
-      const s = loadSave(); s.daily = s.daily || {}; const first = !s.daily[c.daily];
-      if (first || G.time < s.daily[c.daily]) s.daily[c.daily] = Math.round(G.time);
-      if (first) { const gain = 50 + 10 * Math.min(dailyStreak(s), 5); s.gold += gain; extra += ` · +🪙${gain}`; }
-      writeSave(s);
-      extra += ` · Mejor de hoy: ${fmtTime(s.daily[c.daily])} · 🔥 Racha: ${dailyStreak(s)} día(s)`;
-      shareText = `BattleLands · Desafío diario ${c.daily} · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} · ${fmtTime(G.time)}`;
-    }
     Sound.victory();
   } else Sound.defeat();
   const hasNext = win && c.mode === 'campaign' && c.index + 1 < MISSIONS.length;

@@ -1,0 +1,67 @@
+# Plan: nuevos modos, reglas y editor de mapas
+
+Estado de partida: 7 modos (Campaña, Expedición, Supervivencia, Rey de la Colina, Conquista del Reino, Guerra Mundial, Batalla personalizada). **Desafío diario eliminado.**
+
+## Lo que ya sabemos del código (condiciona el plan)
+
+- Hay ~43 comprobaciones `owner === 1` / `!== 1` que asumen "el jugador = reino 1". Duelo local y Equipos necesitan sustituirlas por `esHumano(o)` y `aliados(a, b)`.
+- La IA (`aiThink`) elige objetivos entre todos los reinos distintos de sí misma. Con equipos debe ignorar aliados.
+- Fin de partida (`checkEnd`): gana el jugador si no quedan enemigos vivos. Hay que generalizarlo a condiciones por modo (equipo vivo, rey vivo, tiempo).
+- La entrada táctil/ratón (`pointerdown` en el canvas, dial `#pctGrp`, botones de acción) existe una sola vez y está pensada para un jugador.
+- `generateMap(opts)` produce nodos + aristas; es el formato que el editor debe leer y escribir.
+
+## Fase 0 · Base común (prerrequisito de todo)
+
+1. `G.humans` (conjunto de reinos humanos) y `G.team[o]` (equipo de cada reino). Funciones `isHuman(o)`, `allies(a,b)`, `enemies(a,b)`.
+2. Sustituir los `owner === 1` por esas funciones; los combates entre aliados no ocurren; las tropas aliadas se pueden reforzar entre sí.
+3. `checkEnd` por modo: `cfg.win` = `'all'` (actual) | `'king'` | `'team'` | `'timer'`.
+4. Formato de mapa serializable `{v:1, w,h,biome, nodes:[{x,y,type,owner,troops,lvl}], edges:[[a,b]]}` y `loadMap(cfg.map)` en `newGame`.
+- **Pruebas:** todas las actuales deben seguir pasando sin cambios (la refactorización no cambia el comportamiento).
+
+## Fase 1 · Duelo local (2 jugadores, mismo dispositivo)
+
+- Pantalla de configuración: mapa, tamaño, bioma, quién empieza en cada lado.
+- Reinos 1 y 2 humanos. El iPad en horizontal se divide: jugador 1 abajo/izquierda, jugador 2 arriba/derecha, cada uno con su dial y botones (el HUD de J2 va girado 180° en táctil).
+- Selección por jugador: un toque pertenece al jugador cuyo edificio toca primero (así se permiten toques simultáneos en multitáctil).
+- Sin IA en los reinos humanos; opción de añadir una IA neutral como tercer reino.
+- **Riesgo:** el más alto (entrada multitáctil y HUD duplicado). Se prueba con emulación de dos punteros en Playwright.
+
+## Fase 2 · Decapitación y Contrarreloj
+
+- **Decapitación:** cada reino marca su castillo inicial como rey (corona). Si lo pierde, queda eliminado y sus edificios pasan a neutrales. Victoria al quedar un solo rey.
+- **Contrarreloj:** 90 s (opciones 60/90/120). Puntuación = edificios conquistados × 100 + tropas restantes + bonus por tiempo. Récord guardado por duración.
+
+## Fase 3 · Reglas de Batalla personalizada
+
+Selector de reglas pasa de uno a **varios** interruptores (Imperio y Reserva limitada siguen siendo exclusivos entre sí):
+1. **Niebla de guerra:** solo se dibujan edificios, números y ejércitos enemigos dentro de un radio de tus edificios y tropas; la IA no cambia.
+2. **Eventos caóticos:** cada 25–40 s un evento aleatorio avisado 3 s antes: terremoto (daña tropas de un edificio), plaga (detiene producción de una zona 20 s), tormenta (frena ejércitos 15 s).
+3. **Variantes de mapa:** sin torres / producción doble (`towers:0`, `G.prodMul`).
+
+## Fase 4 · Equipos (2 contra 2, 3 contra 3)
+
+- Colores de equipo y un anillo del color del equipo en los edificios aliados.
+- IA que coopera: no ataca aliados y refuerza al aliado más débil.
+- Victoria cuando todos los rivales están eliminados; derrota solo si caen todos los de tu equipo.
+- Se puede combinar con Duelo local (2 humanos en el mismo equipo).
+
+## Fase 5 · Creador de mapas
+
+- Editor en pantalla completa: herramientas Colocar (tipo de edificio), Mover, Borrar, Conectar (aristas manuales o "auto-conectar" con los vecinos más cercanos), dueño y tropas por nodo, bioma, tamaño.
+- Validación: grafo conexo, al menos 2 reinos, ≥ 2 edificios por reino.
+- **Probar** con un botón ("jugar este mapa") y volver al editor.
+- Guardar en `localStorage` (lista "Mis mapas"), **exportar/importar** por código de texto para compartir.
+- Los mapas propios se pueden elegir en Batalla personalizada, Duelo local, Equipos y Decapitación.
+- **Riesgo:** medio-alto en usabilidad táctil (arrastrar, zoom). Se prueba con touch emulado.
+
+## Fase 6 · Desafíos tácticos (puzzles)
+
+- Mapas hechos a mano con el formato del editor, sin producción de tropas, objetivo y **límite de envíos** (3★ con el mínimo, 2★ con +1, 1★ con +2).
+- Contador de envíos en el HUD y reinicio rápido.
+- Primera entrega: 12 desafíos en 3 packs; progreso y estrellas guardados.
+- Cada desafío se valida en pruebas con una solución registrada (secuencia de envíos) para garantizar que se puede resolver.
+
+## Orden y criterio de cierre por fase
+
+Fase 0 → 1 → 2 → 3 → 4 → 5 → 6. Cada fase termina con: `node --check`, pruebas de `tests/` (más una prueba nueva por fase), captura de pantalla, commit en `main`, actualización del artefacto y de `docs/MODOS.md`.
+La Fase 6 va al final porque reutiliza el formato y el editor de la Fase 5.

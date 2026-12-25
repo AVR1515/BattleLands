@@ -10,7 +10,7 @@ Objetivo: que cada modo tenga un propósito claro y que la card del menú Modos 
 | Expedición | Roguelike | Run de 8 batallas; tras cada victoria se elige 1 de 3 reliquias; si caes termina. Jefes en la 4 y la 8. |
 | Supervivencia | Resistencia | Oleadas con tipos distintos (horda, jinetes, blindada, enjambre) y jefe cada 5. Récord de oleada. |
 | Rey de la Colina | Territorio | Mantener el trono central N segundos. |
-| Desafío diario | Cada día | Mismo mapa para todos cada fecha; racha de 7 días y recompensa diaria. |
+
 | Conquista del Reino | Estrategia | Meta-mapa por turnos de 12 regiones con bonos permanentes. |
 | Guerra Mundial | Gran escala | Archipiélago enorme, puertos y barcos. |
 | Batalla personalizada | A tu medida | Partida configurable. Reglas: Clásicas, Imperio o Reserva limitada. |
@@ -22,7 +22,9 @@ Objetivo: que cada modo tenga un propósito claro y que la card del menú Modos 
 - **Campaña** entra en la lista de Modos (antes solo estaba en el botón Jugar del lobby).
 - Se mantienen separados Conquista del Reino y Campaña (uno es meta-mapa por turnos, el otro niveles sueltos) y Rey de la Colina (objetivo distinto: tiempo en el trono).
 
-## Desafío diario: estado
+## Desafío diario: eliminado
+
+Se quitó porque sin ranking global no tenía un objetivo real; la racha y el oro los cubren las misiones diarias del Perfil. Estado anterior:
 
 Implementado: mapa y rivales deterministas por fecha, mejor tiempo del día, racha, estrellas, texto para compartir, recompensa de oro (50 + 10 por día de racha, máx. 100, una vez al día) y tira de 7 días.
 No implementado: **ranking global** (requiere servidor); hoy la comparación es compartir el resultado.

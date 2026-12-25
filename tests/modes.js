@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
   // ── Diario
   await p.evaluate(() => { localStorage.clear(); });
   await p.evaluate(() => menuScreen());
-  await p.click('#mModes'); await p.click('.card[data-id="daily"]'); await p.waitForTimeout(200); await p.screenshot({ path: 'daily.png' });
+  await p.click('#mModes'); await p.click('.card[data-id="survival"]'); await p.waitForTimeout(200); await p.screenshot({ path: 'daily.png' });
   await p.click('#go'); await p.waitForTimeout(200);
   await p.evaluate(() => { const G = BL.G; G.nodes.forEach(n => { if (n.owner > 1) n.owner = 0; }); G.nodes.forEach(n=>{ if(n.owner===0) {} }); G.armies = []; for (let i=0;i<30;i++) BL.update(1/30); });
   await p.waitForTimeout(1300);
