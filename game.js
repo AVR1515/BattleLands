@@ -1334,7 +1334,7 @@ function lbTopHtml(act, sv, rank, lvl) {
   return `<div class="lbTop">
       <div class="lbLogo"><svg viewBox="0 0 120 130" width="34" height="37"><defs><linearGradient id="lgd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#e2b13e"/><stop offset="1" stop-color="#8a5a12"/></linearGradient><linearGradient id="lrd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4392a"/><stop offset="1" stop-color="#7a1a10"/></linearGradient></defs><path d="M60 124C26 108 12 86 12 50V22L60 8l48 14v28c0 36-14 58-48 74z" fill="#1a0e04"/><path d="M60 118C30 104 18 84 18 52V27L60 14l42 13v25c0 32-12 52-42 66z" fill="url(#lgd)"/><path d="M60 110C34 98 25 80 25 54V32l35-10 35 10v22c0 26-9 44-35 56z" fill="url(#lrd)"/><g transform="translate(60 66) rotate(42)"><rect x="-3.5" y="-38" width="7" height="62" rx="2" fill="#e8edf2" stroke="#2a1a08" stroke-width="2"/></g><g transform="translate(60 66) rotate(-42)"><rect x="-3.5" y="-38" width="7" height="62" rx="2" fill="#e8edf2" stroke="#2a1a08" stroke-width="2"/></g></svg><b>BattleLands</b></div>
       <nav class="lbNav"><button class="${act === 'play' ? 'on' : ''}" id="mPlay">Jugar</button><button class="${act === 'modes' ? 'on' : ''}" id="mModes">Modos</button><button id="mShop">Tienda</button><button id="mTro">Trofeos</button><button id="mOpts">Opciones</button><button id="mHelp">Ayuda</button></nav>
-      <div class="lbRight"><span class="lbCoin"><i class="coin"></i>${wallet()}</span><button class="ib" id="mReload" title="Buscar actualización y recargar">${ico('reload')}</button><button class="ib" id="mFull" title="Pantalla completa">${ico('full')}</button><div class="lbAvatar" title="${rank}"><svg viewBox="0 0 40 40" width="34" height="34"><circle cx="20" cy="20" r="19" fill="#27425f"/><path d="M8 34c2-9 8-12 12-12s10 3 12 12z" fill="#e0b050"/><circle cx="20" cy="15" r="7" fill="#f0cfa0"/><path d="M12 14c0-7 5-9 8-9s8 2 8 9c-3-3-5-4-8-4s-5 1-8 4z" fill="#b8c2cc"/></svg><em>${lvl}</em></div></div>
+      <div class="lbRight"><button class="lbCoin" id="mCoin" title="Tienda"><i class="coin"></i>${wallet()}</button><button class="ib" id="mReload" title="Buscar actualización y recargar">${ico('reload')}</button><button class="ib" id="mFull" title="Pantalla completa">${ico('full')}</button><button class="lbAvatar" id="mProf" title="Perfil"><svg viewBox="0 0 40 40" width="34" height="34"><circle cx="20" cy="20" r="19" fill="#27425f"/><path d="M8 34c2-9 8-12 12-12s10 3 12 12z" fill="#e0b050"/><circle cx="20" cy="15" r="7" fill="#f0cfa0"/><path d="M12 14c0-7 5-9 8-9s8 2 8 9c-3-3-5-4-8-4s-5 1-8 4z" fill="#b8c2cc"/></svg><em>${lvl}</em></button></div>
     </div>`;
 }
 async function forceReload() {
@@ -1343,6 +1343,8 @@ async function forceReload() {
   location.replace(location.pathname + '?v=' + Date.now());
 }
 function lbWire() {
+  const lg = scr.querySelector('.lbLogo'); if (lg) { lg.style.cursor = 'pointer'; lg.onclick = menuScreen; }
+  $('#mProf').onclick = profileScreen; $('#mCoin').onclick = () => shopScreen(menuScreen);
   $('#mReload').onclick = forceReload;
   $('#mShop').onclick = () => shopScreen(menuScreen); $('#mTro').onclick = trophyScreen; $('#mModes').onclick = modesScreen; $('#mHelp').onclick = helpScreen; $('#mFull').onclick = toggleFullscreen; $('#mOpts').onclick = () => optionsScreen(menuScreen); $('#mPlay').onclick = menuScreen;
 }
@@ -1361,30 +1363,27 @@ function menuScreen() {
   screen(`<div class="lobby">
     ${lbTopHtml('play', sv, rank, lvl)}
     <div class="lbLeft">
-      <button class="lbNews" id="mTut"><span class="lbNewsArt"></span><span class="lbNewsTxt"><small>${sv.tutDone ? 'Repasa lo básico' : 'Recomendado'}</small>🎓 Aprende a jugar</span></button>
+      <button class="lbNews" id="mTut"><span class="lbNewsTxt"><small>${sv.tutDone ? 'Repasar' : 'Primeros pasos'}</small>Aprende a jugar</span></button>
       <div class="lbMode">
         <div class="lbModeArt"><canvas id="lbMC" width="200" height="200"></canvas><span class="lbTag">MODO ORIGINAL</span><b>Conquista<br>las tierras</b></div>
         <button class="lbPlay" id="mCamp">${ico('play')} Campaña</button>
-        <button class="lbAlt" id="mSkirm">🗺 Escaramuza</button>
-        <button class="lbAlt" id="mDaily">📅 Desafío diario</button>
+        <button class="lbAlt" id="mMore">Más modos ${ico('next', 'tiny')}</button>
       </div>
     </div>
     <div class="lbHero">
       <h1 class="lbTitle">BattleLands</h1><div class="lbTag2">Conquista tierras · Funda tu reino</div>
-      <div class="lbStage"><canvas id="lbCastle" width="420" height="420"></canvas><div class="lbPed"></div></div>
-      <div class="lbSlots"><canvas id="lbS1" width="96" height="96"></canvas><canvas id="lbS2" width="96" height="96"></canvas><canvas id="lbS3" width="96" height="96"></canvas></div>
     </div>
     <div class="lbSide">
-      <div class="lbRank"><svg viewBox="0 0 100 100" width="104" height="104"><circle cx="50" cy="50" r="44" fill="#1a1006cc" stroke="#3a2a14" stroke-width="9"/><circle cx="50" cy="50" r="44" fill="none" stroke="#ffd24a" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(pct * 276).toFixed(0)} 276" transform="rotate(-90 50 50)"/></svg><span><small>NIVEL</small><b>${lvl}</b></span></div>
-      <div class="lbChip"><b>${rank}</b><small>★ ${stars} estrellas</small></div>
-      <div class="lbChip"><b>🏆 ${tro}/${TROPHIES.length}</b><small>trofeos</small></div>
+      <button class="lbRank" id="mRank" title="Perfil"><svg viewBox="0 0 100 100" width="104" height="104"><circle cx="50" cy="50" r="44" fill="#1a1006cc" stroke="#3a2a14" stroke-width="9"/><circle cx="50" cy="50" r="44" fill="none" stroke="#ffd24a" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(pct * 276).toFixed(0)} 276" transform="rotate(-90 50 50)"/></svg><span><small>NIVEL</small><b>${lvl}</b></span></button>
+      <button class="lbChip" id="mRank2"><b>${rank}</b><small>★ ${stars} estrellas</small></button>
+      <button class="lbChip" id="mTro2"><b>🏆 ${tro}/${TROPHIES.length}</b><small>trofeos</small></button>
     </div>
     <div class="lbFoot"><span>Modo Original · ${MODES.filter((m) => m.ready).length} modos disponibles</span><span>Próximamente: ${MODES.filter((m) => !m.ready).map((m) => m.name).join(' · ') || '—'}</span></div>
   </div>`);
   const paint = (id, type, lvl, sz) => { const cvs = $('#' + id); if (!cvs) return; const c = cvs.getContext('2d'); c.clearRect(0, 0, sz, sz); try { const spr = Art.sprite(type, 1, lvl), f = sz / 110; c.imageSmoothingQuality = 'high'; c.drawImage(spr, 0, -10 * f * 0, sz, sz); } catch (e) { /* aún sin sprites */ } };
-  paint('lbCastle', 'castle', 5, 420); paint('lbMC', 'castle', 3, 200); paint('lbS1', 'stable', 3, 96); paint('lbS2', 'port', 3, 96); paint('lbS3', 'archers', 3, 96);
-  lbWire(); $('#mPlay').onclick = campaignScreen;
-  $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mSkirm').onclick = skirmishScreen; $('#mDaily').onclick = dailyScreen;
+  paint('lbMC', 'castle', 3, 200);
+  lbWire(); $('#mPlay').onclick = campaignScreen; $('#mRank').onclick = $('#mRank2').onclick = profileScreen; $('#mTro2').onclick = trophyScreen;
+  $('#mTut').onclick = startTutorial; $('#mCamp').onclick = campaignScreen; $('#mMore').onclick = modesScreen;
 }
 
 // ───────────────────────── Opciones y menú de pausa ─────────────────────────
@@ -1613,20 +1612,78 @@ function trophyScreen() {
     <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`);
   $('#back').onclick = menuScreen;
 }
+// ── Vistas previas animadas de cada modo (se reproducen al pasar el ratón / siempre en táctil) ──
+const PV = {
+  skirmish: { b: [['castle', 1, 3, .2, .7, .5], ['village', 2, 2, .78, .3, .34], ['stable', 3, 2, .8, .78, .36]], a: [[0, 1, 1, 5, .16, 0], [2, 0, 3, 4, .13, .4], [0, 2, 1, 4, .14, .7]] },
+  daily: { b: [['armory', 1, 3, .5, .55, .6], ['village', 1, 2, .15, .78, .3], ['village', 2, 2, .86, .3, .3]], a: [[1, 0, 1, 5, .15, 0], [2, 0, 2, 4, .13, .5]] },
+  survival: { b: [['tower', 1, 4, .5, .6, .62]], a: [[null, 0, 2, 6, .12, 0, .05, .1], [null, 0, 2, 6, .12, .33, .95, .12], [null, 0, 2, 6, .12, .66, .5, .95]], ring: true },
+  koth: { b: [['castle', 1, 4, .5, .6, .66]], a: [[null, 0, 1, 5, .13, 0, .05, .2], [null, 0, 2, 5, .13, .35, .95, .25], [null, 0, 3, 5, .13, .7, .5, .96]], crown: true },
+  conquest: { b: [['castle', 1, 2, .2, .75, .38], ['castle', 2, 3, .78, .3, .38], ['tower', 3, 2, .8, .82, .3]], a: [[0, 1, 1, 5, .12, 0], [1, 2, 2, 4, .1, .5], [0, 2, 1, 4, .13, .8]] },
+  mundial: { b: [['port', 1, 4, .2, .66, .42], ['port', 2, 3, .82, .42, .38]], ship: [0, 1], waves: true },
+  limitados: { b: [['archers', 1, 4, .5, .62, .64]], a: [[null, 0, 2, 5, .1, 0, .95, .5], [null, 0, 2, 5, .1, .5, .05, .55]], arrows: true },
+  imperio: { b: [['castle', 1, 5, .5, .62, .66]], a: [[null, 0, 2, 5, .1, 0, .06, .5], [null, 0, 2, 5, .1, .5, .94, .45]], wall: true },
+};
+function pvSoldier(c, x, y, col, s, t) {
+  const bob = Math.sin(t * 14 + x) * 1.2 * s;
+  c.fillStyle = '#0005'; c.beginPath(); c.ellipse(x, y + 5 * s, 4 * s, 1.6 * s, 0, 0, 7); c.fill();
+  c.strokeStyle = '#3a2a14'; c.lineWidth = 1.4 * s; c.beginPath(); c.moveTo(x + 4 * s, y + 4 * s + bob); c.lineTo(x + 5 * s, y - 8 * s + bob); c.stroke();
+  c.fillStyle = col; c.beginPath(); c.roundRect ? c.roundRect(x - 3 * s, y - 3 * s + bob, 6 * s, 8 * s, 2 * s) : c.rect(x - 3 * s, y - 3 * s + bob, 6 * s, 8 * s); c.fill();
+  c.fillStyle = '#f0cfa0'; c.beginPath(); c.arc(x, y - 5 * s + bob, 2.8 * s, 0, 7); c.fill();
+  c.fillStyle = '#c9ced6'; c.beginPath(); c.arc(x, y - 6 * s + bob, 2.8 * s, Math.PI, 0); c.fill();
+}
+function drawPreview(cvs, id, t) {
+  const sc = PV[id]; if (!sc) return; const c = cvs.getContext('2d'), W = cvs.width, H = cvs.height, COL = ['', '#2f6fdb', '#d4392a', '#2f9e44'];
+  c.clearRect(0, 0, W, H);
+  if (sc.waves) { c.strokeStyle = '#ffffff55'; c.lineWidth = 2; for (let k = 0; k < 6; k++) { const y = H * (.3 + k * .12), o = (t * 30 + k * 40) % W; c.beginPath(); for (let x = -20; x < W + 20; x += 8) c.lineTo(x, y + Math.sin((x + o) / 14) * 4); c.stroke(); } }
+  const B = sc.b.map(([ty, ow, lv, x, y, s]) => ({ ty, ow, lv, x: x * W, y: y * H, s: s * W }));
+  const drawB = (b) => { try { c.drawImage(Art.sprite(b.ty, b.ow, b.lv), b.x - b.s / 2, b.y - b.s * .72, b.s, b.s); } catch (e) { /* sin sprites */ } };
+  const items = [];
+  B.forEach((b) => items.push({ y: b.y, f: () => drawB(b) }));
+  (sc.a || []).forEach(([fi, ti, ow, n, sp, off, sx, sy]) => {
+    const from = fi == null ? { x: sx * W, y: sy * H } : B[fi], to = B[ti], p = (t * sp + off) % 1;
+    for (let k = 0; k < n; k++) { const q = Math.min(1, Math.max(0, p - k * 0.028)); if (p - k * 0.028 < 0) continue; const x = from.x + (to.x - from.x) * q + (k % 2 ? 4 : -4), y = from.y + (to.y - from.y) * q + (k % 2 ? 3 : -3); items.push({ y, f: () => pvSoldier(c, x, y, COL[ow], W / 190, t + k) }); }
+  });
+  items.sort((a, b) => a.y - b.y).forEach((i) => i.f());
+  if (sc.ring) { c.strokeStyle = '#ffd24acc'; c.lineWidth = 3; c.setLineDash([8, 8]); c.lineDashOffset = -t * 30; c.beginPath(); c.ellipse(B[0].x, B[0].y + 6, W * .3, W * .13, 0, 0, 7); c.stroke(); c.setLineDash([]); }
+  if (sc.wall) { c.strokeStyle = '#9a8e78'; c.lineWidth = 9; c.beginPath(); c.ellipse(B[0].x, B[0].y + 12, W * .34, W * .15, 0, 0, 7); c.stroke(); c.strokeStyle = '#c9bfa6'; c.lineWidth = 3; c.stroke(); }
+  if (sc.crown) { const y = B[0].y - B[0].s * .85 + Math.sin(t * 3) * 5, x = B[0].x; c.fillStyle = '#ffd23a'; c.strokeStyle = '#6a3d00'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 16, y + 12); c.lineTo(x - 18, y - 6); c.lineTo(x - 8, y + 2); c.lineTo(x, y - 10); c.lineTo(x + 8, y + 2); c.lineTo(x + 18, y - 6); c.lineTo(x + 16, y + 12); c.closePath(); c.fill(); c.stroke(); }
+  if (sc.arrows) { c.strokeStyle = '#3a2a14'; c.lineWidth = 2; for (let k = 0; k < 4; k++) { const p = (t * 1.1 + k * .25) % 1, ang = k * Math.PI / 2 + .6, x = B[0].x + Math.cos(ang) * p * W * .38, y = B[0].y - 24 + Math.sin(ang) * p * W * .2 - Math.sin(p * Math.PI) * 26; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(ang) * 9, y + Math.sin(ang) * 4); c.stroke(); } }
+  if (sc.ship) { const [fa, ta] = sc.ship, p = (Math.sin(t * .7) + 1) / 2, x = B[fa].x + (B[ta].x - B[fa].x) * p, y = B[fa].y + (B[ta].y - B[fa].y) * p + 22 + Math.sin(t * 4) * 3, dir = Math.cos(t * .7) >= 0 ? 1 : -1; c.save(); c.translate(x, y); c.scale(dir, 1); c.fillStyle = '#6a3d18'; c.strokeStyle = '#2a1608'; c.lineWidth = 2; c.beginPath(); c.moveTo(-22, -4); c.lineTo(24, -4); c.lineTo(16, 8); c.lineTo(-16, 8); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = '#3a2a14'; c.beginPath(); c.moveTo(0, -4); c.lineTo(0, -34); c.stroke(); c.fillStyle = '#f4f0e4'; c.beginPath(); c.moveTo(2, -32); c.lineTo(20, -8); c.lineTo(2, -8); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+}
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date());
-  const info = { survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', imperio: 'Autonivel · murallas · minas', limitados: 'Reserva fija', mundial: 'Islas y barcos', conquest: (() => { const q = cqLoad(); return q ? `Turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `✔ Hoy: ${fmtTime(s.daily[key])}` : `🔥 Racha ${dailyStreak(s)}` };
-  const icon = { survival: '🌊', koth: '👑', daily: '📅', conquest: '🗺', imperio: '🏯', limitados: '🪖', mundial: '🌍', rogue: '🃏' };
-  const list = MODES.filter((m) => m.id !== 'campaign' && m.id !== 'skirmish');
-  const art = { survival: ['tower', 1], koth: ['castle', 4], daily: ['armory', 3], conquest: ['castle', 2], imperio: ['castle', 5], limitados: ['archers', 4], mundial: ['port', 4] };
+  const info = { skirmish: 'Mapa aleatorio', survival: sb ? `Récord: oleada ${sb.wave}` : 'Oleadas infinitas', koth: 'Domina el trono', imperio: 'Autonivel · murallas · minas', limitados: 'Reserva fija', mundial: 'Islas y barcos', conquest: (() => { const q = cqLoad(); return q ? `Turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), daily: s.daily && s.daily[key] ? `Hoy: ${fmtTime(s.daily[key])}` : `Racha ${dailyStreak(s)}` };
+  const list = MODES.filter((m) => m.id !== 'campaign');
+  const art = { skirmish: ['castle', 3], survival: ['tower', 1], koth: ['castle', 4], daily: ['armory', 3], conquest: ['castle', 2], imperio: ['castle', 5], limitados: ['archers', 4], mundial: ['port', 4] };
   const nuevo = { imperio: 1, limitados: 1, mundial: 1 }, st = lbStats();
-  screen(`<div class="lobby lbModes">${lbTopHtml('modes', st.sv, st.rank, st.lvl)}
-    <div class="lbBody"><div class="lbHead"><h2>Modos avanzados</h2><p>Variantes con reglas propias. El Modo Original (Campaña y Escaramuza) no cambia.</p></div>
-    <div class="lbCards">${list.map((m) => `<div class="card mode pc ${m.ready ? '' : 'soon'}" data-id="${m.id}">${nuevo[m.id] ? '<em class="pcNew">NUEVO</em>' : ''}<div class="pcArt"><canvas width="220" height="220"></canvas><span class="pcIcon">${icon[m.id]}</span></div><div class="pcBody"><b>${m.name}</b><small>${m.ready ? m.desc : 'Próximamente'}</small><span class="pcInfo">${m.ready ? info[m.id] : 'En desarrollo'}</span></div><span class="pcGo">${m.ready ? '▶ Jugar' : '🔒'}</span></div>`).join('')}</div>
-    <button id="back" class="lbBack">◀ Volver</button></div></div>`);
+  screen(`<div class="lobby lbModes mz">${lbTopHtml('modes', st.sv, st.rank, st.lvl)}
+    <div class="lbBody"><div class="gBanner big"><i></i><h3>Modos de juego</h3><i></i></div><p class="mzSub">Pasa el ratón (o mantén el dedo) sobre un modo para ver de qué va.</p>
+    <div class="mzWrap"><button class="mzArrow l" id="mzL">${ico('back')}</button><div class="mzRail">${list.map((m) => `<div class="card mode pc ${m.ready ? '' : 'soon'}" data-id="${m.id}">${nuevo[m.id] ? '<em class="pcNew">NUEVO</em>' : ''}<div class="pcArt"><canvas width="300" height="300"></canvas></div><div class="pcBody"><b>${m.name}</b><small>${m.ready ? m.desc : 'Próximamente'}</small><span class="pcInfo">${m.ready ? info[m.id] : 'En desarrollo'}</span></div><span class="pcGo">${m.ready ? `${ico('play')} Jugar` : ico('lock')}</span></div>`).join('')}</div><button class="mzArrow r" id="mzR">${ico('back')}</button></div>
+    <button id="back" class="gbtn"><span>Volver</span></button></div></div>`);
   lbWire();
-  scr.querySelectorAll('.card.pc').forEach((el) => { const a = art[el.dataset.id], cvs = el.querySelector('canvas'); if (a) { try { cvs.getContext('2d').drawImage(Art.sprite(a[0], 1, a[1]), 0, 0, 220, 220); } catch (e) { /* sin sprites */ } } else cvs.remove(); });
-  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen, imperio: imperioScreen, limitados: limitedScreen, mundial: worldScreen })[el.dataset.id]());
+  const rail = scr.querySelector('.mzRail'), anim = new Set(); let raf = 0, last = 0;
+  const loop = (ts) => { if (!rail.isConnected) { cancelAnimationFrame(raf); return; } raf = requestAnimationFrame(loop); if (ts - last < 40) return; last = ts; anim.forEach((cv) => drawPreview(cv, cv.closest('.card').dataset.id, ts / 1000)); };
+  scr.querySelectorAll('.card.pc').forEach((el) => {
+    const id = el.dataset.id, cvs = el.querySelector('canvas');
+    if (PV[id]) drawPreview(cvs, id, 1.2);
+    else if (art[id]) { try { cvs.getContext('2d').drawImage(Art.sprite(art[id][0], 1, art[id][1]), 0, 0, 300, 300); } catch (e) { /* sin sprites */ } } else cvs.remove();
+    if (PV[id]) { const on = () => anim.add(cvs), off = () => { anim.delete(cvs); drawPreview(cvs, id, 1.2); }; el.addEventListener('pointerenter', on); el.addEventListener('pointerleave', off); if (IS_TOUCH) anim.add(cvs); }
+  });
+  raf = requestAnimationFrame(loop);
+  const step = (d) => rail.scrollBy({ left: d * (rail.querySelector('.card').offsetWidth + 22), behavior: 'smooth' });
+  $('#mzL').onclick = () => step(-1); $('#mzR').onclick = () => step(1);
+  rail.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rail.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ skirmish: skirmishScreen, survival: survivalScreen, koth: kothScreen, daily: dailyScreen, conquest: conquestScreen, imperio: imperioScreen, limitados: limitedScreen, mundial: worldScreen })[el.dataset.id]());
+  $('#back').onclick = menuScreen;
+}
+function profileScreen() {
+  const st = lbStats(), s = st.sv, S = s.stat || {}, done = Object.values(s.cStars || {}).filter((x) => x > 0).length;
+  screen(`<div class="gscr wide"><div class="gBanner"><i></i><h3>PERFIL</h3><i></i></div>
+    <div class="hero"><canvas width="220" height="220"></canvas></div>
+    <div class="gChip"><b>${st.rank}</b></div><p class="rsSub">Nivel ${st.lvl} · ★ ${st.stars} estrellas</p>
+    <div class="rsTiles">${[['trophy', `${(s.tro || []).length}/${TROPHIES.length}`, 'Trofeos'], ['sword', S.wins || 0, 'Victorias'], ['castle', S.cap || 0, 'Edificios capturados'], ['star', `${done}/${MISSIONS.length}`, 'Misiones completadas']].map(([ic, v, l]) => `<div class="rsTile">${ico(ic)}<b>${v}</b><small>${l}</small></div>`).join('')}</div>
+    <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`);
+  try { scr.querySelector('.hero canvas').getContext('2d').drawImage(Art.sprite('castle', 1, Math.min(5, 1 + Math.floor(st.stars / 18))), 0, 0, 220, 220); } catch (e) { /* sin sprites */ }
   $('#back').onclick = menuScreen;
 }
 function survivalScreen() {
@@ -1824,7 +1881,7 @@ function skirmishScreen() {
     const cfg = { mode: 'skirmish', n: Math.max(+$('#sN').value, 2 * +$('#sEn').value + 8), enemies: +$('#sEn').value, diff: +$('#sDf').value, neutral: 1, seed: +$('#sSeed').value || 1, par: 400, biome: $('#sBi').value || undefined };
     hideScreen(); newGame(cfg);
   };
-  $('#back').onclick = menuScreen;
+  $('#back').onclick = modesScreen;
 }
 function startTutorial() {
   hideScreen(); newGame(TUTORIAL);

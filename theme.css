@@ -597,3 +597,39 @@ button.buy[disabled]{background:linear-gradient(#6a6a6a,#333)!important;color:#b
 #hud:has(#tut:not(.hidden)) #info{display:none}
 html.ovl #hud #bottom,html.ovl #hud #spells,html.ovl #hud #camUI,html.ovl #hud #pctGrp,html.ovl #hud #actGrp,html.ovl #hud #info{visibility:hidden!important}
 #hud #pctGrp{isolation:isolate}
+
+/* ───── Menú principal: sin castillo, batalla en vivo como protagonista ───── */
+.panel:has(.lobby){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.lbHero{justify-content:flex-start}
+.lbNews{height:auto!important;min-height:0;border:2px solid #ffffff40!important;background:#0007!important;border-radius:10px!important;padding:6px 12px!important;align-self:flex-start;opacity:.85}
+.lbNews:hover{transform:none;filter:none;opacity:1;background:#000a!important}
+.lbNewsArt{display:none}
+.lbNewsTxt{padding:0;font:700 14px Georgia,serif;font-style:normal;color:#e8d5a0;text-shadow:none;gap:0;flex-direction:row;align-items:baseline;gap:8px}
+.lbNewsTxt small{font:700 10px Georgia,serif;letter-spacing:1.5px;color:#ffd24a;text-transform:uppercase}
+button.lbCoin,button.lbAvatar,button.lbRank,button.lbChip{cursor:pointer;font:inherit}
+button.lbRank{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;position:relative;color:inherit}
+button.lbRank:hover,button.lbChip:hover,button.lbAvatar:hover,button.lbCoin:hover{filter:brightness(1.15);transform:translateY(-2px)}
+button.lbChip{text-align:left}
+.lbAlt .ic{width:14px;height:14px}
+/* ───── Modos de juego: carrusel de pósters grandes ───── */
+.mz .lbBody{overflow:hidden;gap:6px;padding-bottom:12px;align-items:center}
+.gBanner.big h3{font-size:clamp(22px,3.2vw,36px);letter-spacing:5px;padding:10px 46px;text-transform:uppercase}
+.mzSub{margin:0;color:#eadcb4;text-shadow:0 2px 4px #000;font-size:14px;text-align:center}
+.mzWrap{position:relative;flex:1;min-height:0;width:100%;display:flex;align-items:center}
+.mzRail{display:flex;gap:22px;overflow-x:auto;overflow-y:visible;scroll-snap-type:x proximity;padding:34px max(30px,4vw) 26px;width:100%;height:100%;align-items:center;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mzRail::-webkit-scrollbar{display:none}
+.mz .card.pc{flex:none;width:clamp(210px,21vw,290px);height:min(100%,500px);scroll-snap-align:center;transition:transform .2s,box-shadow .2s,filter .2s}
+.mz .card.pc:not(.soon):hover{transform:translateY(-12px) scale(1.05)!important;z-index:2}
+.mz .pcArt{aspect-ratio:auto;flex:1;min-height:0}
+.mz .pcArt canvas{width:100%;height:100%;margin:0;object-fit:contain}
+.mz .card.pc:hover .pcArt canvas{transform:none}
+.mz .pcBody b{font-size:clamp(17px,1.7vw,24px)!important}
+.mz .pcBody small{font-size:13px}
+.mz .pcBody{flex:none}
+.mz .pcGo{font-size:16px;padding:12px;display:flex;align-items:center;justify-content:center;gap:6px}
+.mz .pcGo .ic{width:1em;height:1em}
+.mzArrow{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:54px;height:54px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;color:#ffe9a8;background:radial-gradient(circle at 50% 28%,#6a4a22,#2a1a0a 72%)!important;border:3px solid #120a03!important;box-shadow:0 0 0 2.5px #e2c06a,0 6px 10px #000b!important}
+.mzArrow.l{left:8px}.mzArrow.r{right:8px}.mzArrow .ic{width:24px;height:24px}
+@media(pointer:coarse){.mzArrow{display:none}}
+.mz #back{align-self:center;margin-top:0}
+.mz .lbBody{padding-top:14px}.mzArrow.r .ic{transform:scaleX(-1)}

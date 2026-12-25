@@ -6,7 +6,7 @@ const { chromium, devices } = require('playwright');
   p.on('pageerror', e => errs.push('m:'+e.message)); p.on('console', m => m.type()==='error' && errs.push('m:'+m.text()));
   await p.goto('file://'+require('path').resolve(__dirname,'..','index.html')+''); await p.waitForTimeout(600);
   await p.screenshot({ path: 'qa_m_menu.png' });
-  await p.tap('#mSkirm').catch(async()=>{ console.log('no #mSkirmish; botones:', await p.$$eval('#screen button',bs=>bs.map(x=>x.id+':'+x.innerText))); });
+  await p.evaluate(()=>modesScreen()); await p.tap('.card[data-id="skirmish"]').catch(async()=>{ console.log('no #mSkirmish; botones:', await p.$$eval('#screen button',bs=>bs.map(x=>x.id+':'+x.innerText))); });
   if (process.env.SEED) await p.fill('#sSeed', process.env.SEED);
   await p.waitForTimeout(300);
   console.log('pantalla tras skirmish:', (await p.evaluate(()=>document.getElementById('screen').innerText)).replace(/\n+/g,' | ').slice(0,140));
