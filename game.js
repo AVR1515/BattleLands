@@ -1333,7 +1333,7 @@ new MutationObserver(() => document.documentElement.classList.toggle('ovl', !scr
 function lbTopHtml(act, sv, rank, lvl) {
   return `<div class="lbTop">
       <div class="lbLogo"><svg viewBox="0 0 120 130" width="34" height="37"><defs><linearGradient id="lgd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#e2b13e"/><stop offset="1" stop-color="#8a5a12"/></linearGradient><linearGradient id="lrd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4392a"/><stop offset="1" stop-color="#7a1a10"/></linearGradient></defs><path d="M60 124C26 108 12 86 12 50V22L60 8l48 14v28c0 36-14 58-48 74z" fill="#1a0e04"/><path d="M60 118C30 104 18 84 18 52V27L60 14l42 13v25c0 32-12 52-42 66z" fill="url(#lgd)"/><path d="M60 110C34 98 25 80 25 54V32l35-10 35 10v22c0 26-9 44-35 56z" fill="url(#lrd)"/><g transform="translate(60 66) rotate(42)"><rect x="-3.5" y="-38" width="7" height="62" rx="2" fill="#e8edf2" stroke="#2a1a08" stroke-width="2"/></g><g transform="translate(60 66) rotate(-42)"><rect x="-3.5" y="-38" width="7" height="62" rx="2" fill="#e8edf2" stroke="#2a1a08" stroke-width="2"/></g></svg><b>BattleLands</b></div>
-      <nav class="lbNav"><button class="${act === 'play' ? 'on' : ''}" id="mPlay">Jugar</button><button class="${act === 'modes' ? 'on' : ''}" id="mModes">Modos</button><button id="mShop">Tienda</button><button id="mTro">Trofeos</button><button id="mOpts">Opciones</button><button id="mHelp">Ayuda</button></nav>
+      <nav class="lbNav"><button class="${act === 'play' ? 'on' : ''}" id="mPlay">Jugar</button><button class="${act === 'modes' ? 'on' : ''}" id="mModes">Modos</button><button class="${act === 'shop' ? 'on' : ''}" id="mShop">Tienda</button><button class="${act === 'tro' ? 'on' : ''}" id="mTro">Trofeos</button><button class="${act === 'opts' ? 'on' : ''}" id="mOpts">Opciones</button><button class="${act === 'help' ? 'on' : ''}" id="mHelp">Ayuda</button></nav>
       <div class="lbRight"><button class="lbCoin" id="mCoin" title="Tienda"><i class="coin"></i>${wallet()}</button><button class="ib" id="mReload" title="Buscar actualización y recargar">${ico('reload')}</button><button class="ib" id="mFull" title="Pantalla completa">${ico('full')}</button><button class="lbAvatar" id="mProf" title="Perfil"><svg viewBox="0 0 40 40" width="34" height="34"><circle cx="20" cy="20" r="19" fill="#27425f"/><path d="M8 34c2-9 8-12 12-12s10 3 12 12z" fill="#e0b050"/><circle cx="20" cy="15" r="7" fill="#f0cfa0"/><path d="M12 14c0-7 5-9 8-9s8 2 8 9c-3-3-5-4-8-4s-5 1-8 4z" fill="#b8c2cc"/></svg><em>${lvl}</em></button></div>
     </div>`;
 }
@@ -1342,6 +1342,8 @@ async function forceReload() {
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (e) {}
   location.replace(location.pathname + '?v=' + Date.now());
 }
+const inGameUI = () => !!G && !G.cfg.demo && !$('#hud').classList.contains('hidden');
+function LP(act, inner) { const st = lbStats(); return `<div class="lobby lbModes lbPage">${lbTopHtml(act, st.sv, st.rank, st.lvl)}<div class="lbBody">${inner}</div></div>`; }
 function lbWire() {
   const lg = scr.querySelector('.lbLogo'); if (lg) { lg.style.cursor = 'pointer'; lg.onclick = menuScreen; }
   $('#mProf').onclick = profileScreen; $('#mCoin').onclick = () => shopScreen(menuScreen);
@@ -1400,7 +1402,8 @@ function optionsScreen(back) {
   const seg = (key, vals) => vals.map(([v, l]) => `<button class="seg${OPTS[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}">${l}</button>`).join('');
   const sl = (ic, name, id, v) => `<label class="orow"><span class="oi">${ico(ic)}</span><span class="ol">${name}</span><input type="range" id="${id}" min="0" max="100" value="${Math.round(v * 100)}" style="--v:${Math.round(v * 100)}%"><b id="${id}T">${Math.round(v * 100)}%</b></label>`;
   const sg = (ic, name, body) => `<div class="orow"><span class="oi">${ico(ic)}</span><span class="ol">${name}</span><span class="segs">${body}</span></div>`;
-  screen(`<div class="gscr wide"><div class="gBanner"><i></i><h3>OPCIONES</h3><i></i></div>
+  const LB = back === menuScreen, W = (h) => LB ? LP('opts', h) : h;
+  screen(W(`<div class="gscr wide"><div class="gBanner"><i></i><h3>OPCIONES</h3><i></i></div>
     <div class="opts">
       <h4>Sonido</h4>
       ${sl('sound', 'Volumen', 'oVol', OPTS.vol)}${sl('music', 'Música', 'oMus', OPTS.music)}${sl('sword', 'Efectos', 'oSfx', OPTS.sfx)}
@@ -1412,7 +1415,8 @@ function optionsScreen(back) {
       ${sg('reload', 'Actualización', `<button class="seg" id="oReload">Buscar actualización</button>`)}
       ${sg('full', 'Pantalla', `<button class="seg" id="oFull">Pantalla completa</button>`)}
     </div>
-    <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`, !!G && !G.cfg.demo && !$('#hud').classList.contains('hidden'));
+    <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`), !LB && inGameUI());
+  if (LB) { lbWire(); $('#mOpts').onclick = () => optionsScreen(menuScreen); }
   $('#oVol').oninput = (e) => { e.target.style.setProperty('--v', e.target.value + '%'); OPTS.vol = e.target.value / 100; $('#oVolT').textContent = e.target.value + '%'; Sound.vol = OPTS.vol; Sound.apply(); saveOpts(); };
   $('#oMus').oninput = (e) => { e.target.style.setProperty('--v', e.target.value + '%'); OPTS.music = e.target.value / 100; $('#oMusT').textContent = e.target.value + '%'; Sound.mvol = OPTS.music; Sound.apply(); saveOpts(); };
   $('#oSfx').oninput = (e) => { e.target.style.setProperty('--v', e.target.value + '%'); OPTS.sfx = e.target.value / 100; $('#oSfxT').textContent = e.target.value + '%'; Sound.svol = OPTS.sfx; Sound.apply(); saveOpts(); };
@@ -1606,10 +1610,10 @@ function checkTrophies() { // devuelve los trofeos nuevos y los guarda
 }
 function trophyScreen() {
   checkTrophies(); const s = loadSave(), have = new Set(s.tro || []);
-  screen(`<div class="gscr wide"><div class="gBanner"><i></i><h3>TROFEOS</h3><i></i></div>
+  screen(LP('tro', `<div class="gscr wide"><div class="gBanner"><i></i><h3>TROFEOS</h3><i></i></div>
     <div class="gChip">${ico('trophy')}<b>${have.size} / ${TROPHIES.length}</b></div>
     <div class="tgrid">${TROPHIES.map((t) => `<div class="troph ${have.has(t.id) ? 'on' : ''}"><div class="ti">${have.has(t.id) ? t.icon : ico('lock')}</div><b>${t.name}</b><small>${t.desc}</small></div>`).join('')}</div>
-    <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`);
+    <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`)); lbWire(); $('#mTro').onclick = trophyScreen;
   $('#back').onclick = menuScreen;
 }
 // ── Vistas previas animadas de cada modo (se reproducen al pasar el ratón / siempre en táctil) ──
@@ -1750,7 +1754,8 @@ function dailyScreen() {
   $('#back').onclick = modesScreen;
 }
 function helpScreen() {
-  screen(`<h2>Cómo jugar</h2><div class="helpcol">
+  const LB = !inGameUI(), W = (x) => LB ? LP('help', `<div class="gscr wide"><div class="gBanner"><i></i><h3>CÓMO JUGAR</h3><i></i></div>${x}</div>`) : `<h2>Cómo jugar</h2>${x}`;
+  screen(W(`<div class="helpcol">
     <p><b>Objetivo:</b> conquista todos los edificios enemigos. Ganas más estrellas cuanto más rápido lo logres.</p>
     <p><b>Enviar tropas:</b> toca uno de tus edificios y luego el objetivo: sale la <b>mitad</b> de sus soldados (o el % elegido). También puedes arrastrar. Si superan a la guarnición, el edificio es tuyo.</p>
     <p><b>Atacar con varios a la vez:</b> mantén pulsado uno de tus edificios y, sin soltar, pasa el ratón sobre los demás edificios tuyos que quieras sumar; suelta sobre el objetivo y todos atacan juntos.</p>
@@ -1760,7 +1765,8 @@ function helpScreen() {
     <p><b>Oro:</b> se gana al ganar niveles (más en dificultades altas). Úsalo en la 🛒 <b>Tienda</b> (velocidad y fuerza de tropas) y en <b>hechizos</b> durante la partida: 👁 Ojo maligno (Q), ☄️ Meteorito (W), ⚡ Frenesí (E).</p>
     <p><b>Con el dedo (iPad / móvil):</b> toca para seleccionar y vuelve a tocar el destino; arrastra desde un edificio tuyo para atacar; <b>doble toque</b> para reforzar; usa los botones <b>✔ Todos</b>, <b>⬆ Mejorar</b> y <b>✖</b> de abajo; en mapas grandes arrastra el terreno para moverte y <b>pellizca</b> para el zoom.</p>
     <p><b>Atajos:</b> Espacio pausa · 1-4 % de envío · A seleccionar todo · U mejorar · F velocidad · Esc cancelar.</p></div>
-    <button class="big" id="back">Volver</button>`);
+    <button class="big" id="back">Volver</button>`));
+  if (LB) { lbWire(); $('#mHelp').onclick = helpScreen; }
   $('#back').onclick = menuScreen;
 }
 const SHOP = [
@@ -1769,14 +1775,16 @@ const SHOP = [
 ];
 function shopScreen(back) {
   const s = loadSave();
-  screen(`<div class="gscr"><div class="gBanner"><i></i><h3>TIENDA</h3><i></i></div>
+  const LB = back === menuScreen;
+  screen((LB ? (x) => LP('shop', x) : (x) => x)(`<div class="gscr"><div class="gBanner"><i></i><h3>TIENDA</h3><i></i></div>
     <div class="gChip"><i class="coin"></i><b>${s.gold}</b></div><div class="shop">${SHOP.map((it) => {
     const lv = s[it.key] || 0, max = lv >= it.costs.length;
     return `<div class="shopitem"><span class="si">${ico(it.icon)}</span><div class="sbody"><b>${it.name}</b><small>${it.desc}</small><div class="pips">${it.costs.map((_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</div></div>
       <button class="buy" data-k="${it.key}" ${max || s.gold < it.costs[lv] ? 'disabled' : ''}>${max ? 'MÁX.' : `<i class="coin"></i>${it.costs[lv]}`}</button></div>`;
   }).join('')}</div>
     <p class="sub">Los hechizos (${ico('eye', 'tiny')} ${ico('meteor', 'tiny')} ${ico('bolt', 'tiny')}) se pagan con oro al usarlos durante la partida.</p>
-    <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`);
+    <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`));
+  if (LB) { lbWire(); $('#mShop').onclick = () => shopScreen(menuScreen); }
   scr.querySelectorAll('.shopitem button').forEach((b) => b.onclick = () => {
     const it = SHOP.find((x) => x.key === b.dataset.k), st = loadSave(), lv = st[it.key] || 0;
     if (lv < it.costs.length && st.gold >= it.costs[lv]) { st.gold -= it.costs[lv]; st[it.key] = lv + 1; writeSave(st); Sound.coin(); shopScreen(back); }

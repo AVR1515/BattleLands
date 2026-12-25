@@ -633,3 +633,16 @@ button.lbChip{text-align:left}
 @media(pointer:coarse){.mzArrow{display:none}}
 .mz #back{align-self:center;margin-top:0}
 .mz .lbBody{padding-top:14px}.mzArrow.r .ic{transform:scaleX(-1)}
+
+/* pestañas del menú: Tienda / Trofeos / Opciones / Ayuda comparten el diseño del lobby */
+.lbPage .lbBody{overflow-y:auto;justify-content:flex-start;align-items:center;padding-top:6px}
+.lbPage .gscr{margin:0 auto;padding-bottom:20px}
+.lbPage #back{display:none}
+.lbPage .helpcol{max-width:760px;text-align:left}
+.panel:has(.lbPage){background:radial-gradient(ellipse at 50% 40%,#0006,#000b)!important}
+.lbPage .gscr:not(:has(.opts)){background:linear-gradient(#2a1a0af0,#120a03f5);border:3px solid #e2c06a88;border-radius:18px;padding:18px 26px 22px;box-shadow:0 10px 30px #000a}
+.lbPage .gscr.wide:has(.helpcol){width:min(94vw,880px)}
+.lbPage .helpcol{column-gap:28px}
+.lbPage .gscr.wide:has(.tgrid){width:min(94vw,900px)}
+.lbPage .tgrid{grid-template-columns:repeat(4,1fr);max-height:58vh}
+@media(max-width:640px){.lbPage .tgrid{grid-template-columns:repeat(2,1fr)}}
