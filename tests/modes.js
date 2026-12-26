@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   await p.click('#mModes'); await p.waitForTimeout(400); await p.screenshot({ path: 'modes.png' });
 
   // ── Supervivencia: jugador pasivo
-  await p.click('.card[data-id="survival"]'); await p.click('#go'); await p.waitForTimeout(300);
+  await p.click('.mzc[data-id="survival"]'); await p.click('#go'); await p.waitForTimeout(300);
   const surv = await p.evaluate(() => { const G = BL.G; let t = 0, snap = null;
     for (; t < 30 * 900 && !G.over; t++) { BL.update(1/30); if (!snap && G.surv.wave === 3) { for (let i=0;i<30*3;i++) BL.update(1/30); snap = true; } if (G.surv.wave===3 && snap===true) { snap = 'taken'; window.__snapT = t; } }
     return { over: G.over, wave: G.surv.wave, t: Math.round(G.time), horde: G.nodes.filter(n=>n.owner===2).length }; });
@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
   // ── Diario
   await p.evaluate(() => { localStorage.clear(); });
   await p.evaluate(() => menuScreen());
-  await p.click('#mModes'); await p.click('.card[data-id="survival"]'); await p.waitForTimeout(200); await p.screenshot({ path: 'daily.png' });
+  await p.click('#mModes'); await p.click('.mzc[data-id="survival"]'); await p.waitForTimeout(200); await p.screenshot({ path: 'daily.png' });
   await p.click('#go'); await p.waitForTimeout(200);
   await p.evaluate(() => { const G = BL.G; G.nodes.forEach(n => { if (n.owner > 1) n.owner = 0; }); G.nodes.forEach(n=>{ if(n.owner===0) {} }); G.armies = []; for (let i=0;i<30;i++) BL.update(1/30); });
   await p.waitForTimeout(1300);

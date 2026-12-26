@@ -820,3 +820,26 @@ label[hidden]{display:none!important}
 /* Tienda con varias mejoras: la lista se desplaza */
 .shop{max-height:min(52vh,calc(100vh - 260px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 4px 2px 2px}
 
+
+/* ───── Modos de juego: cuadrícula compacta (casi todos los modos sin scroll) ───── */
+.mzg .lbBody{overflow:hidden;gap:8px;padding:6px clamp(10px,2vw,28px) 10px;align-items:stretch}
+.mzg .gBanner.big{align-self:center;transform:scale(.8);margin:-6px 0 -8px}
+.mzGrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(0,1fr);gap:9px}
+.mzc{position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px;min-height:0;overflow:hidden;cursor:pointer;border-radius:12px;border:3px solid var(--cc,#e2c06a);background:linear-gradient(#2a2038,#150e20);box-shadow:0 4px 10px #0009;transition:transform .15s,filter .15s,box-shadow .15s}
+.mzc:not(.soon):hover,.mzc:not(.soon):active{transform:translateY(-3px);filter:brightness(1.14);box-shadow:0 0 0 2px #ffd24a,0 8px 16px #000b}
+.mzc.soon{opacity:.5;cursor:default}
+.mzc[data-cat=solo]{--cc:#e2c06a}.mzc[data-cat=event]{--cc:#c58bff}.mzc[data-cat=strat]{--cc:#5ac8f0}.mzc[data-cat=multi]{--cc:#7dd87a}
+.c-solo{color:#e2c06a}.c-event{color:#c58bff}.c-strat{color:#5ac8f0}.c-multi{color:#7dd87a}
+.mzc canvas{flex:none;height:min(100%,78px);aspect-ratio:1;width:auto;border-radius:10px;background:radial-gradient(#fff2,#0000 70%);filter:drop-shadow(0 3px 3px #0009)}
+.mzt{display:flex;flex-direction:column;gap:1px;min-width:0;text-align:left}
+.mzt b{font:900 clamp(11px,1.15vw,15px)/1.1 Georgia,serif;font-style:italic;color:#fff;text-transform:uppercase;letter-spacing:.2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mzTag{align-self:flex-start;padding:1px 7px;border-radius:9px;font:700 9px Georgia,serif;letter-spacing:1px;text-transform:uppercase;color:#2a1608;background:linear-gradient(#ffe27a,#d4a020);margin:2px 0}
+.mzt small{color:#cdbfe6;font-size:clamp(10px,1vw,12px);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mzInfo{font:700 clamp(9px,.9vw,11px) Georgia,serif;font-style:normal;color:#ffd978;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mzNew{position:absolute;top:0;right:0;padding:2px 8px;border-radius:0 0 0 9px;font:900 9px Georgia,serif;letter-spacing:1px;color:#fff;background:#e0463a;font-style:normal;z-index:2}
+.mzDet{flex:none;min-height:2.6em;padding:6px 12px;border-radius:10px;background:#0008;color:#eadcb4;font:13px/1.3 Georgia,serif;text-align:center;box-shadow:inset 0 0 0 1px #e2c06a55}
+.mzDet b{color:#fff}.mzDet span{display:block;color:#ffd978;font-size:12px}
+.mzg #back{align-self:center;margin:0;flex:none}
+@media(max-width:900px){.mzGrid{grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(84px,1fr);overflow-y:auto}}
+@media(max-width:600px){.mzGrid{grid-template-columns:repeat(2,1fr)}.mzDet{display:none}}
+@media(max-height:560px){.mzg .gBanner.big{display:none}.mzc canvas{height:min(100%,56px)}.mzt small{display:none}.mzDet{display:none}}

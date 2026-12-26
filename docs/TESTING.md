@@ -10,6 +10,7 @@ node tests/flow_ui.js    # campaña → briefing → partida → hechizos → vi
 node tests/reg.js        # regresión de misiones y mapas de escaramuza
 node tests/modes.js      # supervivencia, rey de la colina, reto diario
 node tests/cq.js         # Conquista del Reino
+node tests/modes2.js     # Asedio, Evento semanal, Ruta de la Seda, Reto por código
 node tests/bal.js        # balance IA vs IA (24 semillas)
 node tests/qa_perf.js    # FPS en 1280×720 y 1920×1080
 node tests/qa_more.js    # móvil, redimensionado, calidad automática

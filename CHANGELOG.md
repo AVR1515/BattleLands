@@ -7,6 +7,15 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.14.0 — 4 modos nuevos y pantalla de Modos en cuadrícula (2026-12-26)
+- **Asedio**: defiende tu castillo amurallado (y dos torres) contra 10 oleadas de infantería, jinetes y arietes; cada 5 llega un gran asalto. Récord de oleada y oro por oleada.
+- **Evento semanal**: cada lunes cambia la regla (Lluvia de meteoros, Producción doble, Noche cerrada, Semana del caos, Cada soldado cuenta, Semana del Imperio). Mismo mapa para todos. Primera victoria semanal: +250 de oro; con 3 semanas ganadas se desbloquea el estandarte **Evento** (Tienda → Estandartes).
+- **Ruta de la Seda**: modo económico. Las minas dan oro comercial (aldeas, puertos y castillos, algo); gana quien llegue a 1200 o elimine a los rivales. Conquistar una mina rival roba hasta 60 de oro.
+- **Reto por código**: crea un reto, gánalo y comparte el código `BL-…` (con checksum); tu amigo juega el mismo mapa y debe superar tu tiempo.
+- **Pantalla de Modos rediseñada**: cuadrícula de 4 columnas con los 17 modos visibles a la vez, sin carrusel ni scroll (3 columnas en pantallas estrechas). Borde de color por categoría y descripción completa al pasar el ratón.
+- **Optimización**: las guarniciones (soldados parados junto al edificio) ya no se dibujan salvo en los castillos; elimina cientos de sprites por fotograma.
+- Nuevo archivo `modes2.js` (en la caché del service worker) y prueba `tests/modes2.js`.
+
 ## v1.13.0 — Optimización y calidad Ultra (2026-12-26)
 - **Calidad Ultra** (nueva, ahora **por defecto**; las opciones ya guardadas pasan a Ultra una vez): Baja · Media · Alta · Ultra (y Auto). Ultra añade sombras proyectadas de los edificios, sprites de edificios más nítidos, soldados y caballeros con capa, cinturón y penacho, polvo tras las columnas, antorchas del castillo que parpadean, más olas en el agua y viñeteado.
 - **Optimización**: los soldados y caballeros (guarniciones y ejércitos) se dibujan una vez en un sprite y luego se estampan (antes ~15 trazados por soldado y fotograma): ~22 % menos coste de dibujo con muchos edificios. Los edificios fuera de pantalla ya no se dibujan.

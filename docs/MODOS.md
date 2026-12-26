@@ -2,7 +2,18 @@
 
 Objetivo: que cada modo tenga un propósito claro y que la card del menú Modos lo explique sin abrirla (etiqueta, objetivo, datos rápidos y progreso).
 
-## Catálogo actual (8)
+## Modos añadidos en v1.14 (archivo `modes2.js`)
+
+| Modo | Etiqueta | Objetivo |
+|---|---|---|
+| Asedio | Defensa | 10 oleadas contra un castillo amurallado (infantería, jinetes, arietes; gran asalto cada 5). |
+| Evento semanal | Cada semana | Regla distinta por semana (`WEEKLY`, rota por número de semana); mapa fijo por semana; bonus de oro y estandarte Evento. |
+| Ruta de la Seda | Economía | Oro comercial por minas/aldeas (`silkInc`); meta 1200; conquistar una mina roba hasta 60. |
+| Reto por código | Reta a un amigo | Código `BL-seed-en-diff-n-tiempo-checksum`; mismo mapa (la IA no es determinista) y tiempo a batir. |
+
+Ganchos en `game.js`: `m2Init` (newGame), `m2Tick` (update), `m2Info` (HUD), `m2Check` (checkEnd), `m2End` (endGame).
+
+## Catálogo anterior (8)
 
 | Modo | Etiqueta | Objetivo |
 |---|---|---|

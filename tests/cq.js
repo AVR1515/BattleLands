@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   p.on('dialog', d => d.accept());
   await p.goto('file://'+require('path').resolve(__dirname,'..','index.html')+'');
   await p.evaluate(()=>localStorage.clear());
-  await p.click('#mModes'); await p.click('.card[data-id="conquest"]'); await p.waitForTimeout(400);
+  await p.click('#mModes'); await p.click('.mzc[data-id="conquest"]'); await p.waitForTimeout(400);
   await p.click('.cqreg[data-i="3"]'); await p.waitForTimeout(300); await p.screenshot({ path: 'cq_map.png' });
   const st = () => p.evaluate(() => JSON.parse(localStorage.getItem('battlelands.conquest.v1')));
   console.log('inicio:', JSON.stringify((await st()).owners));
@@ -27,13 +27,13 @@ const { chromium } = require('playwright');
   console.log('objetivo derrota', tgt);
   // victoria final forzada
   await p.evaluate(() => { const s=JSON.parse(localStorage.getItem('battlelands.conquest.v1')); for(let i=0;i<s.owners.length;i++) if(i!==11) s.owners[i]=1; s.owners[11]=3; localStorage.setItem('battlelands.conquest.v1', JSON.stringify(s)); });
-  await p.evaluate(() => { modesScreen(); }); await p.click('.card[data-id="conquest"]'); await p.click('#cont'); await p.waitForTimeout(300);
+  await p.evaluate(() => { modesScreen(); }); await p.click('.mzc[data-id="conquest"]'); await p.click('#cont'); await p.waitForTimeout(300);
   await p.click('.cqreg[data-i="11"]'); await p.click('#atk'); await p.waitForTimeout(300);
   await p.evaluate(() => { const G=BL.G; G.nodes.forEach(n=>{ if(n.owner>1) n.owner=0; }); G.armies=[]; for(let i=0;i<10;i++) BL.update(1/30); });
   await p.waitForTimeout(1300); console.log('final:', (await p.evaluate(()=>document.getElementById('screen').innerText)).replace(/\n+/g,' | '));
   // derrota total
   await p.evaluate(() => { localStorage.setItem('battlelands.conquest.v1', JSON.stringify({turn:9,owners:[1,2,2,2,2,2,2,2,2,2,2,2],g:[5,40,40,40,40,40,40,40,40,40,40,40],log:[]})); modesScreen(); });
-  await p.click('.card[data-id="conquest"]'); await p.click('#cont'); await p.waitForTimeout(200);
+  await p.click('.mzc[data-id="conquest"]'); await p.click('#cont'); await p.waitForTimeout(200);
   for (let i=0;i<30 && !(await p.evaluate(()=>document.getElementById('screen').innerText.includes('Reino perdido')));i++){ await p.click('.cqreg[data-i="0"]'); const f=await p.$('#fort'); if(!f) break; await f.click(); await p.waitForTimeout(60); }
   console.log('derrota total:', (await p.evaluate(()=>document.getElementById('screen').innerText)).replace(/\n+/g,' | '));
   console.log('errores:', errs); await b.close();

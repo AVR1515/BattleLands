@@ -17,7 +17,7 @@ function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
 }
-const VERSION = '1.13.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
+const VERSION = '1.14.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
 const GOLD_RATE = 0.5, GOLD_CAP = 150; // oro por segundo de partida y máximo por partida (sin contar minas)
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
@@ -72,6 +72,10 @@ const MODES = [ // tag = etiqueta corta; goal = qué hay que hacer (se muestra e
   { id: 'puzzle', name: 'Desafíos tácticos', tag: 'Ingenio', desc: 'Puzzles de estrategia', goal: 'Mapas fijos sin producción de tropas y con un límite de envíos. Piensa el orden de tus ataques: gana 3 estrellas con el mínimo de envíos.', meta: ['1 jugador', '12 desafíos'], ready: true },
   { id: 'decap', name: 'Decapitación', tag: 'Rey y corona', desc: 'Pierde tu castillo, pierdes todo', goal: 'Cada reino tiene un castillo-rey marcado con una corona. Si cae, ese reino queda eliminado al instante. Protege el tuyo y decapita a los demás.', meta: ['Hasta 6 rivales', '3–6 min'], ready: true },
   { id: 'timeattack', name: 'Contrarreloj', tag: 'Puntuación', desc: 'Conquista lo máximo a tiempo', goal: 'Tienes 60, 90 o 120 segundos. Suma puntos por edificios conquistados, tropas y tiempo sobrante si eliminas a todos. Bate tu récord.', meta: ['1 jugador', '1–2 min'], ready: true },
+  { id: 'siege', name: 'Asedio', tag: 'Defensa', desc: 'Defiende tu castillo', goal: 'Tu castillo está amurallado. Resiste 10 oleadas de infantería, jinetes y arietes; cada 5 llega un gran asalto. Si cae, pierdes.', meta: ['1 jugador', '8–12 min'], ready: true },
+  { id: 'weekly', name: 'Evento semanal', tag: 'Cada semana', desc: 'Una regla nueva cada lunes', goal: 'Cada semana cambia la regla (meteoros, niebla, caos…). Mismo mapa para todos. Primera victoria semanal: bonus de oro y, con 3, un estandarte exclusivo.', meta: ['3 rivales', '5–10 min'], ready: true },
+  { id: 'silk', name: 'Ruta de la Seda', tag: 'Economía', desc: 'Gana quien más comercie', goal: 'Las minas dan oro comercial. El primero en reunir 1200 gana. Conquistar una mina rival le roba oro.', meta: ['Hasta 3 rivales', '5–8 min'], ready: true },
+  { id: 'code', name: 'Reto por código', tag: 'Reta a un amigo', desc: 'Mismo mapa, mejor tiempo', goal: 'Crea un reto, gánalo y comparte el código: tu amigo juega el mismo mapa y debe superar tu tiempo.', meta: ['1 jugador', 'Comparte un código'], ready: true },
   { id: 'skirmish', name: 'Batalla personalizada', tag: 'A tu medida', desc: 'Tú pones las reglas', goal: 'Configura rivales, tamaño y bioma del mapa. Añade reglas especiales: Imperio (murallas, minas, hospital) o Reserva limitada.', meta: ['Hasta 6 rivales', 'Reglas a elegir'], ready: true },
 ];
 
@@ -306,6 +310,7 @@ function newGame(cfg) {
     for (const n of G.nodes) if (n.owner === 2) { n.owner = 0; n.troops = 22; }
     G.owners[2].ai = false; G.surv = { wave: 0, next: 32 };
   }
+  if (typeof m2Init === 'function') m2Init(cfg);
   if (cfg.mode === 'decap') { G.decap = true; for (const o in G.owners) { const h = G.nodes.find((n) => n.owner == o && n.type === 'castle') || G.nodes.find((n) => n.owner == o); if (h) h.king = +o; } } // cada reino marca su castillo inicial como rey
   if (cfg.mode === 'timeattack') { G.tl = cfg.limit || 90; G.taLeft = G.tl; }
   if (cfg.mode === 'koth') { // el trono: el castillo más cercano al centro
@@ -502,6 +507,7 @@ function update(dt) {
   G.time += dt;
   if (G.surv) survTick(dt);
   if (G.hillTime) hillTick(dt);
+  if (G.m2) m2Tick(dt);
   if (G.events) eventsTick(dt);
   if (G.tl && !G.over) { G.taLeft -= dt; if (G.taLeft <= 0) { G.taLeft = 0; endGame(true); } }
   if (G.haste > 0) G.haste -= dt;
@@ -642,6 +648,7 @@ function miniJump(e) { const mc = $('#mini'), r = mc.getBoundingClientRect(), f 
 }
 function updateModeInfo() {
   const el = $('#modeInfo');
+  if (G.m2 && m2Info(el)) return;
   if (G.surv) { el.classList.remove('hidden'); el.textContent = `Oleada ${G.surv.wave} · ${Math.max(0, Math.ceil(G.surv.next))} s · Próx: ${SURV_TYPES[survType(G.surv.wave + 1)].name}`; }
   else if (G.rules && G.rules.limited) { el.classList.remove('hidden'); el.textContent = '🪖 Reserva: ' + Object.keys(G.owners).map((o) => `${+o === 1 ? 'Tú' : OWNER_NAME[o].replace('Reino ', '')} ${Math.max(0, Math.floor(G.owners[o].reserve))}`).join(' · '); }
   else if (G.cfg.mode === 'teams') { const nm = (o) => (+o === 1 ? 'Tú' : OWNER_NAME[o].replace('Reino ', '')), al = Object.keys(G.owners).filter((o) => +o !== 1 && allied(1, o)).map(nm), en = Object.keys(G.owners).filter((o) => !allied(1, o) && !G.owners[o].out && G.owners[o].alive !== false).map(nm); el.classList.remove('hidden'); el.textContent = `🤝 Tú + ${al.join(', ')}  ⚔ ${en.join(', ')}`; }
@@ -686,6 +693,7 @@ function checkEnd() {
     const flying = G.armies.some((a) => isHuman(a.owner) && a.count > 0), canSend = G.nodes.some((n) => isHuman(n.owner) && n.troops >= 1);
     if (!flying && (G.puzzle.sends >= G.puzzle.max || !canSend)) { endGame(false); return; }
   }
+  if (G.m2 && m2Check(humanAlive)) return;
   if (!humanAlive) endGame(false);
   else if (G.surv) { if (G.nodes.every((n) => n.owner === 1) && !G.armies.some((a) => a.owner !== 1 && a.count > 0)) endGame(true); return; } // supervivencia: ganas al conquistar todos los edificios y vencer a la horda en pie; si no, resistes
   else if (aliveFoes === 0) endGame(true);
@@ -910,6 +918,7 @@ function drawKnight(c, x, y, col, f, ph, s, gold) {
 // Guardias parados junto al edificio: se ve cuántas tropas hay dentro
 const GARR = [[-34, 12], [34, 12], [-45, 18], [45, 18], [-27, 21], [27, 21]];
 function drawGarrison(c, n, sc) {
+  if (n.type !== 'castle') return; // solo el castillo muestra guardias
   const k = Math.min(6, Math.ceil(n.troops / (n.owner ? 7 : 9)));
   if (k < 1) return;
   const col = n.owner ? OWNER_COLOR[n.owner] : '#8f8f7c', t = performance.now() / 1000;
@@ -1913,28 +1922,30 @@ function drawPreview(cvs, id, t) {
 }
 function modesScreen() {
   const s = loadSave(), sb = s.survBest, key = dateKey(new Date()), cdone = Object.values(s.cStars || {}).filter((x) => x > 0).length, rb = s.rogueBest;
-  const info = { campaign: `${cdone}/${MISSIONS.length} niveles`, rogue: rb ? `Mejor run: ${rb.won ? '¡completada!' : `batalla ${rb.battle}/${ROGUE_LEN}`}` : 'Sin runs aún', survival: sb ? `Récord: oleada ${sb.wave}` : 'Sin récord aún', koth: 'Trono: 100 s', conquest: (() => { const q = cqLoad(); return q ? `En curso: turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), mundial: '40 edificios · islas', skirmish: 'Clásicas · Imperio · Reserva', duel: 'Multitáctil · sin IA', decap: 'Castillo-rey 👑', teams: '2v2 · 3v3', puzzle: (() => { const s = loadSave().puz || {}; return Object.values(s).reduce((a, b) => a + b, 0) + '/' + PUZZLES.length * 3 + ' ★'; })(), editor: (() => { const n = savedMaps().length; return n ? n + (n === 1 ? ' mapa guardado' : ' mapas guardados') : 'Sin mapas aún'; })(), timeattack: (() => { const t = loadSave().taBest || {}; return Object.keys(t).length ? 'Récord: ' + Math.max(...Object.values(t)) : 'Sin récord aún'; })() };
-  const list = MODES.slice();
-  const art = { campaign: ['castle', 3], rogue: ['castle', 4], skirmish: ['castle', 3], duel: ['castle', 3], decap: ['castle', 4], teams: ['castle', 3], editor: ['village', 2], puzzle: ['armory', 2], timeattack: ['castle', 2], survival: ['tower', 1], koth: ['castle', 4], conquest: ['castle', 2], mundial: ['port', 4] };
-  const nuevo = { rogue: 1 }, st = lbStats();
-  screen(`<div class="lobby lbModes mz">${lbTopHtml('modes', st.sv, st.rank, st.lvl)}
-    <div class="lbBody"><div class="gBanner big"><i></i><h3>Modos de juego</h3><i></i></div><p class="mzSub">Elige cómo quieres jugar. Pasa el ratón por un modo para verlo en acción.</p>
-    <div class="mzWrap"><button class="mzArrow l" id="mzL">${ico('back')}</button><div class="mzRail">${list.map((m) => `<div class="card mode pc ${m.ready ? '' : 'soon'}" data-id="${m.id}">${nuevo[m.id] ? '<em class="pcNew">NUEVO</em>' : ''}<span class="pcTag">${m.tag}</span><div class="pcArt"><canvas width="420" height="440"></canvas></div><div class="pcBody"><b>${m.name}</b><p class="pcGoal">${m.goal}</p><div class="pcMeta">${m.meta.map((x) => `<span>${x}</span>`).join('')}</div><span class="pcInfo">${m.ready ? info[m.id] : 'En desarrollo'}</span></div><span class="pcGo">${m.ready ? `${ico('play')} Jugar` : ico('lock')}</span></div>`).join('')}</div><button class="mzArrow r" id="mzR">${ico('back')}</button></div>
+  const info = { campaign: `${cdone}/${MISSIONS.length} niveles`, rogue: rb ? `Mejor run: ${rb.won ? '¡completada!' : `batalla ${rb.battle}/${ROGUE_LEN}`}` : 'Sin runs aún', survival: sb ? `Récord: oleada ${sb.wave}` : 'Sin récord aún', koth: 'Trono: 100 s', conquest: (() => { const q = cqLoad(); return q ? `En curso: turno ${q.turn} · ${q.owners.filter((o) => o === 1).length}/${CQ_REGIONS.length}` : '12 regiones'; })(), mundial: '40 edificios · islas', skirmish: 'Clásicas · Imperio · Reserva', duel: 'Multitáctil · sin IA', decap: 'Castillo-rey 👑', teams: '2v2 · 3v3', puzzle: (() => { const s = loadSave().puz || {}; return Object.values(s).reduce((a, b) => a + b, 0) + '/' + PUZZLES.length * 3 + ' ★'; })(), editor: (() => { const n = savedMaps().length; return n ? n + (n === 1 ? ' mapa guardado' : ' mapas guardados') : 'Sin mapas aún'; })(), timeattack: (() => { const t = loadSave().taBest || {}; return Object.keys(t).length ? 'Récord: ' + Math.max(...Object.values(t)) : 'Sin récord aún'; })() , siege: (() => { const b = loadSave().siegeBest; return b ? (b.won ? 'Completado 10/10' : 'Mejor: oleada ' + b.wave) : '10 oleadas'; })(), weekly: (() => { const r = weekRule(), w = loadSave().weekly; return r.name + (w && w.week === weekNo() && w.done ? ' ✓' : ''); })(), silk: 'Meta: 1200 de oro', code: 'Comparte un código' };
+  const CAT = { campaign: 'solo', rogue: 'solo', survival: 'solo', puzzle: 'solo', timeattack: 'solo', siege: 'solo', silk: 'solo', weekly: 'event', code: 'event', conquest: 'strat', mundial: 'strat', koth: 'strat', decap: 'strat', duel: 'multi', teams: 'multi', skirmish: 'multi', editor: 'multi' };
+  const ORDER = ['campaign', 'rogue', 'survival', 'siege', 'puzzle', 'timeattack', 'silk', 'weekly', 'conquest', 'mundial', 'koth', 'decap', 'skirmish', 'teams', 'duel', 'code', 'editor'];
+  const list = ORDER.map((id) => MODES.find((m) => m.id === id)).filter(Boolean).concat(MODES.filter((m) => !ORDER.includes(m.id)));
+  const art = { campaign: ['castle', 3], rogue: ['castle', 4], skirmish: ['castle', 3], duel: ['castle', 3], decap: ['castle', 4], teams: ['castle', 3], editor: ['village', 2], puzzle: ['armory', 2], timeattack: ['castle', 2], survival: ['tower', 1], koth: ['castle', 4], conquest: ['castle', 2], mundial: ['port', 4], siege: ['tower', 4], weekly: ['castle', 5], silk: ['mine', 3], code: ['stable', 3] };
+  const nuevo = { siege: 1, weekly: 1, silk: 1, code: 1 }, st = lbStats(), CATN = { solo: 'Un jugador', event: 'Eventos y retos', strat: 'Estrategia', multi: 'Con amigos y creación' };
+  screen(`<div class="lobby lbModes mz mzg">${lbTopHtml('modes', st.sv, st.rank, st.lvl)}
+    <div class="lbBody"><div class="gBanner big"><i></i><h3>Modos de juego</h3><i></i></div>
+    <div class="mzGrid">${list.map((m) => `<div class="mzc ${m.ready ? '' : 'soon'}" data-id="${m.id}" data-cat="${CAT[m.id] || 'solo'}" title="${CATN[CAT[m.id] || 'solo']}">${nuevo[m.id] ? '<em class="mzNew">NUEVO</em>' : ''}<canvas width="200" height="200"></canvas><div class="mzt"><b>${m.name}</b><span class="mzTag">${m.tag}</span><small>${m.desc}</small><i class="mzInfo">${m.ready ? info[m.id] : 'En desarrollo'}</i></div></div>`).join('')}</div>
+    <div class="mzDet" id="mzDet">Toca un modo para jugar. <span>Los colores del borde agrupan: <b class="c-solo">un jugador</b> · <b class="c-event">eventos</b> · <b class="c-strat">estrategia</b> · <b class="c-multi">amigos y creación</b>.</span></div>
     <button id="back" class="gbtn"><span>Volver</span></button></div></div>`);
   lbWire();
-  const rail = scr.querySelector('.mzRail'), anim = new Set(); let raf = 0, last = 0;
-  const loop = (ts) => { if (!rail.isConnected) { cancelAnimationFrame(raf); Sound.theme(null); return; } raf = requestAnimationFrame(loop); if (ts - last < 40) return; last = ts; anim.forEach((cv) => drawPreview(cv, cv.closest('.card').dataset.id, ts / 1000)); };
-  scr.querySelectorAll('.card.pc').forEach((el) => {
-    const id = el.dataset.id, cvs = el.querySelector('canvas');
+  const grid = scr.querySelector('.mzGrid'), anim = new Set(); let raf = 0, last = 0;
+  const loop = (ts) => { if (!grid.isConnected) { cancelAnimationFrame(raf); Sound.theme(null); return; } raf = requestAnimationFrame(loop); if (ts - last < 50) return; last = ts; anim.forEach((cv) => drawPreview(cv, cv.closest('.mzc').dataset.id, ts / 1000)); };
+  const det = $('#mzDet'), def = det.innerHTML;
+  scr.querySelectorAll('.mzc').forEach((el) => {
+    const id = el.dataset.id, cvs = el.querySelector('canvas'), m = MODES.find((x) => x.id === id);
     if (PV[id]) drawPreview(cvs, id, 1.2);
-    else if (art[id]) { try { cvs.getContext('2d').drawImage(Art.sprite(art[id][0], 1, art[id][1]), 0, 0, 420, 420); } catch (e) { /* sin sprites */ } } else cvs.remove();
-    if (PV[id]) { const on = () => { anim.add(cvs); Sound.theme(id); }, off = () => { anim.delete(cvs); drawPreview(cvs, id, 1.2); Sound.theme(null); }; el.addEventListener('pointerenter', on); el.addEventListener('pointerleave', off); if (IS_TOUCH) anim.add(cvs); }
+    else if (art[id]) { try { cvs.getContext('2d').drawImage(Art.sprite(art[id][0], 1, art[id][1]), 0, 0, 200, 200); } catch (e) { /* sin sprites */ } } else cvs.remove();
+    el.addEventListener('pointerenter', (e) => { det.innerHTML = `<b>${m.name}</b> — ${m.goal} <span>${m.meta.join(' · ')}</span>`; if (e.pointerType === 'mouse' && PV[id]) { anim.add(cvs); Sound.theme(id); } });
+    el.addEventListener('pointerleave', () => { det.innerHTML = def; if (PV[id]) { anim.delete(cvs); drawPreview(cvs, id, 1.2); Sound.theme(null); } });
   });
   raf = requestAnimationFrame(loop);
-  const step = (d) => rail.scrollBy({ left: d * (rail.querySelector('.card').offsetWidth + 22), behavior: 'smooth' });
-  $('#mzL').onclick = () => step(-1); $('#mzR').onclick = () => step(1);
-  rail.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rail.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-  scr.querySelectorAll('.card:not(.soon)').forEach((el) => el.onclick = () => ({ campaign: campaignScreen, rogue: rogueScreen, skirmish: skirmishScreen, duel: duelScreen, puzzle: puzzleScreen, editor: editorScreen, teams: teamsScreen, decap: decapScreen, timeattack: taScreen, survival: survivalScreen, koth: kothScreen, conquest: conquestScreen, mundial: worldScreen })[el.dataset.id]());
+  scr.querySelectorAll('.mzc:not(.soon)').forEach((el) => el.onclick = () => ({ campaign: campaignScreen, rogue: rogueScreen, skirmish: skirmishScreen, duel: duelScreen, puzzle: puzzleScreen, editor: editorScreen, teams: teamsScreen, decap: decapScreen, timeattack: taScreen, survival: survivalScreen, koth: kothScreen, conquest: conquestScreen, mundial: worldScreen, siege: siegeScreen, weekly: weeklyScreen, silk: silkScreen, code: codeScreen })[el.dataset.id]());
   $('#back').onclick = menuScreen;
 }
 // ── Misiones diarias: 3 objetivos que se renuevan cada día y dan oro ──
@@ -2119,6 +2130,7 @@ const SKINS = [ // estandartes: solo cambian el color de tu reino
   { id: 'dorado', name: 'Dorado', color: '#e0b020', cost: 400 },
   { id: 'onix',   name: 'Ónix', color: '#4a4a5a', cost: 400 },
   { id: 'marfil', name: 'Marfil', color: '#e6e0cc', cost: 400 },
+  { id: 'evento', name: 'Evento', color: '#b04bd8', cost: 0, wins: 3 }, // se desbloquea ganando 3 eventos semanales
 ];
 function shopScreen(back, tab = 'Mejoras') {
   const s = loadSave(), LB = back === menuScreen, tabs = ['Mejoras', 'Provisiones', 'Estandartes'];
@@ -2128,9 +2140,9 @@ function shopScreen(back, tab = 'Mejoras') {
   const prv = (p) => { const n = (s.prov || {})[p.key] || 0;
     return `<div class="shopitem"><span class="si">${ico(p.icon)}</span><div class="sbody"><b>${p.name}</b><small>${p.desc}</small><small>Quedan: <b>${n}</b> batalla${n === 1 ? '' : 's'}</small></div>
       <button class="buy" data-p="${p.key}" ${n >= 15 || s.gold < p.cost ? 'disabled' : ''}>${n >= 15 ? 'LLENO' : `+5 <i class="coin"></i>${p.cost}`}</button></div>`; };
-  const skn = (k) => { const own = !k.cost || (s.skins || []).includes(k.id), cur = (s.skin || 'azul') === k.id;
-    return `<div class="shopitem"><span class="si"><i style="display:block;width:36px;height:36px;border-radius:50%;border:3px solid #120a03;background:radial-gradient(circle at 35% 30%,#fff9,${k.color} 60%)"></i></span><div class="sbody"><b>${k.name}</b><small>${own ? (cur ? 'En uso' : 'Desbloqueado') : 'Color de tu reino en las partidas'}</small></div>
-      <button class="buy" data-s="${k.id}" ${cur || (!own && s.gold < k.cost) ? 'disabled' : ''}>${cur ? 'EN USO' : own ? 'USAR' : `<i class="coin"></i>${k.cost}`}</button></div>`; };
+  const skn = (k) => { const own = (!k.cost && !k.wins) || (s.skins || []).includes(k.id), cur = (s.skin || 'azul') === k.id;
+    return `<div class="shopitem"><span class="si"><i style="display:block;width:36px;height:36px;border-radius:50%;border:3px solid #120a03;background:radial-gradient(circle at 35% 30%,#fff9,${k.color} 60%)"></i></span><div class="sbody"><b>${k.name}</b><small>${own ? (cur ? 'En uso' : 'Desbloqueado') : k.wins ? `Gana ${k.wins} eventos semanales para desbloquearlo` : 'Color de tu reino en las partidas'}</small></div>
+      <button class="buy" data-s="${k.id}" ${cur || (!own && (k.wins || s.gold < k.cost)) ? 'disabled' : ''}>${cur ? 'EN USO' : own ? 'USAR' : k.wins ? 'BLOQUEADO' : `<i class="coin"></i>${k.cost}`}</button></div>`; };
   const body = tab === 'Provisiones' ? PROVS.map(prv).join('') : tab === 'Estandartes' ? SKINS.map(skn).join('') : SHOP.map(upg).join('');
   const sub = tab === 'Provisiones' ? 'Se gastan una por batalla (no en duelo, puzles ni tutorial). Ideales para los niveles difíciles.' : tab === 'Estandartes' ? 'Cambian el color de tu reino; no afectan al juego. No se ven con el modo daltónico activado.' : `Los hechizos (${ico('eye', 'tiny')} ${ico('meteor', 'tiny')} ${ico('bolt', 'tiny')}) se pagan con oro al usarlos durante la partida.`;
   screen((LB ? (x) => LP('shop', x) : (x) => x)(`<div class="gscr"><div class="gBanner"><i></i><h3>TIENDA</h3><i></i></div>
@@ -2145,7 +2157,7 @@ function shopScreen(back, tab = 'Mejoras') {
     const st = loadSave(); let ok = false;
     if (b.dataset.k) { const it = SHOP.find((x) => x.key === b.dataset.k), lv = st[it.key] || 0; if (lv < it.costs.length && st.gold >= it.costs[lv]) { st.gold -= it.costs[lv]; st[it.key] = lv + 1; ok = true; } }
     else if (b.dataset.p) { const p = PROVS.find((x) => x.key === b.dataset.p); st.prov = Object.assign({}, st.prov); if ((st.prov[p.key] || 0) < 15 && st.gold >= p.cost) { st.gold -= p.cost; st.prov[p.key] = Math.min(15, (st.prov[p.key] || 0) + 5); ok = true; } }
-    else if (b.dataset.s) { const k = SKINS.find((x) => x.id === b.dataset.s), own = !k.cost || (st.skins || []).includes(k.id); if (own) { st.skin = k.id; ok = true; } else if (st.gold >= k.cost) { st.gold -= k.cost; st.skins = (st.skins || []).concat(k.id); st.skin = k.id; ok = true; } }
+    else if (b.dataset.s) { const k = SKINS.find((x) => x.id === b.dataset.s), own = (!k.cost && !k.wins) || (st.skins || []).includes(k.id); if (own) { st.skin = k.id; ok = true; } else if (!k.wins && st.gold >= k.cost) { st.gold -= k.cost; st.skins = (st.skins || []).concat(k.id); st.skin = k.id; ok = true; } }
     if (ok) { writeSave(st); Sound.coin(); applyOpts(); shopScreen(back, tab); }
   });
   $('#back').onclick = back;
@@ -2618,6 +2630,7 @@ function endGame(win) {
   if (c.mode === 'timeattack') { taEnd(win); return; }
   if (c.mode === 'conquest') { cqBattleEnd(win); return; }
   if (c.mode === 'rogue') { rogueEnd(win); return; }
+  if (typeof M2_MODES !== 'undefined' && M2_MODES.includes(c.mode)) { m2End(win); return; }
   if (c.mode === 'survival') {
     const wave = G.surv.wave, s = loadSave(), prev = s.survBest || { wave: 0, time: 0 };
     const record = wave > prev.wave || (wave === prev.wave && G.time > prev.time);
