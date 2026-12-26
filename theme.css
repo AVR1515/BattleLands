@@ -816,3 +816,6 @@ label[hidden]{display:none!important}
 
 /* Versión */
 .verTag{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px*var(--ui,1));font:700 12px Georgia,serif;color:#e2c06acc;text-shadow:0 1px 2px #000;z-index:5;pointer-events:none;letter-spacing:.5px}
+
+/* Tienda con varias mejoras: la lista se desplaza */
+.shop{max-height:min(52vh,calc(100vh - 260px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 4px 2px 2px}

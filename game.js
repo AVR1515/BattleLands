@@ -2,9 +2,9 @@
 /* BattleLands — estrategia casual en tiempo real. JS puro, sin dependencias. */
 
 // ───────────────────────── Datos ─────────────────────────
-function viewW() { return Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0); }
+function viewW() { return Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0, (document.getElementById('app') || {}).clientWidth || 0); }
 function viewH() { // alto real visible: en iPad (PWA) innerHeight a veces es menor que la pantalla y deja una franja sin usar abajo
-  const vv = window.visualViewport; return Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0, vv ? Math.round(vv.height + vv.offsetTop) : 0);
+  const vv = window.visualViewport; return Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0, (document.getElementById('app') || {}).clientHeight || 0, vv ? Math.round(vv.height + vv.offsetTop) : 0);
 }
 let W = 1000, H = 640; // el ancho del mundo se adapta a la proporción de la ventana (al empezar cada partida)
 function fitWorld() { // ancho del mundo = proporción de la ventana (en táctil sin mínimos)
@@ -16,7 +16,7 @@ function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
 }
-const VERSION = '1.9.2'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
+const VERSION = '1.10.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
 const TYPES = {
@@ -286,6 +286,9 @@ function newGame(cfg) {
   G.haste = 0; G.spCd = {}; G.casting = null;
   G.bonus = cfg.bonus || null; G.spDisc = 1;
   if (cfg.relics) { const R = relicFx(cfg.relics); G.bonus = R.bonus; G.mods.speed *= R.speed; G.mods.str *= R.str; G.spDisc = R.spell; if (R.start > 1) for (const n of G.nodes) if (n.owner === 1) n.troops = Math.round(n.troops * R.start); }
+  if (!G.duel && !G.puzzle && cfg.mode !== 'tutorial' && !cfg.demo && (sv.prodLv || sv.defLv || sv.guardLv || sv.spellLv)) { // mejoras de la tienda
+    G.bonus = Object.assign({ gold: 0, prod: 0, def: 0, troops: 0 }, G.bonus); G.bonus.prod += 0.05 * (sv.prodLv || 0); G.bonus.def += 0.05 * (sv.defLv || 0); G.bonus.troops += 3 * (sv.guardLv || 0); G.spDisc *= 1 - 0.08 * (sv.spellLv || 0);
+  }
   G.prodMul = cfg.prodMul || 1; G.events = cfg.events ? { next: 28 + Math.random() * 10, warn: null } : null; G.fog = !!cfg.fog; G.plague = null; G.storm = 0;
   G.rules = cfg.rules || null; if (G.rules && G.rules.limited) for (const o in G.owners) G.owners[o].reserve = G.rules.limited; // reglas extra de los modos avanzados; null = Modo Original (idéntico al juego de referencia)
   if (G.bonus) { // bonos permanentes de las regiones conquistadas
@@ -1428,7 +1431,7 @@ function tutCheck() {
 
 // ───────────────────────── Persistencia ─────────────────────────
 const SAVE_KEY = 'battlelands.save.v1';
-const SAVE_DEF = { unlocked: 1, stars: {}, gold: 150, speedLv: 0, strLv: 0, cUnlocked: 1, cStars: {}, cBest: {} };
+const SAVE_DEF = { unlocked: 1, stars: {}, gold: 150, speedLv: 0, strLv: 0, prodLv: 0, defLv: 0, guardLv: 0, spellLv: 0, cUnlocked: 1, cStars: {}, cBest: {} };
 function loadSave() { try { return Object.assign({}, SAVE_DEF, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { return Object.assign({}, SAVE_DEF); } }
 const wallet = () => loadSave().gold;
 function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* ignorar */ } }
@@ -2046,9 +2049,13 @@ function helpPage(tab = 'Básico') {
   scr.querySelectorAll('canvas[data-t]').forEach((cv) => { try { cv.getContext('2d').drawImage(Art.sprite(cv.dataset.t, 1, 3), 0, 0, 120, 120); } catch (e) { /* sin sprites */ } });
   $('#back').onclick = menuScreen;
 }
-const SHOP = [
-  { key: 'speedLv', icon: 'speed', name: 'Velocidad de tropas', desc: '+12% de velocidad por nivel', costs: [120, 260, 520] },
-  { key: 'strLv',   icon: 'sword', name: 'Fuerza de tropas',    desc: '+10% de fuerza por nivel',   costs: [150, 320, 640] },
+const SHOP = [ // mejoras permanentes: se compran con oro y se aplican en todas las partidas (excepto duelo local, puzles y tutorial las de producción/defensa/guardia)
+  { key: 'speedLv', icon: 'speed', name: 'Velocidad de tropas', desc: '+12% de velocidad por nivel', costs: [120, 260, 520, 950, 1700] },
+  { key: 'strLv',   icon: 'sword', name: 'Fuerza de tropas',    desc: '+10% de fuerza por nivel',   costs: [150, 320, 640, 1100, 1900] },
+  { key: 'prodLv',  icon: 'up',    name: 'Reclutamiento',       desc: '+5% de producción de soldados por nivel', costs: [200, 420, 800, 1400, 2300] },
+  { key: 'defLv',   icon: 'castle', name: 'Murallas de piedra', desc: '+5% de defensa de tus edificios por nivel', costs: [250, 520, 950, 1600] },
+  { key: 'guardLv', icon: 'trophy', name: 'Guardia de honor',   desc: '+3 soldados en tu fortaleza al empezar, por nivel', costs: [180, 380, 700, 1200] },
+  { key: 'spellLv', icon: 'bolt',  name: 'Maestro de hechizos', desc: '-8% al costo de los hechizos por nivel', costs: [200, 420, 800, 1400] },
 ];
 function shopScreen(back) {
   const s = loadSave();
@@ -2557,10 +2564,10 @@ function endGame(win) {
       s.cStars[c.index] = Math.max(s.cStars[c.index] || 0, stars);
       s.cBest = s.cBest || {}; { const k = c.index + '_' + c.diff, t = Math.round(G.time); if (!s.cBest[k] || t < s.cBest[k]) s.cBest[k] = t; }
       s.cUnlocked = Math.max(s.cUnlocked, Math.min(MISSIONS.length, c.index + 2));
-      const gain = Math.round(rewardOf(c.index, c.diff) * (0.75 + 0.25 * stars) * (first ? 1 : 0.4));
+      const gain = Math.round(rewardOf(c.index, c.diff) * (0.75 + 0.25 * stars) * (first ? 1 : 0.3));
       s.gold += gain; writeSave(s); extra += ` · +🪙${gain}`;
     }
-    if (c.mode === 'skirmish' || c.mode === 'teams') { const s = loadSave(), gain = Math.round(12 * DIFFS[c.diff].reward); s.gold += gain; writeSave(s); extra += ` · +🪙${gain}`; }
+    if (c.mode === 'skirmish' || c.mode === 'teams') { const s = loadSave(), gain = Math.round(9 * DIFFS[c.diff].reward); s.gold += gain; writeSave(s); extra += ` · +🪙${gain}`; }
     Sound.victory();
   } else Sound.defeat();
   const hasNext = win && c.mode === 'campaign' && c.index + 1 < MISSIONS.length;
