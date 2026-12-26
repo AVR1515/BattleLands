@@ -819,3 +819,7 @@ label[hidden]{display:none!important}
 
 /* Tienda con varias mejoras: la lista se desplaza */
 .shop{max-height:min(52vh,calc(100vh - 260px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 4px 2px 2px}
+
+/* iPad/iPhone (PWA): la zona del indicador de inicio no cuenta como página y quedaba una franja sin usar; la app la cubre.
+   Los botones inferiores ya se elevan con env(safe-area-inset-bottom), así que no quedan bajo la barra. */
+@media (pointer:coarse){#app{bottom:calc(-1 * env(safe-area-inset-bottom,0px))}}

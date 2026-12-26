@@ -7,6 +7,9 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.10.1 — Franja inferior en iPad (2026-12-26)
+- En pantallas táctiles la app se extiende sobre el margen del indicador de inicio (`env(safe-area-inset-bottom)`), que dejaba una franja sin usar abajo.
+
 ## v1.10.0 — Tienda ampliada y economía (2026-12-26)
 - **Tienda**: 6 mejoras permanentes con 4–5 niveles cada una (antes 2 con 3 niveles): Velocidad, Fuerza, Reclutamiento (+5 % producción/nivel), Murallas de piedra (+5 % defensa/nivel), Guardia de honor (+3 soldados en la fortaleza/nivel) y Maestro de hechizos (−8 % costo/nivel). Total ≈ 21 000 de oro. Las nuevas no se aplican en duelo local, puzles ni tutorial. La lista se desplaza.
 - **Economía**: repetir un nivel ya ganado paga 30 % (antes 40 %); la victoria en escaramuza/equipos paga 9 base (antes 12).
