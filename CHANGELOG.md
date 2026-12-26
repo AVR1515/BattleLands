@@ -7,6 +7,10 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.10.2 — Alto de la app en iPad (2026-12-26)
+- En PWA táctil, si la ventana mide entre 4 y 80 px menos que la pantalla del dispositivo, la app usa el alto de la pantalla (deja de sobrar una franja abajo).
+- El número de versión del menú muestra también `ventana / pantalla` (con * si se usó el alto de la pantalla) para diagnosticar.
+
 ## v1.10.1 — Franja inferior en iPad (2026-12-26)
 - En pantallas táctiles la app se extiende sobre el margen del indicador de inicio (`env(safe-area-inset-bottom)`), que dejaba una franja sin usar abajo.
 
