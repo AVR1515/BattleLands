@@ -1570,7 +1570,7 @@ function optionsScreen(back) {
       ${sg('speed', 'Velocidad inicial', seg('speed', [[1, 'x1'], [2, 'x2'], [3, 'x3']]))}
       <h4>Aplicación</h4>
       ${sg('star', 'Versión', `<span class="seg on" id="oVer">v${VERSION}</span>`)}
-      ${sg('full', 'Ventana', `<span class="seg on" id="oWin">${viewW()}×${viewH()} · pantalla ${window.screen.width}×${window.screen.height} · abajo ${(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px)'; document.body.appendChild(d); const v = d.offsetHeight; d.remove(); return v; })()}px</span>`)}
+      ${sg('full', 'Ventana', `<span class="seg on" id="oWin">${viewW()}×${viewH()} · pantalla ${SCR0.w}×${SCR0.h} · abajo ${(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px)'; document.body.appendChild(d); const v = d.offsetHeight; d.remove(); return v; })()}px</span>`)}
       ${sg('reload', 'Actualización', `<button class="seg" id="oReload">Buscar actualización</button>`)}
       ${sg('full', 'Pantalla', `<button class="seg" id="oFull">Pantalla completa</button>`)}
     </div>
