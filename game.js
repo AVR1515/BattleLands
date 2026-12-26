@@ -17,7 +17,8 @@ function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
 }
-const VERSION = '1.11.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
+const VERSION = '1.12.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
+const GOLD_RATE = 0.5, GOLD_CAP = 150; // oro por segundo de partida y máximo por partida (sin contar minas)
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
 const TYPES = {
@@ -290,6 +291,11 @@ function newGame(cfg) {
   if (!G.duel && !G.puzzle && cfg.mode !== 'tutorial' && !cfg.demo && (sv.prodLv || sv.defLv || sv.guardLv || sv.spellLv)) { // mejoras de la tienda
     G.bonus = Object.assign({ gold: 0, prod: 0, def: 0, troops: 0 }, G.bonus); G.bonus.prod += 0.05 * (sv.prodLv || 0); G.bonus.def += 0.05 * (sv.defLv || 0); G.bonus.troops += 3 * (sv.guardLv || 0); G.spDisc *= 1 - 0.08 * (sv.spellLv || 0);
   }
+  if (!G.duel && !G.puzzle && cfg.mode !== 'tutorial' && !cfg.demo) { // provisiones de la tienda: cada una dura varias batallas
+    const sv2 = loadSave(), pv = Object.assign({}, sv2.prov), act = [];
+    for (const p of PROVS) if ((pv[p.key] || 0) > 0) { pv[p.key]--; act.push(p.short); if (p.key === 'drums') G.mods.speed *= 1.2; if (p.key === 'arcane') G.spDisc *= 0.7; if (p.key === 'recruits') { G.bonus = Object.assign({ gold: 0, prod: 0, def: 0, troops: 0 }, G.bonus); G.bonus.prod += 0.15; } }
+    if (act.length) { sv2.prov = pv; writeSave(sv2); const g0 = G; setTimeout(() => { if (G === g0 && !G.over) toast('Provisiones activas: ' + act.join(', ')); }, 700); }
+  }
   G.prodMul = cfg.prodMul || 1; G.events = cfg.events ? { next: 28 + Math.random() * 10, warn: null } : null; G.fog = !!cfg.fog; G.plague = null; G.storm = 0;
   G.rules = cfg.rules || null; if (G.rules && G.rules.limited) for (const o in G.owners) G.owners[o].reserve = G.rules.limited; // reglas extra de los modos avanzados; null = Modo Original (idéntico al juego de referencia)
   if (G.bonus) { // bonos permanentes de las regiones conquistadas
@@ -499,8 +505,8 @@ function update(dt) {
   if (G.events) eventsTick(dt);
   if (G.tl && !G.over) { G.taLeft -= dt; if (G.taLeft <= 0) { G.taLeft = 0; endGame(true); } }
   if (G.haste > 0) G.haste -= dt;
-  if (!G.demo && !G.passive && !G.duel && G.cfg.mode !== 'tutorial' && G.cfg.mode !== 'conquest') { // como en el original: +1 de oro por segundo de partida
-    G.goldAcc = (G.goldAcc || 0) + dt;
+  if (!G.demo && !G.passive && !G.duel && G.cfg.mode !== 'tutorial' && G.cfg.mode !== 'conquest' && (G.earned || 0) < GOLD_CAP) { // oro por segundo de partida, con tope por partida (evita acumular oro dejando la partida abierta)
+    G.goldAcc = (G.goldAcc || 0) + dt * GOLD_RATE;
     if (G.goldAcc >= 1) { const k = Math.floor(G.goldAcc); G.goldAcc -= k; G.earned = (G.earned || 0) + k; const s = loadSave(); s.gold += k; writeSave(s); }
   }
   for (const k in G.spCd) if (G.spCd[k] > 0) G.spCd[k] -= dt;
@@ -1423,7 +1429,7 @@ function tutCheck() {
 
 // ───────────────────────── Persistencia ─────────────────────────
 const SAVE_KEY = 'battlelands.save.v1';
-const SAVE_DEF = { unlocked: 1, stars: {}, gold: 150, speedLv: 0, strLv: 0, prodLv: 0, defLv: 0, guardLv: 0, spellLv: 0, cUnlocked: 1, cStars: {}, cBest: {} };
+const SAVE_DEF = { unlocked: 1, stars: {}, gold: 150, prov: {}, skins: [], skin: 'azul', speedLv: 0, strLv: 0, prodLv: 0, defLv: 0, guardLv: 0, spellLv: 0, cUnlocked: 1, cStars: {}, cBest: {} };
 function loadSave() { try { return Object.assign({}, SAVE_DEF, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { return Object.assign({}, SAVE_DEF); } }
 const wallet = () => loadSave().gold;
 function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* ignorar */ } }
@@ -1542,7 +1548,8 @@ const QUALITY = { auto: { cap: 1.3, fixed: false }, alta: { cap: 2, fixed: true 
 function saveOpts() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); } catch (e) { /* ignorar */ } }
 const PAL_NORMAL = OWNER_COLOR.slice(), PAL_CB = ['#b9a98a', '#0072B2', '#E69F00', '#56B4E9', '#F0E442', '#CC79A7', '#009E73', '#D55E00']; // Okabe-Ito: distinguible con daltonismo
 function applyOpts() {
-  const pal = OPTS.cb ? PAL_CB : PAL_NORMAL;
+  const pal = (OPTS.cb ? PAL_CB : PAL_NORMAL).slice(), sk = SKINS.find((x) => x.id === loadSave().skin);
+  if (!OPTS.cb && sk) pal[1] = sk.color; // estandarte elegido en la tienda
   if (OWNER_COLOR[1] !== pal[1]) { pal.forEach((c, i) => { OWNER_COLOR[i] = c; ROOF[i] = c; }); if (Art.sprites) for (const k of Object.keys(Art.sprites)) delete Art.sprites[k]; }
   Sound.vol = OPTS.vol; Sound.mvol = OPTS.music; Sound.svol = OPTS.sfx; Sound.apply();
   const q = QUALITY[OPTS.quality] || QUALITY.auto;
@@ -2049,21 +2056,44 @@ const SHOP = [ // mejoras permanentes: se compran con oro y se aplican en todas 
   { key: 'guardLv', icon: 'trophy', name: 'Guardia de honor',   desc: '+3 soldados en tu fortaleza al empezar, por nivel', costs: [180, 380, 700, 1200] },
   { key: 'spellLv', icon: 'bolt',  name: 'Maestro de hechizos', desc: '-8% al costo de los hechizos por nivel', costs: [200, 420, 800, 1400] },
 ];
-function shopScreen(back) {
-  const s = loadSave();
-  const LB = back === menuScreen;
-  screen((LB ? (x) => LP('shop', x) : (x) => x)(`<div class="gscr"><div class="gBanner"><i></i><h3>TIENDA</h3><i></i></div>
-    <div class="gChip"><i class="coin"></i><b>${s.gold}</b></div><div class="shop">${SHOP.map((it) => {
-    const lv = s[it.key] || 0, max = lv >= it.costs.length;
+const PROVS = [ // consumibles: se compran en lotes de 5 batallas (máx. 15) y se gastan al empezar cada partida
+  { key: 'drums',    icon: 'speed', name: 'Tambores de guerra', short: 'tambores', desc: '+20% de velocidad de tropas', cost: 120 },
+  { key: 'arcane',   icon: 'bolt',  name: 'Pergaminos arcanos', short: 'pergaminos', desc: '-30% al costo de los hechizos', cost: 150 },
+  { key: 'recruits', icon: 'up',    name: 'Reclutas de refresco', short: 'reclutas', desc: '+15% de producción de soldados', cost: 140 },
+];
+const SKINS = [ // estandartes: solo cambian el color de tu reino
+  { id: 'azul',   name: 'Azul real', color: '#3b7dd8', cost: 0 },
+  { id: 'dorado', name: 'Dorado', color: '#e0b020', cost: 400 },
+  { id: 'onix',   name: 'Ónix', color: '#4a4a5a', cost: 400 },
+  { id: 'marfil', name: 'Marfil', color: '#e6e0cc', cost: 400 },
+];
+function shopScreen(back, tab = 'Mejoras') {
+  const s = loadSave(), LB = back === menuScreen, tabs = ['Mejoras', 'Provisiones', 'Estandartes'];
+  const upg = (it) => { const lv = s[it.key] || 0, max = lv >= it.costs.length;
     return `<div class="shopitem"><span class="si">${ico(it.icon)}</span><div class="sbody"><b>${it.name}</b><small>${it.desc}</small><div class="pips">${it.costs.map((_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</div></div>
-      <button class="buy" data-k="${it.key}" ${max || s.gold < it.costs[lv] ? 'disabled' : ''}>${max ? 'MÁX.' : `<i class="coin"></i>${it.costs[lv]}`}</button></div>`;
-  }).join('')}</div>
-    <p class="sub">Los hechizos (${ico('eye', 'tiny')} ${ico('meteor', 'tiny')} ${ico('bolt', 'tiny')}) se pagan con oro al usarlos durante la partida.</p>
+      <button class="buy" data-k="${it.key}" ${max || s.gold < it.costs[lv] ? 'disabled' : ''}>${max ? 'MÁX.' : `<i class="coin"></i>${it.costs[lv]}`}</button></div>`; };
+  const prv = (p) => { const n = (s.prov || {})[p.key] || 0;
+    return `<div class="shopitem"><span class="si">${ico(p.icon)}</span><div class="sbody"><b>${p.name}</b><small>${p.desc}</small><small>Quedan: <b>${n}</b> batalla${n === 1 ? '' : 's'}</small></div>
+      <button class="buy" data-p="${p.key}" ${n >= 15 || s.gold < p.cost ? 'disabled' : ''}>${n >= 15 ? 'LLENO' : `+5 <i class="coin"></i>${p.cost}`}</button></div>`; };
+  const skn = (k) => { const own = !k.cost || (s.skins || []).includes(k.id), cur = (s.skin || 'azul') === k.id;
+    return `<div class="shopitem"><span class="si"><i style="display:block;width:36px;height:36px;border-radius:50%;border:3px solid #120a03;background:radial-gradient(circle at 35% 30%,#fff9,${k.color} 60%)"></i></span><div class="sbody"><b>${k.name}</b><small>${own ? (cur ? 'En uso' : 'Desbloqueado') : 'Color de tu reino en las partidas'}</small></div>
+      <button class="buy" data-s="${k.id}" ${cur || (!own && s.gold < k.cost) ? 'disabled' : ''}>${cur ? 'EN USO' : own ? 'USAR' : `<i class="coin"></i>${k.cost}`}</button></div>`; };
+  const body = tab === 'Provisiones' ? PROVS.map(prv).join('') : tab === 'Estandartes' ? SKINS.map(skn).join('') : SHOP.map(upg).join('');
+  const sub = tab === 'Provisiones' ? 'Se gastan una por batalla (no en duelo, puzles ni tutorial). Ideales para los niveles difíciles.' : tab === 'Estandartes' ? 'Cambian el color de tu reino; no afectan al juego. No se ven con el modo daltónico activado.' : `Los hechizos (${ico('eye', 'tiny')} ${ico('meteor', 'tiny')} ${ico('bolt', 'tiny')}) se pagan con oro al usarlos durante la partida.`;
+  screen((LB ? (x) => LP('shop', x) : (x) => x)(`<div class="gscr"><div class="gBanner"><i></i><h3>TIENDA</h3><i></i></div>
+    <div class="gChip"><i class="coin"></i><b>${s.gold}</b></div>
+    <div class="tabs">${tabs.map((k) => `<button class="tab${k === tab ? ' on' : ''}" data-t="${k}">${k}</button>`).join('')}</div>
+    <div class="shop">${body}</div>
+    <p class="sub">${sub}</p>
     <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`));
   if (LB) { lbWire(); $('#mShop').onclick = () => shopScreen(menuScreen); }
+  scr.querySelectorAll('.tabs .tab').forEach((b) => b.onclick = () => shopScreen(back, b.dataset.t));
   scr.querySelectorAll('.shopitem button').forEach((b) => b.onclick = () => {
-    const it = SHOP.find((x) => x.key === b.dataset.k), st = loadSave(), lv = st[it.key] || 0;
-    if (lv < it.costs.length && st.gold >= it.costs[lv]) { st.gold -= it.costs[lv]; st[it.key] = lv + 1; writeSave(st); Sound.coin(); shopScreen(back); }
+    const st = loadSave(); let ok = false;
+    if (b.dataset.k) { const it = SHOP.find((x) => x.key === b.dataset.k), lv = st[it.key] || 0; if (lv < it.costs.length && st.gold >= it.costs[lv]) { st.gold -= it.costs[lv]; st[it.key] = lv + 1; ok = true; } }
+    else if (b.dataset.p) { const p = PROVS.find((x) => x.key === b.dataset.p); st.prov = Object.assign({}, st.prov); if ((st.prov[p.key] || 0) < 15 && st.gold >= p.cost) { st.gold -= p.cost; st.prov[p.key] = Math.min(15, (st.prov[p.key] || 0) + 5); ok = true; } }
+    else if (b.dataset.s) { const k = SKINS.find((x) => x.id === b.dataset.s), own = !k.cost || (st.skins || []).includes(k.id); if (own) { st.skin = k.id; ok = true; } else if (st.gold >= k.cost) { st.gold -= k.cost; st.skins = (st.skins || []).concat(k.id); st.skin = k.id; ok = true; } }
+    if (ok) { writeSave(st); Sound.coin(); applyOpts(); shopScreen(back, tab); }
   });
   $('#back').onclick = back;
 }
@@ -2618,7 +2648,7 @@ function frame(now) {
   }
   if (G) {
     hudT += dt;
-    if (hudT > 0.2) { hudT = 0; if (G && !G.demo) Sound.setIntensity(Math.min(1, G.armies.length / 10 + G.nodes.filter((n) => n.fight > 0).length * 0.25)); $('#gold').textContent = wallet(); $('#income').textContent = G.earned ? '+' + (1 + (G.rate || 0)).toFixed(G.rate ? 1 : 0) + '/s' : ''; $('#clock').textContent = fmtTime(G.time); updatePower(); updateModeInfo(); updateInfo(); }
+    if (hudT > 0.2) { hudT = 0; if (G && !G.demo) Sound.setIntensity(Math.min(1, G.armies.length / 10 + G.nodes.filter((n) => n.fight > 0).length * 0.25)); $('#gold').textContent = wallet(); $('#income').textContent = G.earned ? (() => { const r = ((G.earned || 0) < GOLD_CAP ? GOLD_RATE : 0) + (G.rate || 0); return r ? '+' + r.toFixed(r % 1 ? 1 : 0) + '/s' : 'tope'; })() : ''; $('#clock').textContent = fmtTime(G.time); updatePower(); updateModeInfo(); updateInfo(); }
     tutCheck(); render(); applyShake();
   }
   requestAnimationFrame(frame);

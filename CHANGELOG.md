@@ -7,6 +7,12 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.12.0 — Economía rebalanceada y tienda en 3 pestañas (2026-12-26)
+- **Menos oro fácil**: el oro por segundo de partida baja de +1/s a **+0,5/s** y tiene **tope de 150 por partida** (el HUD muestra «tope» al llegar). Las minas siguen sumando aparte.
+- **Provisiones** (gasto que se repite): Tambores de guerra (+20 % velocidad), Pergaminos arcanos (−30 % costo de hechizos) y Reclutas de refresco (+15 % producción). Cada compra da 5 batallas (máx. 15); se gastan una por partida, salvo en duelo, puzles y tutorial.
+- **Estandartes** (cosmético permanente): Dorado, Ónix y Marfil (400 de oro cada uno) cambian el color de tu reino; no se usan con el modo daltónico.
+- La Tienda tiene ahora pestañas: Mejoras, Provisiones y Estandartes.
+
 ## v1.11.0 — Mapa extendido sin efecto espejo (2026-12-26)
 - **Terreno nuevo alrededor del mapa**: en los mapas normales se genera un margen de 100 unidades por cada lado (ríos, lagos, árboles y rocas propios, no un reflejo). Al mover la cámara hacia una esquina se sigue viendo mapa distinto; el límite de movimiento no cambia. (`Art.pad`; los edificios quedan desplazados dentro del lienzo de terreno; Guerra Mundial no cambia.)
 - Se dibuja solo la parte visible del terreno y alineada a píxeles enteros para mantener los fotogramas por segundo.

@@ -40,9 +40,11 @@ Los valores salen de `game.js` (tablas `TYPES`, `DIFFS`, `SHOP`, `SPELLS`, `WORL
 Teniente / Coronel / General **[CONFIRMADO: nombres]**. Multiplicador de oro por victoria: ×1 / ×1.6 / ×2.4 **[ESTIMADO: "más oro en dificultad alta" confirmado]**. La IA cambia en: tiempo entre decisiones, margen de superioridad exigido, reserva defensiva, periodo de gracia inicial. **[PROPIO]**
 
 ## 6. Economía y tienda
-- Oro solo se gana al terminar niveles: `round((20 + 4·índice) × multiplicador)` × `(0.75 + 0.25·estrellas)`; repetir un nivel ya ganado paga 30 %. **[ESTIMADO]**
+- Oro por segundo de partida: +0,5/s con tope de 150 por partida (`GOLD_RATE`, `GOLD_CAP`); minas aparte.
+- Oro al terminar niveles: `round((20 + 4·índice) × multiplicador)` × `(0.75 + 0.25·estrellas)`; repetir un nivel ya ganado paga 30 %. **[ESTIMADO]**
 - Oro inicial 150. **[PROPIO]**
 - Tienda (`SHOP`): Velocidad (+12 %/nivel, 5 niv.), Fuerza (+10 %, 5), Reclutamiento (+5 % producción, 5), Murallas de piedra (+5 % defensa, 4), Guardia de honor (+3 soldados iniciales, 4), Maestro de hechizos (−8 % costo, 4). ≈21 000 de oro en total. **[CONFIRMADO: existen mejoras de velocidad/fuerza]** **[ESTIMADO: valores]**
+- Provisiones (`PROVS`): consumibles de 5 batallas (tambores +20 % velocidad, pergaminos −30 % hechizos, reclutas +15 % producción). Estandartes (`SKINS`): colores de reino cosméticos, 400 de oro.
 - Hechizos (`SPELLS`), enfriamiento 15 s: Ojo maligno 60 (edificio enemigo pierde la mitad), Meteorito 100 (daña zona), Frenesí 50 (producción ×2 durante 20 s). **[CONFIRMADO: existen hechizos/artefactos, "evil eye"]** **[ESTIMADO: efectos y costos]**
 - Original: se podían desbloquear mundos con oro/diamantes. BattleLands: se desbloquean por progreso, sin pago. **[PROPIO]**
 
