@@ -3,14 +3,8 @@
 
 // ───────────────────────── Datos ─────────────────────────
 function viewW() { return Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0, (document.getElementById('app') || {}).clientWidth || 0); }
-let appFromScreen = false; // true si el alto de la app se tomó de la pantalla del dispositivo (la ventana del navegador mide menos y deja una franja abajo)
 function viewH() { // alto real visible: en iPad (PWA) innerHeight a veces es menor que la pantalla y deja una franja sin usar abajo
-  const vv = window.visualViewport; let h = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0, (() => { const a = document.getElementById('app'); return a && !a.style.height ? a.clientHeight : 0; })(), vv ? Math.round(vv.height + vv.offsetTop) : 0);
-  appFromScreen = false;
-  if (matchMedia('(pointer: coarse)').matches && (navigator.standalone || matchMedia('(display-mode: standalone)').matches) && window.SCR0) {
-    const land = (window.innerWidth || 0) > (window.innerHeight || 0), sh = land ? Math.min(SCR0.w, SCR0.h) : Math.max(SCR0.w, SCR0.h);
-    if (sh - h >= 4 && sh - h <= 80) { h = sh; appFromScreen = true; }
-  }
+  const vv = window.visualViewport; let h = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0, (document.getElementById('app') || {}).clientHeight || 0, vv ? Math.round(vv.height + vv.offsetTop) : 0);
   return h;
 }
 let W = 1000, H = 640; // el ancho del mundo se adapta a la proporción de la ventana (al empezar cada partida)
@@ -23,7 +17,7 @@ function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
 }
-const VERSION = '1.10.2'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
+const VERSION = '1.11.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
 const TYPES = {
@@ -780,7 +774,6 @@ function zoomAt(f, sx, sy) { // sx, sy: posición en píxeles CSS dentro del lie
   cam.z = Math.max(b.minZ, Math.min(b.maxZ, cam.z * f)); cam.x = wx - sx / cam.z; cam.y = wy - sy / cam.z; clampCam();
 }
 function resize() {
-  { const vh0 = viewH(), ap = document.getElementById('app'); if (appFromScreen) { ap.style.top = '0'; ap.style.bottom = 'auto'; ap.style.height = vh0 + 'px'; } else { ap.style.top = ap.style.bottom = ap.style.height = ''; } }
   if (isWorld()) { // el lienzo ocupa toda la ventana; el mapa se mueve con la cámara
     const vw = viewW(), vh = viewH(), kk = Math.min(window.devicePixelRatio || 1, Q.cap);
     scale = 1; cv.style.width = vw + 'px'; cv.style.height = vh + 'px'; cv.width = Math.round(vw * kk); cv.height = Math.round(vh * kk); cv._k = kk;
@@ -1077,16 +1070,7 @@ function render() {
   const setW = () => c.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
   Art.cam = { s: k, x: cam.x, y: cam.y, vw: vwu, vh: vhu };
   if (!wm) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0c1410'; c.fillRect(0, 0, cv.width, cv.height); }
-  if (!wm && (cam.x < 0 || cam.y < 0 || cam.x + vwu > W || cam.y + vhu > H) && Art.base) { // margen: el terreno se refleja y se oscurece un poco, para que siempre se vea mapa aunque no se pueda ir más allá
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0c1410'; c.fillRect(0, 0, cv.width, cv.height);
-    for (let ix = -1; ix <= 1; ix++) for (let iy = -1; iy <= 1; iy++) {
-      if (!ix && !iy) continue; const x0 = ix < 0 ? -W : ix > 0 ? W : 0, y0 = iy < 0 ? -H : iy > 0 ? H : 0;
-      if (x0 + W < vx0 || x0 > vx0 + vwu || y0 + H < vy0 || y0 > vy0 + vhu) continue;
-      setW(); c.translate(ix ? (ix < 0 ? 0 : 2 * W) : 0, iy ? (iy < 0 ? 0 : 2 * H) : 0); c.scale(ix ? -1 : 1, iy ? -1 : 1);
-      c.drawImage(Art.base, 0, 0, W, H);
-    }
-  }
-  Art.drawBase(c, t, W, H, Q.low); Art.drawFalls(c, t);
+  { const ap = 2 * (Art.pad || 0); Art.drawBase(c, t, W + ap, H + ap, Q.low); } Art.drawFalls(c, t);
   setW();
   c.imageSmoothingEnabled = true;
   // Alcance de las torres: el único círculo del mapa
@@ -1168,7 +1152,7 @@ function render() {
     drawLabel(c, n, n.x, n.y + 31 + (n.wall ? 24 : 0));
   }
   if (!Q.low) { // clima y nubes: se desactivan en calidad baja
-    Art.drawAmbient(c, performance.now() / 1000, W, H); setW();
+    Art.drawAmbient(c, performance.now() / 1000, W + 2 * (Art.pad || 0), H + 2 * (Art.pad || 0)); setW();
     const tt = performance.now() / 1000; c.fillStyle = 'rgba(0,25,50,0.09)';
     for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(((tt * 7 + i * 420) % (W + 500)) - 250, 130 + i * 190, 150, 52, 0, 0, 7); c.fill(); }
   }
@@ -1525,7 +1509,7 @@ function menuScreen() {
   const RANKS = [[0, 'Escudero'], [6, 'Soldado'], [15, 'Capitán'], [30, 'Comandante'], [50, 'General'], [80, 'Rey']], rank = RANKS.filter((r) => stars >= r[0]).pop()[1];
   const lvl = Math.max(1, (sv.unlocked || 1) + Math.floor(stars / 4)), tro = Object.keys(sv.tro || {}).length;
   const pct = Math.min(1, (stars % 4) / 4 + 0.04);
-  screen(`<div class="lobby"><span class="verTag" id="verTag">v${VERSION} · ${viewW()}×${viewH()}${appFromScreen ? '*' : ''} / ${window.SCR0 ? SCR0.w + '×' + SCR0.h : ''}</span>
+  screen(`<div class="lobby"><span class="verTag" id="verTag">v${VERSION}</span>
     ${lbTopHtml('play', sv, rank, lvl)}
     <div class="lbLeft">
       <button class="lbNews" id="mTut"><span class="lbNewsTxt"><small>${sv.tutDone ? 'Repasar' : 'Primeros pasos'}</small>Aprende a jugar</span></button>

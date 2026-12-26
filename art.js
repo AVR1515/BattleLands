@@ -115,13 +115,20 @@ const BIOMES = {
 const Art = {
   K: 1, water: null, land: null, md: null, mw: 0, sprites: {},
 
+  pad: 0, // margen de terreno generado alrededor del mapa jugable (unidades de mundo): se puede mover la cámara más allá del borde y se sigue viendo terreno nuevo, no un reflejo
   isLand(x, y) {
-    const px = Math.round(x * this.K), py = Math.round(y * this.K);
+    const px = Math.round((x + this.pad) * this.K), py = Math.round((y + this.pad) * this.K);
     if (px < 0 || py < 0 || px >= this.mw || py >= this.mh) return false;
     return this.md[(py * this.mw + px) * 4 + 3] > 128;
   },
 
-  build(G, k, W, H) {
+  build(G, k, W, H) { // genera el terreno del mapa jugable más un margen (PAD) por cada lado; los edificios quedan desplazados (PAD, PAD) dentro del lienzo de terreno
+    const P = G.cfg.world ? 0 : 100; this.pad = 0;
+    if (!P) return this._build(G, k, W, H);
+    const G2 = Object.create(G); G2.nodes = G.nodes.map((n) => ({ ...n, x: n.x + P, y: n.y + P })); if (G.sea) G2.sea = { ...G.sea, d0: G.sea.d0 + P };
+    this._build(G2, k, W + 2 * P, H + 2 * P); this.pad = P;
+  },
+  _build(G, k, W, H) {
     this.K = k; this.sprites = {}; this.treeSp = {}; this.treeList = [];
     const AF = G.cfg.world ? Math.min(3, (W * H) / 640000 * 0.5) : 1; // en el mundo enorme hay más decoración
     const w = Math.round(W * k), h = Math.round(H * k); this.mw = w; this.mh = h;
@@ -320,10 +327,17 @@ const Art = {
   },
   // Cámara (Guerra Mundial): this.cam = { s, x, y } → s píxeles de lienzo por unidad de mundo, esquina superior izquierda de la vista
   cam: null,
-  px(c) { if (!this.cam) c.setTransform(1, 0, 0, 1, 0, 0); else { const { s, x, y } = this.cam, f = s / this.K; c.setTransform(f, 0, 0, f, -x * s, -y * s); } },
-  wd(c) { if (!this.cam) c.setTransform(this.K, 0, 0, this.K, 0, 0); else { const { s, x, y } = this.cam; c.setTransform(s, 0, 0, s, -x * s, -y * s); } },
+  px(c) { const p = this.pad || 0; if (!this.cam) c.setTransform(1, 0, 0, 1, -p * this.K, -p * this.K); else { const { s, x, y } = this.cam, f = s / this.K; c.setTransform(f, 0, 0, f, -(x + p) * s, -(y + p) * s); } },
+  wd(c) { const p = this.pad || 0; if (!this.cam) c.setTransform(this.K, 0, 0, this.K, -p * this.K, -p * this.K); else { const { s, x, y } = this.cam; c.setTransform(s, 0, 0, s, -(x + p) * s, -(y + p) * s); } },
+  blit(c, img) { // dibuja solo la parte visible de la capa (el terreno incluye un margen y es mayor que la pantalla)
+    this.px(c); const cm = this.cam;
+    if (!cm) { c.drawImage(img, 0, 0); return; }
+    const K = this.K, p = this.pad || 0, sx = Math.max(0, Math.floor((cm.x + p) * K) - 2), sy = Math.max(0, Math.floor((cm.y + p) * K) - 2);
+    const sw = Math.min(img.width - sx, Math.ceil(cm.vw * K) + 6), sh = Math.min(img.height - sy, Math.ceil(cm.vh * K) + 6);
+    if (sw > 0 && sh > 0) { const m = c.getTransform(); c.setTransform(m.a, 0, 0, m.d, Math.round(m.e), Math.round(m.f)); c.drawImage(img, sx, sy, sw, sh, sx, sy, sw, sh); } // traslación entera: el dibujado 1:1 es mucho más rápido
+  },
   drawBase(c, t, W, H, low) {
-    this.px(c); c.drawImage(this.base, 0, 0);
+    this.blit(c, this.base);
     this.wd(c); c.save(); c.clip(this.riverClip);
     c.lineWidth = 2; c.lineCap = 'round';
     const nw = this.isl ? (low ? 22 : 70) : low ? 10 : 30;
@@ -337,7 +351,7 @@ const Art = {
       for (const l of this.boatLines || []) { const x = (((t * 9 * l.dir + l.ph * W) % (W + 160)) + W + 160) % (W + 160) - 80; this.drawBoat(c, x, l.y, l.dir, l.c, t); }
     }
     c.restore();
-    if (this.top) { this.px(c); c.drawImage(this.top, 0, 0); }
+    if (this.top) this.blit(c, this.top);
     this.drawTrees(c, t, low);
   },
 
@@ -379,14 +393,14 @@ const Art = {
     if (p.fruit) for (let i = 0; i < (big ? 7 : 3); i++) { const l = lobes[(rnd() * lobes.length) | 0]; c.fillStyle = i % 2 ? '#ffb22e' : '#ff6b3a'; c.strokeStyle = '#5a2a08'; c.lineWidth = 0.7; c.beginPath(); c.arc(l.x + (rnd() - 0.5) * l.r, l.y + rnd() * l.r * 0.6, 2.6 * s, 0, 7); c.fill(); c.stroke(); }
   },
   drawTrees(c, t, low) {
-    const K = this.K, list = this.treeList || [];
+    const K = this.K, list = this.treeList || [], pd = this.pad || 0;
     const cm = this.cam, vx0 = cm ? cm.x - 60 : -1e9, vx1 = cm ? cm.x + cm.vw + 60 : 1e9, vy0 = cm ? cm.y : -1e9, vy1 = cm ? cm.y + cm.vh + 160 : 1e9;
     for (const p of list) {
-      if (p.x < vx0 || p.x > vx1 || p.y < vy0 || p.y > vy1) continue;
+      if (p.x - pd < vx0 || p.x - pd > vx1 || p.y - pd < vy0 || p.y - pd > vy1) continue;
       const sp = p._sp || (p._sp = this.treeSprite(p));
       const amp = p.t === 'palm' ? 0.05 : p.t === 'pine' ? 0.022 : 0.032;
       const sw = low ? 0 : (Math.sin(t * 1.15 + p.x * 0.011 + p.y * 0.017) * 0.6 + Math.sin(t * 2.4 + p.x * 0.031) * 0.25) * amp;
-      if (cm) c.setTransform(cm.s, 0, -sw * cm.s, cm.s, (p.x - cm.x) * cm.s, (p.y - cm.y) * cm.s); else c.setTransform(K, 0, -sw * K, K, p.x * K, p.y * K);
+      if (cm) c.setTransform(cm.s, 0, -sw * cm.s, cm.s, (p.x - pd - cm.x) * cm.s, (p.y - pd - cm.y) * cm.s); else c.setTransform(K, 0, -sw * K, K, (p.x - pd) * K, (p.y - pd) * K);
       c.drawImage(sp.cv, -sp.hw, -sp.up, sp.cv.width / K, sp.cv.height / K);
     }
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -756,7 +770,10 @@ const Art = {
       c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x - 10, y + f * 0.4); c.quadraticCurveTo(x - 5, y - 5 - f, x, y); c.quadraticCurveTo(x + 5, y - 5 - f, x + 10, y + f * 0.4); c.stroke();
     }
   },
-  boats(W, H) { // líneas de navegación por las zonas con más agua
+  boats(W, H) { // líneas de navegación por las zonas con más agua (en coordenadas del lienzo de terreno, que incluye el margen)
+    const p = this.pad || 0; this.pad = 0; W += 2 * p; H += 2 * p; try { this._boats(W, H); } finally { this.pad = p; }
+  },
+  _boats(W, H) {
     const ls = [];
     for (let y = 50; y < H - 40; y += 30) { let wtr = 0; for (let x = 0; x < W; x += 20) if (!this.isLand(x, y)) wtr++; ls.push({ y, f: wtr / (W / 20) }); }
     ls.sort((a, b) => b.f - a.f);

@@ -7,6 +7,11 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.11.0 — Mapa extendido sin efecto espejo (2026-12-26)
+- **Terreno nuevo alrededor del mapa**: en los mapas normales se genera un margen de 100 unidades por cada lado (ríos, lagos, árboles y rocas propios, no un reflejo). Al mover la cámara hacia una esquina se sigue viendo mapa distinto; el límite de movimiento no cambia. (`Art.pad`; los edificios quedan desplazados dentro del lienzo de terreno; Guerra Mundial no cambia.)
+- Se dibuja solo la parte visible del terreno y alineada a píxeles enteros para mantener los fotogramas por segundo.
+- Se revierten los cambios 1.10.1 y 1.10.2 sobre la franja inferior del iPad: la franja negra queda **fuera de la ventana de la app** (la zona del indicador de inicio) y empujar el contenido hacia ella cortaba el pie del menú. La línea «Ventana» de Opciones se mantiene como diagnóstico.
+
 ## v1.10.2 — Alto de la app en iPad (2026-12-26)
 - En PWA táctil, si la ventana mide entre 4 y 80 px menos que la pantalla del dispositivo, la app usa el alto de la pantalla (deja de sobrar una franja abajo).
 - El número de versión del menú muestra también `ventana / pantalla` (con * si se usó el alto de la pantalla) para diagnosticar.
