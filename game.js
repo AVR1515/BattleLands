@@ -2,9 +2,13 @@
 /* BattleLands — estrategia casual en tiempo real. JS puro, sin dependencias. */
 
 // ───────────────────────── Datos ─────────────────────────
+function viewW() { return Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0); }
+function viewH() { // alto real visible: en iPad (PWA) innerHeight a veces es menor que la pantalla y deja una franja sin usar abajo
+  const vv = window.visualViewport; return Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0, vv ? Math.round(vv.height + vv.offsetTop) : 0);
+}
 let W = 1000, H = 640; // el ancho del mundo se adapta a la proporción de la ventana (al empezar cada partida)
 function fitWorld() { // ancho del mundo = proporción de la ventana (en táctil sin mínimos)
-  const touch = matchMedia('(pointer: coarse)').matches, vw = touch ? window.innerWidth : Math.max(window.innerWidth, 900), vh = touch ? window.innerHeight : Math.max(window.innerHeight, 560);
+  const touch = matchMedia('(pointer: coarse)').matches, vw = touch ? viewW() : Math.max(viewW(), 900), vh = touch ? viewH() : Math.max(viewH(), 560);
   const sc = H / 640; W = Math.max(840 * sc, Math.min(1400 * sc, Math.round(H * vw / vh)));
 }
 function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de proporción en plena partida (p. ej. pantalla completa), el mapa se estira en horizontal para llenarla
@@ -12,7 +16,7 @@ function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
 }
-const VERSION = '1.9.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
+const VERSION = '1.9.1'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
 const TYPES = {
@@ -756,7 +760,7 @@ const WORLD_W = 2800, WORLD_H = 1800;
 const cam = { x: 0, y: 0, z: 1 }; // Guerra Mundial: cámara (z = píxeles CSS por unidad de mundo)
 const isWorld = () => !!(G && G.cfg && G.cfg.world);
 let lastScale = 0;
-const camBounds = () => (isWorld() ? { minZ: Math.max(window.innerWidth / W, window.innerHeight / H), maxZ: 1.7 } : { minZ: scale, maxZ: scale * 2.4 }); // mapas normales: zoom desde «ver todo» hasta x2,4
+const camBounds = () => (isWorld() ? { minZ: Math.max(viewW() / W, viewH() / H), maxZ: 1.7 } : { minZ: scale, maxZ: scale * 2.4 }); // mapas normales: zoom desde «ver todo» hasta x2,4
 function clampCam() { // en mapas normales se permite mover un poco más allá del borde para alcanzar edificios que quedan bajo la barra superior
   const vw = cv.clientWidth / cam.z, vh = cv.clientHeight / cam.z, m = isWorld() ? 0 : 90;
   cam.x = Math.max(-m, Math.min(Math.max(-m, W - vw + m), cam.x)); cam.y = Math.max(-m, Math.min(Math.max(-m, H - vh + m), cam.y));
@@ -767,7 +771,7 @@ function zoomAt(f, sx, sy) { // sx, sy: posición en píxeles CSS dentro del lie
 }
 function resize() {
   if (isWorld()) { // el lienzo ocupa toda la ventana; el mapa se mueve con la cámara
-    const vw = window.innerWidth, vh = window.innerHeight, kk = Math.min(window.devicePixelRatio || 1, Q.cap);
+    const vw = viewW(), vh = viewH(), kk = Math.min(window.devicePixelRatio || 1, Q.cap);
     scale = 1; cv.style.width = vw + 'px'; cv.style.height = vh + 'px'; cv.width = Math.round(vw * kk); cv.height = Math.round(vh * kk); cv._k = kk;
     const hud = $('#hud'); hud.style.width = vw + 'px'; hud.style.height = vh + 'px';
     const touch2 = matchMedia('(pointer: coarse)').matches, ui = touch2 ? 1 : Math.max(1, Math.min(1.15, Math.min(vw / 1400, vh / 820)));
@@ -779,7 +783,7 @@ function resize() {
   }
   refitWorld();
   const touch = matchMedia('(pointer: coarse)').matches; // en táctil no hay mínimos: se ajusta a la pantalla
-  const vw = touch ? window.innerWidth : Math.max(window.innerWidth, 900), vh = touch ? window.innerHeight : Math.max(window.innerHeight, 560); // ancho/alto mínimos solo en escritorio
+  const vw = touch ? viewW() : Math.max(viewW(), 900), vh = touch ? viewH() : Math.max(viewH(), 560); // ancho/alto mínimos solo en escritorio
   scale = Math.min(vw / W, vh / H);
   const dpr = window.devicePixelRatio || 1;
   cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
@@ -787,13 +791,14 @@ function resize() {
   cv.width = Math.round(W * kk); cv.height = Math.round(H * kk);
   cv._k = cv.width / W;
   const hud = $('#hud'); hud.style.width = W * scale + 'px'; hud.style.height = H * scale + 'px';
-  const touch2 = matchMedia('(pointer: coarse)').matches, ui = touch2 ? 1 : Math.max(1, Math.min(1.15, Math.min(window.innerWidth / 1400, window.innerHeight / 820))); // interfaz más grande en pantallas grandes
+  const touch2 = matchMedia('(pointer: coarse)').matches, ui = touch2 ? 1 : Math.max(1, Math.min(1.15, Math.min(viewW() / 1400, viewH() / 820))); // interfaz más grande en pantallas grandes
   { const hw = W * scale, sm = Math.max(0.72, Math.min(1, hw / 1100)); document.documentElement.style.setProperty('--ui', (hw < 1100 ? sm : ui).toFixed(2)); } fitPin(); // pantallas pequeñas: se reduce toda la interfaz en vez de recolocarla
   const fs = Math.max(11, Math.min(18, 16 * scale)); hud.style.fontSize = fs + 'px'; hud.classList.toggle('narrow', W * scale < (IS_TOUCH ? 900 : 700));
   { const rel = lastScale && cam.z ? cam.z / lastScale : 1, b = camBounds(); lastScale = scale; cam.z = Math.max(b.minZ, Math.min(b.maxZ, scale * rel)); clampCam(); }
   if (G) buildBackground();
 }
 let rsT = 0;
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(resize, 150); });
 window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(resize, 150); });
 
 function buildBackground() {
@@ -1471,7 +1476,7 @@ function splashScreen(after) { // pantalla de inicio: el toque también desbloqu
 }
 function fitPin() { // si el contenido de la pantalla no cabe en la ventana, se reduce su escala hasta que quepa
   const pin = scr.firstElementChild; if (!pin || scr.classList.contains('hidden') || pin.classList.contains('lobby')) return;
-  pin.style.zoom = ''; const h = pin.getBoundingClientRect().height, avail = window.innerHeight - 24;
+  pin.style.zoom = ''; const h = pin.getBoundingClientRect().height, avail = viewH() - 24;
   if (h > avail) pin.style.zoom = Math.max(0.45, (parseFloat(getComputedStyle(pin).zoom) || 1) * avail / h);
 }
 function hideScreen() { scr.classList.add('hidden'); }

@@ -519,7 +519,7 @@ button.buy[disabled]{background:linear-gradient(#6a6a6a,#333)!important;color:#b
 /* ───── Opciones y trofeos estilo videojuego ───── */
 .gscr.wide{width:min(94vw,640px)}
 .gChip .ic{width:22px;height:22px;color:#ffd23a}
-.opts{width:100%;min-width:0!important;gap:6px!important;padding:12px 16px 14px!important;border-radius:16px!important;background:linear-gradient(#0000006a,#00000040)!important;border:3px solid #120a03!important;box-shadow:0 0 0 2.5px #e2c06a,inset 0 4px 12px #000a!important}
+.opts{max-height:min(58vh,calc(100vh - 210px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;width:100%;min-width:0!important;gap:6px!important;padding:12px 16px 14px!important;border-radius:16px!important;background:linear-gradient(#0000006a,#00000040)!important;border:3px solid #120a03!important;box-shadow:0 0 0 2.5px #e2c06a,inset 0 4px 12px #000a!important}
 .opts h4{margin:8px 0 2px;font:700 12px Georgia,serif;letter-spacing:3px;text-transform:uppercase;color:#e2c06a;border-bottom:1.5px solid #e2c06a55;padding-bottom:3px;text-align:left}
 .opts h4:first-child{margin-top:0}
 .opts .orow{display:flex;align-items:center;gap:12px;justify-content:flex-start;min-height:50px;font-size:17px;color:#f4e6c0}
@@ -595,7 +595,7 @@ button.buy[disabled]{background:linear-gradient(#6a6a6a,#333)!important;color:#b
 #tutText{font:17px/1.4 Georgia,serif;color:#f4e6c0}#tutText b{color:#ffd24a!important}
 #tutSkip{margin-top:8px;min-height:38px;padding:4px 18px;border-radius:20px;font:700 14px Georgia,serif;color:#ffe9a8;background:linear-gradient(#5a3d1c,#2a1a0a)!important;border:2.5px solid #120a03!important;box-shadow:0 0 0 2px #e2c06a77,0 3px 0 #120a03!important}
 #hud:has(#tut:not(.hidden)) #info{display:none}
-html.ovl #hud #bottom,html.ovl #hud #spells,html.ovl #hud #camUI,html.ovl #hud #pctGrp,html.ovl #hud #actGrp,html.ovl #hud #info{visibility:hidden!important}
+html.ovl #hud #power,html.ovl #hud #bottom,html.ovl #hud #spells,html.ovl #hud #camUI,html.ovl #hud #pctGrp,html.ovl #hud #actGrp,html.ovl #hud #info{visibility:hidden!important}
 #hud #pctGrp{isolation:isolate}
 
 /* ───── Menú principal: sin castillo, batalla en vivo como protagonista ───── */
@@ -755,14 +755,14 @@ label[hidden]{display:none!important}
 /* ── HUD v3: todo alineado en una rejilla ──
    Fila inferior: el centro de las medallas (porcentaje, Todos/Mejorar/Cancelar) y de la barra de dominio está a la misma altura (--row).
    Márgenes laterales iguales (--mx) para barra superior, hechizos, botones de acción y porcentaje. */
-:root{--row:80px;--mx:24px}
+:root{--row:62px;--mx:24px}
 #hud #top,.touch #hud #top{padding-left:max(var(--mx),env(safe-area-inset-left,0px));padding-right:max(var(--mx),env(safe-area-inset-right,0px))}
 #hud #pctGrp{left:calc(var(--mx) + 4px + env(safe-area-inset-left,0px));bottom:calc(var(--row) - 44px + env(safe-area-inset-bottom,0px))}
 #hud #actGrp{right:calc(var(--mx) + env(safe-area-inset-right,0px));bottom:calc(var(--row) - 32px + env(safe-area-inset-bottom,0px))}
 .touch #hud #spells,#hud #spells{right:calc(var(--mx) + 1px + env(safe-area-inset-right,0px))}
 #hud #power,.touch #power,.touch .narrow #power,.narrow #power{bottom:calc(var(--row) - 12px + env(safe-area-inset-bottom,0px))}
 #hud #info,#hud.narrow #info{bottom:calc(var(--row) + 28px + env(safe-area-inset-bottom,0px))}
-#camUI.flat,.touch #camUI.flat{left:calc(var(--mx) + 4px + 44px - 23px + env(safe-area-inset-left,0px));bottom:calc(var(--row) + 74px + env(safe-area-inset-bottom,0px))}
+#camUI.flat,.touch #camUI.flat{left:calc(var(--mx) + 4px + 44px - 23px + env(safe-area-inset-left,0px));bottom:calc(var(--row) + 190px + env(safe-area-inset-bottom,0px))}
 .touch #hud #camUI:not(.flat){left:max(var(--mx),env(safe-area-inset-left,0px))}
 #hud #actGrp{align-items:center}
 

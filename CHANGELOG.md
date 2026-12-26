@@ -7,6 +7,13 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.9.1 — Ajustes de interfaz (2026-12-25)
+- La barra de dominio ya no se ve sobre el menú/Opciones durante la partida.
+- Opciones: el panel tiene altura máxima y se desplaza, ya no llega hasta arriba de la pantalla.
+- El abanico de porcentajes ya no choca con los botones de zoom (se subieron los botones de zoom).
+- Barra de dominio, selector de porcentaje y botones de acción bajan unos píxeles.
+- Se usa el alto real visible (visualViewport/dvh) para eliminar la franja sin usar en la parte inferior del iPad.
+
 ## v1.9.0 — Primera versión completa (2026-12-25)
 Primera versión numerada. Reúne todo el trabajo previo; el 1.x marca que es un juego completo y jugable, y el .9 que quedan pendientes el ajuste de dificultad con jugadores reales y el multijugador en línea (previsto para v2.0.0).
 
