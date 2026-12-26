@@ -16,7 +16,7 @@ function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
 }
-const VERSION = '1.9.1'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
+const VERSION = '1.9.2'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
 const TYPES = {
@@ -1570,6 +1570,7 @@ function optionsScreen(back) {
       ${sg('speed', 'Velocidad inicial', seg('speed', [[1, 'x1'], [2, 'x2'], [3, 'x3']]))}
       <h4>Aplicación</h4>
       ${sg('star', 'Versión', `<span class="seg on" id="oVer">v${VERSION}</span>`)}
+      ${sg('full', 'Ventana', `<span class="seg on" id="oWin">${viewW()}×${viewH()} · pantalla ${window.screen.width}×${window.screen.height} · abajo ${(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px)'; document.body.appendChild(d); const v = d.offsetHeight; d.remove(); return v; })()}px</span>`)}
       ${sg('reload', 'Actualización', `<button class="seg" id="oReload">Buscar actualización</button>`)}
       ${sg('full', 'Pantalla', `<button class="seg" id="oFull">Pantalla completa</button>`)}
     </div>

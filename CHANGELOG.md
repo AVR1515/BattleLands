@@ -7,6 +7,10 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.9.2 — Franja inferior (2026-12-26)
+- Fondo de la app en negro puro (página, tema de la PWA) para que cualquier franja sin usar abajo se funda con el marco de la tablet.
+- Opciones → Aplicación: nueva línea «Ventana» con el tamaño real de ventana, pantalla y margen inferior, para diagnosticar la franja.
+
 ## v1.9.1 — Ajustes de interfaz (2026-12-25)
 - La barra de dominio ya no se ve sobre el menú/Opciones durante la partida.
 - Opciones: el panel tiene altura máxima y se desplaza, ya no llega hasta arriba de la pantalla.

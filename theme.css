@@ -1,7 +1,7 @@
 /* ═══════════ Tema medieval v2 ═══════════
    Capa visual que se carga después de style.css: madera con vetas, hierro, oro, pergamino y remaches. */
 :root{--gold:#e2c06a;--gold2:#ffe9a0;--ink:#1c1006;--wood:#6b4423;--woodd:#3b2713}
-html,body{background:#120c06}
+html,body{background:#000}
 
 /* ── Botones: tablones de madera con marco dorado y remaches ── */
 button{
