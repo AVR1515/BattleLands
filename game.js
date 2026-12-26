@@ -17,7 +17,7 @@ function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
 }
-const VERSION = '1.12.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
+const VERSION = '1.13.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
 const GOLD_RATE = 0.5, GOLD_CAP = 150; // oro por segundo de partida y máximo por partida (sin contar minas)
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
@@ -764,7 +764,7 @@ let scale = 1, terr = null, terrCtx = null;
 
 // Calidad adaptable: tope de resolución interna y bajada automática si los fps son bajos
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches; // iPad / móvil: todo se puede hacer con el dedo
-const Q = { cap: +(localStorage.getItem('battlelands.qcap') || (IS_TOUCH ? 1.6 : 1.3)), low: false, fixed: false };
+const Q = { cap: +(localStorage.getItem('battlelands.qcap') || (IS_TOUCH ? 1.6 : 1.3)), low: false, fixed: false, ultra: false, ultraOff: false };
 Q.low = Q.cap < 1.05;
 const WORLD_W = 2800, WORLD_H = 1800;
 const cam = { x: 0, y: 0, z: 1 }; // Guerra Mundial: cámara (z = píxeles CSS por unidad de mundo)
@@ -872,7 +872,7 @@ function drawParticles(c) {
   c.globalAlpha = 1;
 }
 
-function drawSoldier(c, x, y, col, f, ph, s, walk, gold) {
+function drawSoldierRaw(c, x, y, col, f, ph, s, walk, gold, u) {
   const bob = walk ? Math.abs(Math.sin(ph)) * 1.8 : 0, sw = walk ? Math.sin(ph) * 3.5 : 0;
   c.save(); c.translate(x, y); c.scale(s, s); c.translate(-x, -y);
   c.fillStyle = '#0003'; c.beginPath(); c.ellipse(x, y + 8, 5.5, 2.2, 0, 0, 7); c.fill();
@@ -880,11 +880,32 @@ function drawSoldier(c, x, y, col, f, ph, s, walk, gold) {
   c.beginPath(); c.moveTo(x - 1.5, y + 3 - bob); c.lineTo(x - 1.5 + sw, y + 8); c.moveTo(x + 1.5, y + 3 - bob); c.lineTo(x + 1.5 - sw, y + 8); c.stroke();
   c.strokeStyle = '#6b4a22'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x + f * 3, y + 4 - bob); c.lineTo(x + f * 7, y - 15 - bob); c.stroke();
   c.fillStyle = '#d8dde2'; c.beginPath(); c.moveTo(x + f * 7, y - 18 - bob); c.lineTo(x + f * 5.4, y - 14 - bob); c.lineTo(x + f * 8.6, y - 14.5 - bob); c.fill();
+  if (u) { c.fillStyle = shade(col, -0.32); c.strokeStyle = '#1b1208'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x - f * 2.4, y - 4 - bob); c.quadraticCurveTo(x - f * 8.5, y + 1 - bob, x - f * 7 + sw * 0.3, y + 6.5); c.lineTo(x - f * 1.2, y + 3 - bob); c.closePath(); c.fill(); c.stroke(); } // capa
   c.fillStyle = col; c.strokeStyle = '#1b1208'; c.lineWidth = 1; c.beginPath(); c.roundRect(x - 3.6, y - 4 - bob, 7.2, 8, 2); c.fill(); c.stroke();
+  if (u) { c.fillStyle = '#6b4a22'; c.fillRect(x - 3.6, y + 0.8 - bob, 7.2, 1.4); c.fillStyle = shade(col, 0.35); c.fillRect(x - 3, y - 3.4 - bob, 2.2, 3.2); } // cinturón y brillo
   c.fillStyle = '#f2c9a0'; c.beginPath(); c.arc(x, y - 7.2 - bob, 3.3, 0, 7); c.fill(); c.stroke();
   c.fillStyle = gold ? '#f0c63e' : '#aeb4bc'; c.beginPath(); c.arc(x, y - 8 - bob, 3.4, Math.PI, 0); c.fill(); c.stroke();
+  if (u) { c.fillStyle = col; c.beginPath(); c.moveTo(x - f * 0.6, y - 11.2 - bob); c.quadraticCurveTo(x - f * 2, y - 16.5 - bob, x - f * 6.4, y - 14 - bob + sw * 0.15); c.quadraticCurveTo(x - f * 3.6, y - 13 - bob, x + f * 0.8, y - 11 - bob); c.fill(); c.stroke(); } // penacho
   c.fillStyle = col; c.strokeStyle = gold ? '#ffd84a' : '#fff'; c.lineWidth = 1; c.beginPath(); c.arc(x - f * 4, y - 0.5 - bob, 3.3, 0, 7); c.fill(); c.stroke();
   c.restore();
+}
+// Caché de soldados: cada pose se dibuja una vez en un sprite y luego solo se estampa (antes: ~15 trazados por soldado y fotograma)
+const SOLD = {};
+function unitSprite(kind, col, f, fr, gold, u) {
+  const key = kind + col + f + '|' + fr + '|' + (gold ? 1 : 0) + (u ? 'u' : ''), hit = SOLD[key]; if (hit) return hit;
+  const SC = u ? 3 : 2.4, knight = kind === 'k', w = knight ? 46 : 30, h = 42, ox = knight ? 20 : 15, oy = 30;
+  const o = document.createElement('canvas'); o.width = Math.ceil(w * SC); o.height = Math.ceil(h * SC);
+  const g = o.getContext('2d'); g.scale(SC, SC);
+  if (knight) drawKnightRaw(g, ox, oy, col, f, fr * Math.PI * 2 / 12 / 1.25, 1, gold, u); else drawSoldierRaw(g, ox, oy, col, f, kind === 'g' ? 0 : fr * Math.PI * 2 / 12, 1, kind === 's', gold, u);
+  return (SOLD[key] = { o, w, h, ox, oy });
+}
+function drawSoldier(c, x, y, col, f, ph, s, walk, gold) {
+  const fr = walk ? Math.floor((((ph % 6.2832) + 6.2832) % 6.2832) / 6.2832 * 12) % 12 : 0, u = Q.ultra, sp = unitSprite(walk ? 's' : 'g', col, f, fr, gold, u);
+  c.drawImage(sp.o, x - sp.ox * s, y - sp.oy * s, sp.w * s, sp.h * s);
+}
+function drawKnight(c, x, y, col, f, ph, s, gold) {
+  const fr = Math.floor((((ph * 1.25) % 6.2832) + 6.2832) % 6.2832 / 6.2832 * 12) % 12, sp = unitSprite('k', col, f, fr, gold, Q.ultra);
+  c.drawImage(sp.o, x - sp.ox * s, y - sp.oy * s, sp.w * s, sp.h * s);
 }
 // Guardias parados junto al edificio: se ve cuántas tropas hay dentro
 const GARR = [[-34, 12], [34, 12], [-45, 18], [45, 18], [-27, 21], [27, 21]];
@@ -898,7 +919,7 @@ function drawGarrison(c, n, sc) {
   }
 }
 
-function drawKnight(c, x, y, col, f, ph, s, gold) {
+function drawKnightRaw(c, x, y, col, f, ph, s, gold, u) {
   const sw = Math.sin(ph * 1.25) * 3.2, bob = Math.abs(Math.sin(ph * 1.25)) * 1.2;
   c.save(); c.translate(x, y); c.scale(f * s, s); c.lineJoin = 'round'; c.lineCap = 'round';
   c.fillStyle = '#0003'; c.beginPath(); c.ellipse(0, 9, 11, 2.6, 0, 0, 7); c.fill();
@@ -912,6 +933,7 @@ function drawKnight(c, x, y, col, f, ph, s, gold) {
   c.fillStyle = col; c.beginPath(); c.roundRect(-3.2, -9 - bob, 6.4, 8, 2); c.fill(); c.stroke();
   c.fillStyle = '#f2c9a0'; c.beginPath(); c.arc(0, -11.5 - bob, 3, 0, 7); c.fill(); c.stroke();
   c.fillStyle = gold ? '#f0c63e' : '#aeb4bc'; c.beginPath(); c.arc(0, -12.3 - bob, 3.1, Math.PI, 0); c.fill(); c.stroke();
+  if (u) { c.fillStyle = col; c.beginPath(); c.moveTo(-0.5, -14.8 - bob); c.quadraticCurveTo(-2, -20 - bob, -7, -17.5 - bob + Math.sin(ph) * 0.8); c.quadraticCurveTo(-4, -16.5 - bob, 0.8, -14.6 - bob); c.fill(); c.stroke(); c.fillStyle = shade(col, 0.3); c.fillRect(-9.5, 1 - bob, 2.2, 3.4); c.strokeStyle = '#d8d0b0'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(7.5, -1.5 - bob); c.lineTo(10, -7 - bob); c.stroke(); }
   c.strokeStyle = '#6b4a22'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(2, -4 - bob); c.lineTo(19, -14 - bob); c.stroke();
   c.fillStyle = col; c.beginPath(); c.moveTo(17, -13 - bob); c.lineTo(22, -11 - bob + Math.sin(ph) * 1); c.lineTo(17, -9.5 - bob); c.closePath(); c.fill(); c.stroke();
   c.fillStyle = col; c.strokeStyle = gold ? '#ffd84a' : '#fff'; c.beginPath(); c.arc(-3.5, -3 - bob, 3, 0, 7); c.fill(); c.stroke();
@@ -981,6 +1003,9 @@ function drawArmy(c, a) {
   if (a.path && G.seaSet && G.seaSet.has(a.path[a.seg] + '-' + a.path[a.seg + 1])) return drawShip(c, a);
   const f = a.fx || 1, t = performance.now() / 1000, col = OWNER_COLOR[a.owner];
   if (a.boss) { c.strokeStyle = '#ff3a2a'; c.lineWidth = 3; c.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 120); c.beginPath(); c.ellipse(a.x - 10 * f, a.y + 4, 40, 24, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
+  if (Q.ultra && a.path) { // polvo del camino tras la columna
+    for (let i = 0; i < 4; i++) { const p = armyPointAt(a, 16 + i * 13); if (!p) break; const wv = Math.sin(t * 3 + i * 1.9 + a.x * 0.05); c.fillStyle = `rgba(196,172,128,${0.2 - i * 0.04})`; c.beginPath(); c.arc(p.x - wv * 2, p.y + 2 - i * 1.5 - Math.abs(wv) * 2, 4.5 + i * 2.4, 0, 7); c.fill(); }
+  }
   const knights = a.fast, n = Math.max(1, Math.min(a.boss ? 24 : 150, Math.round(a.count))); // un soldado por cada unidad
   const s = knights ? Math.max(0.75, 1.05 - n * 0.01) : Math.max(0.82, 1.25 - n * 0.015);
   const abreast = n <= 20 ? 1 : n <= 60 ? 2 : n <= 120 ? 3 : 4, sp = (knights ? 17 : 9.5) * s, lat = (knights ? 13 : 9) * s;
@@ -1069,6 +1094,23 @@ function drawLabel(c, n, x, y) { // placa metálica con el color del dueño
   c.lineWidth = 3; c.strokeStyle = '#1b1208'; c.lineJoin = 'round'; c.strokeText(txt, x, y + 1); c.fillStyle = '#fff'; c.fillText(txt, x, y + 1);
 }
 
+const SHD = new WeakMap();
+function shadowOf(spr) { // sombra proyectada ya inclinada (se hornea una vez; luego es un drawImage normal de 160×26 unidades)
+  let o = SHD.get(spr); if (o) return o;
+  const S = spr.width / 110, g0 = Math.round(spr.height * 84 / 110); o = document.createElement('canvas'); o.width = Math.ceil(160 * S); o.height = Math.ceil(26 * S);
+  const g = o.getContext('2d'); g.setTransform(S, 0, -0.6 * S, -0.3 * S, 55 * S, 0); g.drawImage(spr, 0, 0, spr.width, g0, -55, -84, 110, 84);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(24,16,6,.34)'; g.fillRect(0, 0, o.width, o.height);
+  SHD.set(spr, o); return o;
+}
+let _glow, _vig;
+function glowSprite() {
+  if (_glow) return _glow; _glow = document.createElement('canvas'); _glow.width = _glow.height = 64; const g = _glow.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,214,120,.95)'); r.addColorStop(0.35, 'rgba(255,150,50,.45)'); r.addColorStop(1, 'rgba(255,100,20,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return _glow;
+}
+function vignetteSprite() {
+  if (_vig) return _vig; _vig = document.createElement('canvas'); _vig.width = 256; _vig.height = 160; const g = _vig.getContext('2d'), r = g.createRadialGradient(128, 80, 50, 128, 80, 165);
+  r.addColorStop(0, 'rgba(12,6,0,0)'); r.addColorStop(1, 'rgba(12,6,0,.34)'); g.fillStyle = r; g.fillRect(0, 0, 256, 160); return _vig;
+}
 function render() {
   if (!G) return;
   const c = ctx, t = performance.now() / 1000, wm = isWorld(), cw = cv.clientWidth || 1, ch = cv.clientHeight || 1, k = (cv.width / cw) * cam.z; // la cámara se usa en todos los mapas (en los normales, con z = «ver todo» se ve igual que antes)
@@ -1103,6 +1145,7 @@ function render() {
   // Nodos (ordenados por Y para dar profundidad)
   const hover = nodeAt(G.mouse.x, G.mouse.y);
   for (const n of [...G.nodes].sort((a, b) => a.y - b.y)) {
+    if (n.x < vx0 - 140 || n.x > vx0 + vwu + 140 || n.y < vy0 - 170 || n.y > vy0 + vhu + 110) continue; // fuera de pantalla: no se dibuja
     const sc = nodeScale(n);
     const ring = (col, lw, grow) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(n.x, n.y + 16, 44 * sc + grow, 22 * sc + grow / 2, 0, 0, 7); c.stroke(); };
     if (isSel(n.id)) ring('#ffe27a', 5, 4); else if (hover === n) ring('#ffffffcc', 3.5, 3);
@@ -1110,11 +1153,17 @@ function render() {
     const WL = n.wall ? Art.wall(n.wall, n.type === 'castle') : null, wsc = WL ? sc * (n.type === 'castle' ? 1.04 : 0.98) : 0; // muralla: mitad trasera
     if (WL) c.drawImage(WL.back, n.x - WL.cx * wsc, n.y + 18 - WL.cy * wsc, WL.w * wsc, WL.h * wsc);
     const spr = Art.sprite(n.type, n.owner, n.lvl);
+    if (Q.ultra) { c.drawImage(shadowOf(spr), n.x - 55 * sc, n.y + 16, 160 * sc, 26 * sc); } // sombra proyectada
     c.save(); c.translate(n.x + ox, n.y + 16); c.scale(pp, pp);
     c.drawImage(spr, -55 * sc, -84 * sc, 110 * sc, 110 * sc);
     if (n.hit > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.7 * (n.hit / 0.4); c.drawImage(spr, -55 * sc, -84 * sc, 110 * sc, 110 * sc); }
     c.restore();
     if (WL) c.drawImage(WL.front, n.x - WL.cx * wsc, n.y + 18 - WL.cy * wsc, WL.w * wsc, WL.h * wsc); // mitad delantera
+    if (Q.ultra && n.owner && n.type === 'castle') { // antorchas encendidas: brillo que parpadea
+      const g = glowSprite(), tn = performance.now() / 1000; c.save(); c.globalCompositeOperation = 'lighter';
+      for (const tx of [41, 69]) { const r = (13 + 3 * Math.sin(tn * 11 + tx + n.id)) * sc; c.globalAlpha = 0.55 + 0.25 * Math.sin(tn * 13 + tx * 3 + n.id * 2); c.drawImage(g, n.x + (tx - 55) * sc - r, n.y + 16 + (61 - 84) * sc - r, 2 * r, 2 * r); }
+      c.restore();
+    }
     if (n.owner) { const fp = Art.flagPos(n.type, n.lvl); Art.drawFlag(c, n.x + ox + (fp[0] - 55) * sc * pp, n.y + 16 + (fp[1] - 84) * sc * pp, n.owner, performance.now() / 1000, sc * 1.1, n.id); }
     c.fillStyle = '#ffd24a'; c.strokeStyle = '#2a1a08'; c.lineWidth = 1;
     for (let i = 0; i < n.lvl; i++) { c.beginPath(); c.arc(n.x - (n.lvl - 1) * 6 + i * 12, n.y + 45 + (n.wall ? 24 : 0), 4.2, 0, 7); c.fill(); c.stroke(); }
@@ -1184,6 +1233,7 @@ function render() {
   }
   if (G.casting === 'meteor') { c.strokeStyle = '#ff9f3a'; c.fillStyle = '#ff9f3a22'; c.lineWidth = 3; c.setLineDash([8, 6]); c.beginPath(); c.arc(G.mouse.x, G.mouse.y, 85, 0, 7); c.fill(); c.stroke(); c.setLineDash([]); }
   if (G.casting === 'eye') { const hn = nodeAt(G.mouse.x, G.mouse.y); if (hn && !allied(G.me, hn.owner)) { c.strokeStyle = '#c58bff'; c.lineWidth = 4; c.beginPath(); c.ellipse(hn.x, hn.y + 16, 52, 28, 0, 0, 7); c.stroke(); } }
+  if (Q.ultra) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(vignetteSprite(), 0, 0, cv.width, cv.height); c.restore(); } // viñeteado cinematográfico
   if (G.hurt && performance.now() - G.hurt < 700) { const k = 1 - (performance.now() - G.hurt) / 700, cx0 = vx0 + vwu / 2, cy0 = vy0 + vhu / 2, gr = c.createRadialGradient(cx0, cy0, Math.min(vwu, vhu) * 0.35, cx0, cy0, Math.max(vwu, vhu) * 0.75); gr.addColorStop(0, 'rgba(200,20,10,0)'); gr.addColorStop(1, `rgba(200,20,10,${0.6 * k})`); c.fillStyle = gr; c.fillRect(vx0, vy0, vwu, vhu); }
   if (G.flash && performance.now() - G.flash < 350) { c.fillStyle = `rgba(255,240,200,${0.55 * (1 - (performance.now() - G.flash) / 350)})`; c.fillRect(vx0, vy0, vwu, vhu); }
   if (G.paused && !G.over) {
@@ -1543,9 +1593,10 @@ function menuScreen() {
 
 // ───────────────────────── Opciones y menú de pausa ─────────────────────────
 const OPT_KEY = 'battlelands.opts.v1';
-const OPTS = Object.assign({ vol: 0.8, music: 0.5, sfx: 1, quality: 'auto', arrows: true, speed: 1, impact: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
-const QUALITY = { auto: { cap: 1.3, fixed: false }, alta: { cap: 2, fixed: true }, media: { cap: 1.3, fixed: true }, baja: { cap: 0.8, fixed: true } };
+const OPTS = Object.assign({ vol: 0.8, music: 0.5, sfx: 1, quality: 'ultra', arrows: true, speed: 1, impact: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
+const QUALITY = { auto: { cap: 1.3, fixed: false }, ultra: { cap: 2, fixed: true, ultra: true }, alta: { cap: 2, fixed: true }, media: { cap: 1.3, fixed: true }, baja: { cap: 0.8, fixed: true } };
 function saveOpts() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); } catch (e) { /* ignorar */ } }
+if ((OPTS.qv | 0) < 2) { OPTS.quality = 'ultra'; OPTS.qv = 2; saveOpts(); } // v1.13: la calidad por defecto es la máxima
 const PAL_NORMAL = OWNER_COLOR.slice(), PAL_CB = ['#b9a98a', '#0072B2', '#E69F00', '#56B4E9', '#F0E442', '#CC79A7', '#009E73', '#D55E00']; // Okabe-Ito: distinguible con daltonismo
 function applyOpts() {
   const pal = (OPTS.cb ? PAL_CB : PAL_NORMAL).slice(), sk = SKINS.find((x) => x.id === loadSave().skin);
@@ -1554,6 +1605,8 @@ function applyOpts() {
   Sound.vol = OPTS.vol; Sound.mvol = OPTS.music; Sound.svol = OPTS.sfx; Sound.apply();
   const q = QUALITY[OPTS.quality] || QUALITY.auto;
   if (OPTS.quality !== 'auto') { Q.cap = q.cap; Q.fixed = true; Q.low = q.cap < 1.05; } else Q.fixed = false;
+  const ul = !!q.ultra && !Q.ultraOff;
+  if (Q.ultra !== ul || Art.ultra !== ul) { Q.ultra = ul; Art.ultra = ul; if (Art.sprites) for (const k of Object.keys(Art.sprites)) delete Art.sprites[k]; }
 }
 function optionsScreen(back) {
   const seg = (key, vals) => vals.map(([v, l]) => `<button class="seg${OPTS[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}">${l}</button>`).join('');
@@ -1566,7 +1619,7 @@ function optionsScreen(back) {
       ${sl('sound', 'Volumen', 'oVol', OPTS.vol)}${sl('music', 'Música', 'oMus', OPTS.music)}${sl('sword', 'Efectos', 'oSfx', OPTS.sfx)}
       <h4>Juego</h4>
       ${sg('bolt', 'Sacudida y vibración', seg('impact', [[true, 'Sí'], [false, 'No']]))}
-      ${sg('star', 'Calidad gráfica', seg('quality', [['auto', 'Auto'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']]))}
+      ${sg('star', 'Calidad gráfica', seg('quality', [['auto', 'Auto'], ['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta'], ['ultra', 'Ultra']]))}
       ${sg('eye', 'Modo daltónico', seg('cb', [[true, 'Sí'], [false, 'No']]))}
       ${sg('up', 'Flechas de selección', seg('arrows', [[true, 'Sí'], [false, 'No']]))}
       ${sg('speed', 'Velocidad inicial', seg('speed', [[1, 'x1'], [2, 'x2'], [3, 'x3']]))}
@@ -1585,7 +1638,7 @@ function optionsScreen(back) {
   $('#oVol').onchange = () => Sound.capture();
   scr.querySelectorAll('button.seg[data-k]').forEach((b) => b.onclick = () => {
     const k = b.dataset.k, raw = b.dataset.v; OPTS[k] = raw === 'true' ? true : raw === 'false' ? false : isNaN(+raw) ? raw : +raw;
-    saveOpts(); applyOpts(); if (k === 'quality') resize(); optionsScreen(back);
+    if (k === 'quality') Q.ultraOff = false; saveOpts(); applyOpts(); if (k === 'quality') resize(); optionsScreen(back);
   });
   $('#oReload').onclick = forceReload;
   $('#oFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
@@ -2631,7 +2684,7 @@ $('#pctMain').onclick = () => $('#pctGrp').classList.toggle('open');
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#pctGrp')) $('#pctGrp').classList.remove('open'); }, true);
 
 // ───────────────────────── Loop ─────────────────────────
-let last = performance.now(), acc = 0, hudT = 0, qAcc = 0, qN = 0, qSkip = 0;
+let last = performance.now(), acc = 0, hudT = 0, qAcc = 0, qN = 0, qSkip = 0, uAcc = 0, uN = 0, uSkip = 60;
 const STEP = 1 / 30;
 function frame(now) {
   const raw = (now - last) / 1000, dt = Math.min(0.25, raw); last = now;
@@ -2641,6 +2694,10 @@ function frame(now) {
       if (qAcc / qN > 0.036 && Q.cap > 0.8) { Q.cap = Math.max(0.75, Q.cap * 0.8); Q.low = true; try { localStorage.setItem('battlelands.qcap', Q.cap); } catch (e) { /* ignorar */ } resize(); qSkip = 20; }
       qAcc = 0; qN = 0;
     }
+  }
+  if (G && Q.ultra && !G.paused && !$('#hud').classList.contains('hidden')) { // si ni así va fluido, se apagan solo los extras Ultra (no la resolución)
+    if (uSkip > 0) uSkip--; else if (raw < 0.5) { uAcc += raw; uN++; }
+    if (uN >= 120) { if (uAcc / uN > 0.045) { Q.ultraOff = true; applyOpts(); toast('Rendimiento bajo: detalles Ultra desactivados en esta sesión'); } uAcc = 0; uN = 0; }
   }
   if (G && !G.paused) {
     acc += dt * G.speed;

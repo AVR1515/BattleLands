@@ -7,6 +7,11 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.13.0 — Optimización y calidad Ultra (2026-12-26)
+- **Calidad Ultra** (nueva, ahora **por defecto**; las opciones ya guardadas pasan a Ultra una vez): Baja · Media · Alta · Ultra (y Auto). Ultra añade sombras proyectadas de los edificios, sprites de edificios más nítidos, soldados y caballeros con capa, cinturón y penacho, polvo tras las columnas, antorchas del castillo que parpadean, más olas en el agua y viñeteado.
+- **Optimización**: los soldados y caballeros (guarniciones y ejércitos) se dibujan una vez en un sprite y luego se estampan (antes ~15 trazados por soldado y fotograma): ~22 % menos coste de dibujo con muchos edificios. Los edificios fuera de pantalla ya no se dibujan.
+- **Seguro anti-lag**: si Ultra no va fluido (<22 fps sostenidos) se apagan solo sus extras en esa sesión, sin bajar la resolución.
+
 ## v1.12.0 — Economía rebalanceada y tienda en 3 pestañas (2026-12-26)
 - **Menos oro fácil**: el oro por segundo de partida baja de +1/s a **+0,5/s** y tiene **tope de 150 por partida** (el HUD muestra «tope» al llegar). Las minas siguen sumando aparte.
 - **Provisiones** (gasto que se repite): Tambores de guerra (+20 % velocidad), Pergaminos arcanos (−30 % costo de hechizos) y Reclutas de refresco (+15 % producción). Cada compra da 5 batallas (máx. 15); se gastan una por partida, salvo en duelo, puzles y tutorial.

@@ -694,7 +694,7 @@
   Art.sprite = function (type, owner, lvl) {
     const key = type + owner + lvl;
     if (this.sprites[key]) return this.sprites[key];
-    const SZ = 110, SS = 1.5, o = mkCanvas(Math.ceil(SZ * this.K * SS), Math.ceil(SZ * this.K * SS)), c = o.getContext('2d');
+    const SZ = 110, SS = this.ultra ? 1.9 : 1.5, o = mkCanvas(Math.ceil(SZ * this.K * SS), Math.ceil(SZ * this.K * SS)), c = o.getContext('2d');
     c.scale(this.K * SS, this.K * SS);
     const R = rngf(hash(key) || 1);
     ({ village, farm, mine, tower, castle, stable, armory, archers, hospital, port })[type].call(Art, c, ROOF[owner], lvl, owner, R);
@@ -705,7 +705,7 @@
   Art.wall = function (lvl, big) {
     const key = 'wall' + lvl + (big ? 'B' : 'S');
     if (this.sprites[key]) return this.sprites[key];
-    const SS = 1.5, k = this.K * SS, rx = big ? 82 : 66, ry = rx * 0.5, h = lvl >= 2 ? 25 : 17, top = h + 22, pad = 18;
+    const SS = this.ultra ? 1.9 : 1.5, k = this.K * SS, rx = big ? 82 : 66, ry = rx * 0.5, h = lvl >= 2 ? 25 : 17, top = h + 22, pad = 18;
     const w = Math.ceil(2 * rx + 2 * pad + 20), hh = Math.ceil(2 * ry + top + 2 * pad), cx = w / 2, cy = hh - ry - pad;
     const R = rngf(hash(key));
     const base = lvl >= 2 ? [186, 180, 166] : [166, 158, 142], dark = 'rgba(38,30,20,.4)';

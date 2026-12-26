@@ -340,7 +340,7 @@ const Art = {
     this.blit(c, this.base);
     this.wd(c); c.save(); c.clip(this.riverClip);
     c.lineWidth = 2; c.lineCap = 'round';
-    const nw = this.isl ? (low ? 22 : 70) : low ? 10 : 30;
+    const nw = Math.round((this.isl ? (low ? 22 : 70) : low ? 10 : 30) * (this.ultra ? 1.7 : 1));
     for (let i = 0; i < nw; i++) {
       const bx = (i * 173.7) % W, by = (i * 97.3) % H, x = (bx + t * (8 + (i % 5) * 2)) % (W + 80) - 40, a = 0.12 + 0.12 * Math.sin(t * 1.3 + i);
       c.strokeStyle = `rgba(${this.bi.wave || '255,255,255'},${a})`; c.beginPath(); c.moveTo(x, by); c.quadraticCurveTo(x + 10, by - 4, x + 20, by); c.quadraticCurveTo(x + 30, by + 4, x + 40, by); c.stroke();
