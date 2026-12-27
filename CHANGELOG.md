@@ -7,6 +7,9 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.19.1 — Opciones sin amontonar (2026-12-27)
+- La pantalla de Opciones usa casi todo el ancho: dos columnas (Sonido | Juego y Aplicación) en iPad y PC, una en móvil vertical estrecho. Las filas con varios botones (Mezcla rápida, Probar sonidos, Calidad, Ventana) ponen la etiqueta arriba y los botones debajo, sin solaparse. Etiquetas de volumen más cortas, barra de navegación del móvil en horizontal sin textos pegados y sin título grande en pantallas bajas.
+
 ## v1.19.0 — Música de victoria/derrota y opciones de sonido nuevas (2026-12-27)
 - **Menú principal**: el fondo animado ya no hace sonidos de juego (choques, flechas, conquistas…); solo suena la música.
 - **Música de victoria y de derrota**: tras la fanfarria, la música normal da paso a una pieza propia — brillante con trompetas, arpa, pandero y campanas al ganar; lenta y grave con cuernos, bordón y campana de duelo al perder. Al jugar otra vez o volver al menú se recupera la música normal.

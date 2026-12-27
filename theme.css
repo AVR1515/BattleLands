@@ -873,3 +873,24 @@ html.portrait #rot{display:flex}
 .lbMode::before{left:7px}.lbMode::after{right:7px}
 .lbModeArt{border:2px solid #120a03;box-shadow:0 0 0 1.5px #e2c06a99}
 @media(max-height:480px){.lbBanner{padding:2px 36px 6px}.lbBanner::before,.lbBanner::after{width:24px;height:24px;top:calc(50% - 8px)}}
+
+/* Opciones: usa más pantalla — dos columnas (Sonido | Juego y Aplicación), filas sin solaparse */
+.lbPage .gscr.wide:has(.opts){width:min(96vw,1060px)}
+.opts{display:grid!important;grid-template-columns:1fr 1fr;gap:6px 34px!important;align-items:start;max-height:calc(100vh - 225px)!important;max-height:calc(100dvh - 225px)!important}
+.opts .osec{display:flex;flex-direction:column;gap:6px;min-width:0}
+.opts .orow{min-height:46px;height:auto;flex-wrap:wrap;row-gap:4px}
+.opts .orow .ol{flex:0 0 190px}
+.opts .orow.stack{align-items:flex-start}
+.opts .orow.stack .segs{flex:1 1 100%;justify-content:flex-start;margin-left:50px}
+.opts .orow.stack .ol{flex:1 1 calc(100% - 50px)}
+.opts .orow:has(input[type=range]){flex-wrap:nowrap}
+.opts .orow input[type=range]{min-width:120px}
+.opts .segs{flex:1 1 auto}
+@media(max-width:700px){.opts{grid-template-columns:1fr}}
+@media(max-height:560px){.opts{max-height:calc(100vh - 130px)!important;max-height:calc(100dvh - 130px)!important}.opts .orow{min-height:40px}}
+
+.opts .orow .ol{flex:0 0 150px}
+.opts button.seg{padding:6px 12px}
+@media(max-width:1100px){.opts{gap:4px 24px!important}.opts .orow{min-height:42px;gap:10px}.opts .osec{gap:4px}.opts button.seg{min-height:36px;font-size:14px;padding:4px 11px}.opts .orow .oi{width:34px;height:34px}}
+@media(max-width:900px),(max-height:480px){.lbLogo b{display:none}.lbNav button{padding:6px 8px;font-size:11px;letter-spacing:.6px}.lbTop{gap:6px}}
+@media(max-height:480px){.lbPage .gscr:has(.opts)>.gBanner{display:none}.opts{max-height:calc(100dvh - 120px)!important}}

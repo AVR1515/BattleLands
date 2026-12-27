@@ -18,7 +18,7 @@ function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
 }
-const VERSION = '1.19.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
+const VERSION = '1.19.1'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
 const GOLD_RATE = 0.5, GOLD_CAP = 150; // oro por segundo de partida y máximo por partida (sin contar minas)
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
@@ -1599,26 +1599,27 @@ function applyOpts() {
 function optionsScreen(back) {
   const seg = (key, vals) => vals.map(([v, l]) => `<button class="seg${OPTS[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}">${l}</button>`).join('');
   const sl = (ic, name, id, v) => `<label class="orow"><span class="oi">${ico(ic)}</span><span class="ol">${name}</span><input type="range" id="${id}" min="0" max="100" value="${Math.round(v * 100)}" style="--v:${Math.round(v * 100)}%"><b id="${id}T">${Math.round(v * 100)}%</b></label>`;
-  const sg = (ic, name, body) => `<div class="orow"><span class="oi">${ico(ic)}</span><span class="ol">${name}</span><span class="segs">${body}</span></div>`;
+  const sg = (ic, name, body, cls = '') => `<div class="orow ${cls}"><span class="oi">${ico(ic)}</span><span class="ol">${name}</span><span class="segs">${body}</span></div>`;
   const LB = back === menuScreen, W = (h) => LB ? LP('opts', h) : h;
   screen(W(`<div class="gscr wide"><div class="gBanner"><i></i><h3>OPCIONES</h3><i></i></div>
     <div class="opts">
-      <h4>Sonido</h4>
-      ${sl('sound', 'Volumen general', 'oVol', OPTS.vol)}${sl('music', 'Música', 'oMus', OPTS.music)}${sl('star', 'Fanfarrias e interfaz', 'oSfx', OPTS.sfx)}${sl('sword', 'Combate (choques, flechas)', 'oCmb', OPTS.cmb)}
+      <div class="osec"><h4>Sonido</h4>
+      ${sl('sound', 'Volumen general', 'oVol', OPTS.vol)}${sl('music', 'Música', 'oMus', OPTS.music)}${sl('star', 'Fanfarrias', 'oSfx', OPTS.sfx)}${sl('sword', 'Combate', 'oCmb', OPTS.cmb)}
       ${sg('sound', 'Reverberación', seg('reverb', [[0.1, 'Poca'], [0.32, 'Normal'], [0.55, 'Mucha']]))}
-      ${sg('music', 'Mezcla rápida', [['bal', 'Equilibrada'], ['mus', 'Más música'], ['fx', 'Más efectos'], ['epi', 'Épica']].map(([k, l]) => `<button class="seg" data-mix="${k}">${l}</button>`).join(''))}
-      ${sg('bolt', 'Probar sonidos', [['capture', 'Conquista'], ['clash', 'Combate'], ['victory', 'Victoria'], ['defeat', 'Derrota']].map(([k, l]) => `<button class="seg" data-snd="${k}">${l}</button>`).join(''))}
-      <h4>Juego</h4>
+      ${sg('music', 'Mezcla rápida', [['bal', 'Equilibrada'], ['mus', 'Más música'], ['fx', 'Más efectos'], ['epi', 'Épica']].map(([k, l]) => `<button class="seg" data-mix="${k}">${l}</button>`).join(''), 'stack')}
+      ${sg('bolt', 'Probar sonidos', [['capture', 'Conquista'], ['clash', 'Combate'], ['victory', 'Victoria'], ['defeat', 'Derrota']].map(([k, l]) => `<button class="seg" data-snd="${k}">${l}</button>`).join(''), 'stack')}
+      </div><div class="osec"><h4>Juego</h4>
       ${sg('bolt', 'Sacudida y vibración', seg('impact', [[true, 'Sí'], [false, 'No']]))}
-      ${sg('star', 'Calidad gráfica', seg('quality', [['auto', 'Auto'], ['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta'], ['ultra', 'Ultra']]))}
+      ${sg('star', 'Calidad gráfica', seg('quality', [['auto', 'Auto'], ['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta'], ['ultra', 'Ultra']]), 'stack')}
       ${sg('eye', 'Modo daltónico', seg('cb', [[true, 'Sí'], [false, 'No']]))}
       ${sg('up', 'Flechas de selección', seg('arrows', [[true, 'Sí'], [false, 'No']]))}
       ${sg('speed', 'Velocidad inicial', seg('speed', [[1, 'x1'], [2, 'x2'], [3, 'x3']]))}
       <h4>Aplicación</h4>
       ${sg('star', 'Versión', `<span class="seg on" id="oVer">v${VERSION}</span>`)}
-      ${sg('full', 'Ventana', `<span class="seg on" id="oWin">${viewW()}×${viewH()} · pantalla ${SCR0.w}×${SCR0.h} · abajo ${(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px)'; document.body.appendChild(d); const v = d.offsetHeight; d.remove(); return v; })()}px</span>`)}
+      ${sg('full', 'Ventana', `<span class="seg on" id="oWin">${viewW()}×${viewH()} · pantalla ${SCR0.w}×${SCR0.h} · abajo ${(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px)'; document.body.appendChild(d); const v = d.offsetHeight; d.remove(); return v; })()}px</span>`, 'stack')}
       ${sg('reload', 'Actualización', `<button class="seg" id="oReload">Buscar actualización</button>`)}
       ${sg('full', 'Pantalla', `<button class="seg" id="oFull">Pantalla completa</button>`)}
+      </div>
     </div>
     <button class="gbtn main" id="back">${ico('back')}<span>Volver</span></button></div>`), !LB && inGameUI());
   if (LB) { lbWire(); $('#mOpts').onclick = () => optionsScreen(menuScreen); }
