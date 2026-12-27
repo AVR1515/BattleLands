@@ -50,22 +50,48 @@ const Sound = (() => {
   const now = () => ctx.currentTime;
   const gate = (key, ms) => { const t = performance.now(); if (t - (S['_g' + key] || 0) < ms) return false; S['_g' + key] = t; return true; };
 
+  // ── voces medievales: metales, timbales, campana, platillo y multitud ──
+  function brass(t, m, dur, v, o = {}) { // trompeta (o cuerno si o.horn): dientes de sierra con filtro que "abre" al atacar, formante y vibrato retardado
+    const f = mtof(m), bus = o.bus || sfxBus, g = ctx.createGain(), lp = ctx.createBiquadFilter(), fm = ctx.createBiquadFilter(), vib = ctx.createOscillator(), vg = ctx.createGain();
+    lp.type = 'lowpass'; lp.Q.value = 1.2; lp.frequency.setValueAtTime(f * 1.4, t); lp.frequency.linearRampToValueAtTime(Math.min(9000, f * (o.horn ? 3.2 : 6)), t + (o.att || 0.07)); lp.frequency.setTargetAtTime(f * (o.horn ? 2.2 : 3.6), t + (o.att || 0.07), 0.25);
+    fm.type = 'peaking'; fm.frequency.value = o.horn ? 520 : 1250; fm.gain.value = 7; fm.Q.value = 1.1;
+    vib.frequency.value = 5.4; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * 0.005, t + Math.min(dur * 0.6, 0.35)); vib.connect(vg);
+    const att = o.att || 0.05; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.11 * v, t + att); g.gain.setValueAtTime(0.1 * v, t + Math.max(att, dur - 0.1)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.08);
+    [[1, 0], [1.004, 6], [o.horn ? 0.5 : 2, -4]].forEach(([r, det], i) => { const od = ctx.createOscillator(), og = ctx.createGain(); od.type = i === 2 && !o.horn ? 'square' : 'sawtooth'; od.frequency.value = f * r; od.detune.value = det; og.gain.value = i === 2 ? 0.35 : 1; vg.connect(od.frequency); od.connect(og); og.connect(lp); od.start(t); od.stop(t + dur + 0.2); });
+    lp.connect(fm); fm.connect(g); g.connect(bus); vib.start(t); vib.stop(t + dur + 0.2);
+    noise(t, 0.06, 0.05 * v, { f: f * 3, q: 1.5, bus }); // "blat" del ataque
+  }
+  const timp = (t, f, v, bus) => { osc('sine', f * 1.9, t, 0.6, 0.4 * v, { to: f, bus: bus || sfxBus }); osc('sine', f * 3.1, t, 0.18, 0.1 * v, { to: f * 2, bus: bus || sfxBus }); noise(t, 0.09, 0.14 * v, { type: 'lowpass', f: 900, bus: bus || sfxBus }); };
+  const bell = (t, m, v, dur = 2.4) => { const f = mtof(m); [[1, 1], [2.01, 0.5], [2.76, 0.4], [4.07, 0.25], [5.43, 0.15]].forEach(([r, a], i) => osc('sine', f * r, t, dur / (1 + i * 0.6), 0.07 * v * a)); noise(t, 0.04, 0.05 * v, { type: 'highpass', f: 4000 }); };
+  const crash = (t, v, dur = 1.6) => { noise(t, dur, 0.16 * v, { type: 'highpass', f: 5200, att: 0.01 }); noise(t, dur * 0.6, 0.08 * v, { f: 8500, q: 0.8, att: 0.02 }); };
+  const cheer = (t, dur, v) => { [1100, 1800, 2700].forEach((f, i) => noise(t + i * 0.05, dur, 0.05 * v, { f, q: 1.4, att: dur * 0.35 })); for (let k = 0; k < 7; k++) osc('sawtooth', 300 + Math.random() * 220, t + Math.random() * dur * 0.6, 0.35, 0.012 * v, { to: 360 + Math.random() * 220, lp: 1800, att: 0.08 }); };
+  const roll = (t, dur, v) => { for (let x = 0; x < dur; x += 0.055) { noise(t + x, 0.05, (0.04 + 0.1 * (x / dur)) * v, { f: 2200, q: 0.8, att: 0.002 }); } };
+
   // ── efectos ──
   S.beep = (freq, dur = 0.08, type = 'square', vol = 0.05) => { if (!ready()) return; osc(type, freq, now(), dur, vol * 2.2, { lp: 5000 }); };
   S.tone = (freq, dur, type, vol) => { if (!ready()) return; osc(type, freq, now(), dur, vol * 2, { att: 0.08, bus: sfxBus }); };
   S.click = () => { if (!ready() || !gate('click', 40)) return; const t = now(); osc('triangle', 1500, t, 0.05, 0.12, { to: 900 }); thump(t, 120, 0.12, 0.07); };
   S.select = () => { if (!ready() || !gate('sel', 60)) return; const t = now(); osc('triangle', 660, t, 0.09, 0.12); osc('sine', 990, t + 0.04, 0.1, 0.09); };
-  S.send = () => { if (!ready()) return; const t = now(); noise(t, 0.28, 0.16, { f: 500, to: 2600, q: 1.2, att: 0.05 }); thump(t, 90, 0.2, 0.2); osc('sawtooth', 196, t + 0.02, 0.22, 0.05, { lp: 900, att: 0.04 }); osc('sawtooth', 294, t + 0.12, 0.3, 0.05, { lp: 900, att: 0.04 }); };
+  S.send = () => { if (!ready()) return; const t = now(); noise(t, 0.28, 0.14, { f: 500, to: 2600, q: 1.2, att: 0.05 }); timp(t, 82, 0.45); brass(t + 0.05, 55, 0.2, 0.55, { horn: true, att: 0.03 }); brass(t + 0.2, 62, 0.28, 0.5, { horn: true, att: 0.03 }); };
   S.clash = () => { if (!ready() || !gate('clash', 90)) return; const t = now(), f = 1400 + Math.random() * 900; noise(t, 0.09, 0.22, { f: 3400, q: 3 }); metal(t, f, 0.34, 0.07); thump(t, 70 + Math.random() * 20, 0.16, 0.12); };
   S.arrow = () => { if (!ready() || !gate('arrow', 70)) return; const t = now(); noise(t, 0.14, 0.1, { f: 4500, to: 1800, q: 2, att: 0.01 }); osc('sine', 1700, t, 0.1, 0.05, { to: 600 }); };
-  S.up = () => { if (!ready()) return; const t = now(); [0, 0.13].forEach((d, i) => { metal(t + d, 880 + i * 120, 0.28, 0.1); thump(t + d, 110, 0.1, 0.08); }); [1047, 1319, 1568].forEach((f, i) => osc('triangle', f, t + 0.28 + i * 0.07, 0.3, 0.08)); };
+  S.up = () => { if (!ready()) return; const t = now(); [0, 0.13].forEach((d, i) => { metal(t + d, 880 + i * 120, 0.28, 0.1); thump(t + d, 110, 0.1, 0.08); }); brass(t + 0.26, 72, 0.12, 0.7); brass(t + 0.38, 79, 0.4, 0.8); bell(t + 0.38, 91, 0.6, 1.4); };
   S.wall = () => { if (!ready()) return; const t = now(); thump(t, 62, 0.32, 0.34); noise(t, 0.3, 0.14, { type: 'lowpass', f: 900, to: 200 }); [0.12, 0.22].forEach((d) => thump(t + d, 90, 0.16, 0.12)); osc('triangle', 392, t + 0.34, 0.22, 0.08); };
   S.coin = () => { if (!ready() || !gate('coin', 80)) return; const t = now(); osc('sine', 1319, t, 0.1, 0.1); osc('sine', 1760, t + 0.07, 0.35, 0.1); metal(t + 0.07, 2637, 0.3, 0.03); };
-  S.capture = () => { if (!ready()) return; const t = now(); [[392, 0], [494, 0.11], [587, 0.22], [784, 0.36]].forEach(([f, d], i) => { osc('sawtooth', f, t + d, i === 3 ? 0.7 : 0.26, 0.08, { lp: 2200, att: 0.03 }); osc('square', f / 2, t + d, i === 3 ? 0.7 : 0.26, 0.04, { lp: 900, att: 0.03 }); }); thump(t, 80, 0.2); thump(t + 0.36, 70, 0.22, 0.3); };
-  S.lose = () => { if (!ready()) return; const t = now(); [[392, 0], [349, 0.22], [311, 0.44], [196, 0.7]].forEach(([f, d], i) => osc('sawtooth', f, t + d, i === 3 ? 1.2 : 0.3, 0.08, { lp: 800, att: 0.04 })); thump(t, 60, 0.3, 0.4); thump(t + 0.7, 50, 0.3, 0.6); };
-  S.victory = () => { if (!ready()) return; const t = now(), seq = [[392, 0, 0.18], [392, 0.2, 0.18], [392, 0.4, 0.18], [523, 0.6, 0.5], [440, 1.1, 0.2], [523, 1.35, 0.9]]; seq.forEach(([f, d, l]) => { osc('sawtooth', f, t + d, l, 0.09, { lp: 2400, att: 0.02 }); osc('sawtooth', f * 1.003, t + d, l, 0.06, { lp: 2400, att: 0.02 }); osc('square', f / 2, t + d, l, 0.04, { lp: 800 }); }); [0, 0.6, 1.35].forEach((d) => thump(t + d, 70, 0.25, 0.4)); [1568, 2093, 2637].forEach((f, i) => osc('sine', f, t + 1.4 + i * 0.1, 0.8, 0.05)); };
-  S.defeat = () => S.lose();
-  S.horn = () => { if (!ready()) return; const t = now(); osc('sawtooth', 147, t, 1.1, 0.1, { lp: 700, att: 0.15 }); osc('sawtooth', 220, t, 1.1, 0.08, { lp: 700, att: 0.15 }); osc('sawtooth', 147, t + 0.7, 0.9, 0.1, { lp: 700, att: 0.1 }); osc('sawtooth', 196, t + 0.7, 0.9, 0.08, { lp: 700, att: 0.1 }); };
+  S.capture = () => { if (!ready() || !gate('cap', 220)) return; const t = now(); // conquista: pequeña fanfarria de trompetas con timbal, banderola y campana
+    [[67, 0, 0.12], [72, 0.11, 0.12], [76, 0.22, 0.55]].forEach(([m, d, l]) => { brass(t + d, m, l, 0.9); brass(t + d, m - 7, l, 0.5); });
+    timp(t, 98, 0.8); timp(t + 0.22, 98, 0.9); noise(t, 0.3, 0.1, { f: 900, to: 3000, q: 0.9, att: 0.1 }); bell(t + 0.22, 88, 0.7, 1.6); crash(t + 0.22, 0.35, 0.9); };
+  S.lose = () => { if (!ready()) return; const t = now(); // pierdes un edificio: cuerno grave descendente y golpe sordo
+    brass(t, 52, 0.4, 0.8, { horn: true, att: 0.06 }); brass(t + 0.38, 48, 0.7, 0.8, { horn: true, att: 0.06 }); timp(t, 58, 0.9); timp(t + 0.38, 52, 0.8); bell(t, 55, 0.5, 1.8); };
+  S.victory = () => { if (!ready()) return; const t = now(); // fanfarria de victoria: dos trompetas a tercera, cuernos, timbales, platillo, campanas y multitud
+    [[67, 0, 0.15], [67, 0.18, 0.15], [67, 0.36, 0.15], [72, 0.54, 0.55], [71, 1.15, 0.2], [72, 1.4, 0.22], [76, 1.65, 1.5]].forEach(([m, d, l]) => { brass(t + d, m, l, 1); brass(t + d, m - 4 - (m > 71 ? 1 : 0), l, 0.75); brass(t + d, m - 12, l, 0.5, { horn: true }); });
+    [0, 0.36, 0.54, 1.4, 1.65].forEach((d) => timp(t + d, d > 1.5 ? 73 : 98, 0.9)); roll(t + 0.9, 0.55, 0.9); crash(t + 1.65, 0.9, 2.2);
+    [84, 88, 91, 96].forEach((m, i) => bell(t + 1.7 + i * 0.12, m, 0.8, 2.6)); cheer(t + 1.7, 2.2, 1); };
+  S.defeat = () => { if (!ready()) return; const t = now(); // marcha fúnebre: cuernos descendentes, redoble apagado y campana de duelo
+    [[55, 0, 0.5], [53, 0.55, 0.5], [51, 1.1, 0.5], [43, 1.7, 1.8]].forEach(([m, d, l]) => { brass(t + d, m, l, 0.9, { horn: true, att: 0.1 }); brass(t + d, m - 7, l, 0.6, { horn: true, att: 0.1 }); });
+    [0, 0.55, 1.1, 1.7].forEach((d) => timp(t + d, 55, 0.8)); roll(t + 1.2, 0.5, 0.5); [0, 0.9, 1.8].forEach((d) => bell(t + d, 43, 0.9, 3)); };
+  S.horn = () => { if (!ready()) return; const t = now(); // cuerno de guerra al empezar: dos notas graves que crecen, con timbal y eco
+    brass(t, 43, 0.9, 1, { horn: true, att: 0.28 }); brass(t, 50, 0.9, 0.7, { horn: true, att: 0.28 }); brass(t + 0.85, 50, 1.3, 1, { horn: true, att: 0.2 }); brass(t + 0.85, 55, 1.3, 0.6, { horn: true, att: 0.2 }); timp(t + 0.85, 65, 0.9); timp(t + 1.15, 65, 0.6); };
   S.spell = (kind) => {
     if (!ready()) return; const t = now();
     if (kind === 'meteor') { noise(t, 0.9, 0.3, { type: 'lowpass', f: 3000, to: 120, att: 0.2 }); thump(t + 0.55, 45, 0.5, 0.7); noise(t + 0.55, 0.5, 0.25, { type: 'lowpass', f: 1200, to: 150 }); }
@@ -140,6 +166,8 @@ const Sound = (() => {
       if (inBar === 1 || inBar === 3) frame(t + BEAT * 0.5, v * T.frame * 0.5, false);
       tamb(t + BEAT * 0.5, v * T.frame); if (Math.random() < 0.5) tamb(t + BEAT * 0.75, v * T.frame * 0.6);
     }
+    if (!menu && I > 0.55 && inBar === 0 && bar % 4 === 0) { brass(t, chord[0] - 12, BEAT * 3.6, 0.55 * I, { horn: true, att: 0.5, bus: musBus }); brass(t, chord[2] - 12, BEAT * 3.6, 0.4 * I, { horn: true, att: 0.5, bus: musBus }); } // cuernos de guerra cuando arrecia el combate
+    if (menu && inBar === 0 && bar === 4) bell(t, chord[0] + 24, 0.35, 3); // campana lejana en el menú
     const DI = menu ? T.drums : Math.max(I, T.drums * 0.6);
     if (DI > 0.05) { // percusión de guerra
       if (inBar === 0 || inBar === 2) drum(t, 0.5 + 0.7 * DI);

@@ -7,6 +7,13 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.18.0 — Sonido más medieval (2026-12-27)
+- **Voces nuevas** (todo sintetizado por código): trompeta y cuerno de guerra (metal con filtro que se abre, formante y vibrato), timbales, campana, platillo, redoble y multitud que vitorea.
+- **Conquistar un edificio**: mini fanfarria de trompetas con timbal, banderola y campanilla. **Perder uno**: cuerno grave descendente con golpe sordo y campana.
+- **Victoria**: fanfarria completa a dos trompetas y cuernos, timbales, redoble, platillo, campanas y vítores. **Derrota**: marcha fúnebre con cuernos graves, redoble apagado y campana de duelo.
+- **Inicio de partida**: cuerno de guerra con timbales. **Mejorar edificio**: yunque + trompeta y campana. **Enviar tropas**: whoosh con timbal y toque de cuerno.
+- **Música**: entran cuernos de guerra cuando sube el combate, y una campana lejana suena en el menú.
+
 ## v1.17.2 — Viñeta del menú detrás de la interfaz (2026-12-27)
 - La viñeta oscura del menú principal ya no se dibuja encima de los botones: va en el fondo del panel (sobre el mapa animado, bajo la interfaz), así los botones laterales se ven con su color normal.
 
