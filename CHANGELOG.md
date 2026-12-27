@@ -7,6 +7,10 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.17.1 — Intento nuevo contra la franja inferior de la PWA en iPad (2026-12-27)
+- La raíz y `#app` miden con `100lvh` (altura grande del visor) en vez de `100%`/`inset:0`, que en la PWA de iPad dejan ~30 px sin cubrir abajo. `viewH()` también usa una sonda `100lvh`.
+- Diagnóstico: en Opciones, toca el número de versión para ver inner, pantalla, visualViewport y alturas vh/lvh/dvh. Si `lvh` sale igual que `inner`, la causa es otra.
+
 ## v1.17.0 — Nueva pantalla de inicio y menú más pulido (2026-12-27)
 - **Pantalla de inicio rediseñada**: muralla de ladrillos de piedra, dos antorchas con llama animada y brasas flotando, rayos de luz girando tras el escudo del icono (el mismo de la app), título dorado, cinta roja y botón dorado «Toca para jugar» que late. Barra de carga integrada y versión al pie. Se adapta al móvil en horizontal.
 - **Menú principal**: el título va sobre un fondo oscuro con escudos a los lados (ya no se mezcla con el mapa animado), la tarjeta de Campaña es una placa de madera con marco dorado y remaches, y viñeta en los bordes. Se quita la versión duplicada.

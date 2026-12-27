@@ -5,6 +5,7 @@
 function viewW() { return Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0, (document.getElementById('app') || {}).clientWidth || 0); }
 function viewH() { // alto real visible: en iPad (PWA) innerHeight a veces es menor que la pantalla y deja una franja sin usar abajo
   const vv = window.visualViewport; let h = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0, (document.getElementById('app') || {}).clientHeight || 0, vv ? Math.round(vv.height + vv.offsetTop) : 0);
+  const pr = document.getElementById('lvhProbe'); if (pr) h = Math.max(h, pr.clientHeight || 0); // 100lvh: en la PWA de iPad llega hasta el borde inferior real
   return h;
 }
 let W = 1000, H = 640; // el ancho del mundo se adapta a la proporción de la ventana (al empezar cada partida)
@@ -17,7 +18,7 @@ function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
 }
-const VERSION = '1.17.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
+const VERSION = '1.17.1'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
 const GOLD_RATE = 0.5, GOLD_CAP = 150; // oro por segundo de partida y máximo por partida (sin contar minas)
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
@@ -1627,6 +1628,10 @@ function optionsScreen(back) {
     if (k === 'quality') Q.ultraOff = false; saveOpts(); applyOpts(); if (k === 'quality') resize(); optionsScreen(back);
   });
   $('#oReload').onclick = forceReload;
+  $('#oVer').style.cursor = 'pointer'; $('#oVer').onclick = () => { // diagnóstico de pantalla: toca la versión
+    const m = (u) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;width:1px;height:100' + u; document.body.appendChild(d); const v = d.clientHeight; d.remove(); return v; }, vv = window.visualViewport;
+    toast(`inner ${innerWidth}×${innerHeight} · pantalla ${screen.width}×${screen.height} · vv ${vv ? Math.round(vv.height) : '-'} · vh ${m('vh')} lvh ${m('lvh')} dvh ${m('dvh')} · app ${$('#app').clientHeight}`);
+  };
   $('#oFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
   $('#back').onclick = back;
 }
