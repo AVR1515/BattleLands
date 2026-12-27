@@ -7,6 +7,9 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.17.2 — Viñeta del menú detrás de la interfaz (2026-12-27)
+- La viñeta oscura del menú principal ya no se dibuja encima de los botones: va en el fondo del panel (sobre el mapa animado, bajo la interfaz), así los botones laterales se ven con su color normal.
+
 ## v1.17.1 — Intento nuevo contra la franja inferior de la PWA en iPad (2026-12-27)
 - La raíz y `#app` miden con `100lvh` (altura grande del visor) en vez de `100%`/`inset:0`, que en la PWA de iPad dejan ~30 px sin cubrir abajo. `viewH()` también usa una sonda `100lvh`.
 - Diagnóstico: en Opciones, toca el número de versión para ver inner, pantalla, visualViewport y alturas vh/lvh/dvh. Si `lvh` sale igual que `inner`, la causa es otra.
