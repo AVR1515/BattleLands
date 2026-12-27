@@ -2,6 +2,23 @@
 
 Objetivo: que cada modo tenga un propósito claro y que la card del menú Modos lo explique sin abrirla (etiqueta, objetivo, datos rápidos y progreso).
 
+## Reorganización v1.15: modos individuales vs. Batalla personalizada
+
+Criterio: un modo es **individual** si tiene reglas, pantalla o progreso propios (no es la misma partida con otro objetivo). Si solo cambia el objetivo o una opción, va en **Batalla personalizada**.
+
+| Individuales (11) | Por qué |
+|---|---|
+| Campaña, Expedición, Conquista del Reino | Progresión propia (niveles, run guardada, meta-mapa por turnos) |
+| Guerra Mundial | Mapa y mecánica propios (zoom, puertos, barcos) |
+| Supervivencia y Asedio | Oleadas contra tu reino (dos variantes en una tarjeta) |
+| Desafíos tácticos | Mapas fijos sin producción y con límite de envíos |
+| Evento semanal, Reto por código | Cadencia semanal / formato de código compartible |
+| Duelo local | Dos personas con entrada multitáctil |
+| Creador de mapas | Herramienta |
+| **Batalla personalizada** | Hub de partidas: Conquista total, Rey de la Colina, Decapitación, Contrarreloj, Ruta de la Seda, Equipos, Imperio, Reserva limitada |
+
+Los antiguos modos Rey de la Colina, Decapitación, Contrarreloj, Ruta de la Seda y Equipos conservan su lógica en el motor (`cfg.mode` = `koth`, `decap`, `timeattack`, `silk`, `teams`) y se lanzan desde `skirmishScreen` (`modesui.js`). Reglas Imperio/Reserva solo con Conquista, Trono y Decapitación; Equipos solo con Conquista.
+
 ## Modos añadidos en v1.14 (archivo `modes2.js`)
 
 | Modo | Etiqueta | Objetivo |

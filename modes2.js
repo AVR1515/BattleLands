@@ -3,6 +3,7 @@
    Se carga después de game.js y usa sus globales (newGame, screen, resultHtml, endGate, loadSave…).
    Ganchos en game.js: m2Init (newGame), m2Tick (update), m2Info (HUD), m2Check (checkEnd) y m2End (endGame). */
 
+// Nota: Ruta de la Seda se configura desde Batalla personalizada (modesui.js).
 const M2_MODES = ['siege', 'weekly', 'silk', 'code'];
 
 // ───────── Asedio: defiende tu castillo amurallado contra 10 oleadas ─────────
@@ -198,7 +199,7 @@ function siegeScreen() {
     <button class="gbtn main" id="go">${ico('play')}<span>¡Defender!</span></button><button class="gbtn" id="back">${ico('back')}<span>Volver</span></button></div>`);
   m2Hero('castle', 3);
   $('#go').onclick = () => { hideScreen(); newGame({ mode: 'siege', label: 'Asedio', n: 13, enemies: 1, diff: 1, neutral: 0.9, gold: 60, seed: 1 + Math.floor(Math.random() * 99999), par: 1 }); };
-  $('#back').onclick = modesScreen;
+  $('#back').onclick = survivalScreen;
 }
 function weeklyScreen() {
   const s = loadSave(), w = Object.assign({ week: 0, done: false, wins: 0 }, s.weekly), r = weekRule(), done = w.week === weekNo() && w.done, left = weekDaysLeft();
@@ -211,17 +212,6 @@ function weeklyScreen() {
     <button class="gbtn main" id="go">${ico('play')}<span>Jugar el evento</span></button><button class="gbtn" id="back">${ico('back')}<span>Volver</span></button></div>`);
   m2Hero('castle', 5);
   $('#go').onclick = () => { hideScreen(); newGame(weeklyCfg()); };
-  $('#back').onclick = modesScreen;
-}
-function silkScreen() {
-  screen(`<div class="gscr"><div class="gBanner"><i></i><h3>Ruta de la Seda</h3><i></i></div>
-    <div class="hero"><canvas width="200" height="200"></canvas></div>
-    <p class="rsSub">Aquí manda el comercio. Las <b>minas</b> dan mucho oro comercial; aldeas, puertos y castillos, un poco. El primero que reúna <b>${SILK_GOAL}</b> gana, o eliminando a todos los rivales. Conquistar una mina rival <b>le roba hasta 60 de oro</b>.</p>
-    <div class="row"><label>Rivales<select id="kEn"><option>1</option><option selected>2</option><option>3</option></select></label>
-    <label>Dificultad<select id="kDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label></div>
-    <button class="gbtn main" id="go">${ico('play')}<span>¡A comerciar!</span></button><button class="gbtn" id="back">${ico('back')}<span>Volver</span></button></div>`);
-  m2Hero('mine', 3);
-  $('#go').onclick = () => { const en = +$('#kEn').value; hideScreen(); newGame({ mode: 'silk', label: 'Ruta de la Seda', n: 12 + 2 * en, enemies: en, diff: +$('#kDf').value, neutral: 1, mines: 0.6, goal: SILK_GOAL, seed: 1 + Math.floor(Math.random() * 99999), par: 420 }); };
   $('#back').onclick = modesScreen;
 }
 function codeScreen() {

@@ -7,6 +7,14 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.15.0 — Modos reorganizados: de 17 a 11 y pantalla de Modos nueva (2026-12-27)
+- **Pantalla de Modos rediseñada**: lista de 11 modos a la izquierda (agrupados en Historia / Defensa y retos / Partidas) y un panel grande a la derecha con vista previa animada, objetivo, «Cómo se juega» en 3 pasos y tus datos de progreso. Teclado: flechas y Enter.
+- **Batalla personalizada en 4 pasos** (Objetivo → Participantes → Reglas → Mapa y extras) con explicación y vista previa de cada objetivo y un resumen antes de jugar. Absorbe cinco modos que eran la misma partida con otro objetivo: **Rey de la Colina, Decapitación, Contrarreloj, Ruta de la Seda y Equipos (2v2, 3v3, 2v3)**. Cada objetivo mantiene sus opciones propias (tiempo en el trono, tiempo límite, meta de oro).
+- **Supervivencia y Asedio** comparten tarjeta y se enlazan entre sí.
+- **Ayuda**: nueva pestaña «Modos». **Trofeos** nuevos: Muralla viviente, Magnate de la Seda, Fiel al evento, Retador, Decapitador, Compañero de armas y Explorador (cuenta de victorias por modo en `stat.mw`).
+- Limpieza: eliminadas las pantallas antiguas de cada modo, 3 funciones sin uso y el texto «Próximamente». Nuevo archivo `modesui.js`; `modes2.js` y `modesui.js` se cargan antes de `game.js`.
+- Pruebas nuevas: `tests/modes_ui.js` (abre cada modo y lanza cada objetivo).
+
 ## v1.14.0 — 4 modos nuevos y pantalla de Modos en cuadrícula (2026-12-26)
 - **Asedio**: defiende tu castillo amurallado (y dos torres) contra 10 oleadas de infantería, jinetes y arietes; cada 5 llega un gran asalto. Récord de oleada y oro por oleada.
 - **Evento semanal**: cada lunes cambia la regla (Lluvia de meteoros, Producción doble, Noche cerrada, Semana del caos, Cada soldado cuenta, Semana del Imperio). Mismo mapa para todos. Primera victoria semanal: +250 de oro; con 3 semanas ganadas se desbloquea el estandarte **Evento** (Tienda → Estandartes).

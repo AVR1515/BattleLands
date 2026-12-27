@@ -9,7 +9,7 @@ const R=await p.evaluate(async()=>{
  const out={};const hide=()=>document.getElementById('screen').classList.add('hidden');
  const run=(sec)=>{for(let i=0;i<sec*30&&!G.over;i++)update(1/30)};
  // pantallas
- for(const f of ['siegeScreen','weeklyScreen','silkScreen','codeScreen'])try{window[f]();out['scr_'+f]=document.getElementById('screen').innerText.length>50}catch(e){out['scr_'+f]='ERR '+e.message}
+ for(const f of ['siegeScreen','weeklyScreen','codeScreen','modesScreen','skirmishScreen'])try{window[f]();out['scr_'+f]=document.getElementById('screen').innerText.length>50}catch(e){out['scr_'+f]='ERR '+e.message}
  // ASEDIO
  siegeScreen();document.getElementById('go').click();
  const home=G.nodes[G.m2.home];out.siege_setup={wall:home.wall,type:home.type,towers:G.nodes.filter(n=>n.owner===1&&n.type==='tower').length,mine:G.nodes.filter(n=>n.owner===1).length};
