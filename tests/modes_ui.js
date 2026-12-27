@@ -17,7 +17,8 @@ const { chromium } = require('playwright'); const path = require('path');
     // personalizada: cada objetivo, con equipos, Imperio y Reserva
     const run = (label) => { document.getElementById('go').click(); const c = G.cfg; for (let i = 0; i < 30 * 25 && !G.over; i++) update(1 / 30); out.custom[label] = { mode: c.mode, nodes: G.nodes.length, over: G.over || null, rules: c.rules ? Object.keys(c.rules).join(',') : '' }; };
     CU = null;
-    for (const o of ['skirmish', 'koth', 'decap', 'timeattack', 'silk']) { skirmishScreen({ obj: o }); run(o); }
+    for (const o of ['skirmish', 'koth', 'decap', 'timeattack', 'silk', 'code']) { skirmishScreen({ obj: o }); run(o); }
+    skirmishScreen({ obj: 'code' }); document.getElementById('cCode').value = codeMake({ seed: 777, en: 1, diff: 0, n: 12, time: 90 }); run('code_pegado'); out.codeSeed = G.cfg.seed; out.codeBad = (skirmishScreen({ obj: 'code' }), document.getElementById('cCode').value = 'BL-xx', document.getElementById('go').click(), /no válido/.test(document.getElementById('cMsg').textContent));
     skirmishScreen({ obj: 'teams' }); run('teams'); CU.form = '';
     skirmishScreen({ obj: 'skirmish' }); CU.rules = 'imperio'; CU.ex = ['fog', 'prod2']; skirmishScreen(); run('imperio+extras');
     CU.rules = 'limited'; skirmishScreen(); run('reserva'); CU.rules = ''; CU.ex = [];

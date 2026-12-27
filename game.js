@@ -17,7 +17,7 @@ function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
 }
-const VERSION = '1.15.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
+const VERSION = '1.16.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
 const GOLD_RATE = 0.5, GOLD_CAP = 150; // oro por segundo de partida y máximo por partida (sin contar minas)
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
@@ -67,8 +67,7 @@ const MODES = [ // 11 modos. cat = grupo en la pantalla de Modos; goal = qué ha
   { id: 'survival', cat: 'Defensa y retos', name: 'Supervivencia y Asedio', tag: 'Resistencia', desc: 'Oleadas contra tu reino', goal: 'Una horda ataca tu reino en oleadas. Elige entre aguantar sin fin (con jefes) o defender un castillo amurallado durante 10 oleadas.', how: ['Supervivencia: oleadas infinitas, jefe cada 5; bate tu récord.', 'Asedio: 10 oleadas de infantería, jinetes y arietes contra tu castillo.', 'Tras los jefes recibes refuerzos y tus hechizos quedan listos.'], meta: ['1 jugador', '8–15 min'], ready: true },
   { id: 'puzzle', cat: 'Defensa y retos', name: 'Desafíos tácticos', tag: 'Ingenio', desc: 'Puzzles de estrategia', goal: 'Mapas fijos sin producción de tropas y con un límite de envíos: piensa el orden de tus ataques.', how: ['No se producen tropas: usa bien las que tienes.', 'Hay un máximo de envíos.', '3 estrellas si lo resuelves con el mínimo de envíos.'], meta: ['1 jugador', '1–3 min'], ready: true },
   { id: 'weekly', cat: 'Defensa y retos', name: 'Evento semanal', tag: 'Cada semana', desc: 'Una regla nueva cada lunes', goal: 'Cada semana cambia una regla (meteoros, niebla, caos…) sobre el mismo mapa para todos.', how: ['La regla de la semana se ve en la tarjeta.', 'Primera victoria semanal: +250 de oro.', 'Con 3 semanas ganadas desbloqueas un estandarte exclusivo.'], meta: ['3 rivales', '5–10 min'], ready: true },
-  { id: 'code', cat: 'Defensa y retos', name: 'Reto por código', tag: 'Reta a un amigo', desc: 'Mismo mapa, mejor tiempo', goal: 'Crea un reto, gánalo y comparte el código: tu amigo juega el mismo mapa y debe superar tu tiempo.', how: ['«Crear reto» genera un mapa aleatorio.', 'Al ganar obtienes un código BL-… para compartir.', 'Pega el código de un amigo para jugar su mapa.'], meta: ['1 jugador', 'Comparte un código'], ready: true },
-  { id: 'skirmish', cat: 'Partidas', name: 'Batalla personalizada', tag: 'A tu medida', desc: 'Tú eliges objetivo, reglas y mapa', goal: 'Monta tu partida en cuatro pasos: elige el objetivo, los participantes, las reglas y el mapa. Incluye Rey de la Colina, Decapitación, Contrarreloj, Ruta de la Seda y Equipos.', how: ['Objetivo: conquista total, trono, decapitación, reloj u oro.', 'Participantes: rivales y dificultad, o equipos 2v2 / 3v3.', 'Reglas (Imperio, Reserva), mapa y extras. Verás un resumen antes de jugar.'], meta: ['Hasta 6 rivales', 'Configurable'], ready: true },
+  { id: 'skirmish', cat: 'Partidas', name: 'Batalla personalizada', tag: 'A tu medida', desc: 'Tú eliges objetivo, reglas y mapa', goal: 'Monta tu partida en cuatro pasos: elige el objetivo, los participantes, las reglas y el mapa. Incluye Rey de la Colina, Decapitación, Contrarreloj, Ruta de la Seda, Equipos y Reto por código.', how: ['Objetivo: conquista total, trono, decapitación, reloj, oro o reto por código.', 'Participantes: rivales y dificultad, o equipos 2v2 / 3v3.', 'Reglas (Imperio, Reserva), mapa y extras. Verás un resumen antes de jugar.'], meta: ['Hasta 6 rivales', 'Configurable'], ready: true },
   { id: 'duel', cat: 'Partidas', name: 'Duelo local', tag: '2 jugadores', desc: 'Dos personas, una pantalla', goal: 'Tú (azul) contra un amigo (rojo) en el mismo dispositivo. Los dos jugáis a la vez, cada uno toca sus edificios.', how: ['Pantalla compartida, multitáctil.', 'Cada jugador solo controla sus edificios.', 'Gana quien elimine al otro.'], meta: ['2 jugadores', 'Sin IA'], ready: true },
   { id: 'editor', cat: 'Partidas', name: 'Creador de mapas', tag: 'Crea y comparte', desc: 'Diseña tu propio campo de batalla', goal: 'Coloca edificios, únelos con caminos, reparte reinos y tropas, prueba el mapa y guárdalo para usarlo en Batalla personalizada.', how: ['Coloca edificios y únelos con caminos.', 'Reparte reinos y tropas iniciales.', 'Pruébalo y guárdalo; aparece en Batalla personalizada.'], meta: ['Sin límite', 'Comparte con código'], ready: true },
 ];
@@ -2038,8 +2037,7 @@ const HELP = {
     ['skull', 'Supervivencia y Asedio', "Oleadas contra tu reino: infinitas con jefes, o 10 oleadas defendiendo un castillo amurallado."],
     ['star', 'Desafíos tácticos', "Puzzles sin producción de tropas y con límite de envíos."],
     ['clock', 'Evento semanal', "Una regla distinta cada lunes; el mismo mapa para todos."],
-    ['copy', 'Reto por código', "Crea un reto y comparte el código BL-… para que un amigo supere tu tiempo."],
-    ['gear', 'Batalla personalizada', "4 pasos: objetivo (conquista, Rey de la Colina, Decapitación, Contrarreloj, Ruta de la Seda), participantes (rivales o equipos), reglas y mapa."],
+    ['gear', 'Batalla personalizada', "4 pasos: objetivo (conquista, Rey de la Colina, Decapitación, Contrarreloj, Ruta de la Seda, Reto por código), participantes (rivales o equipos), reglas y mapa."],
     ['play', 'Duelo local', "Dos personas en la misma pantalla."],
     ['menu', 'Creador de mapas', "Diseña tu mapa y úsalo en Batalla personalizada."],
   ],
@@ -2554,6 +2552,17 @@ $('#btnCancel').onclick = () => { if (G) { G.casting = null; spellMarks(); G.sel
 if (!document.documentElement.requestFullscreen || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) { document.documentElement.classList.add('nofs'); } // iPhone/algunos navegadores no la tienen
 ['gesturestart', 'gesturechange', 'dblclick'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target === cv || e.target.closest('#hud')) e.preventDefault(); }, { passive: false }));
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+// Solo horizontal: en tablet/móvil en vertical se muestra «Gira tu dispositivo» y la partida se pausa sola hasta volver a horizontal
+function rotCheck() {
+  const portrait = IS_TOUCH && window.innerHeight > window.innerWidth;
+  document.documentElement.classList.toggle('portrait', portrait);
+  if (!G) return;
+  if (portrait && !G.paused && !G.over && !G.demo) { G.paused = true; G.rotPaused = true; }
+  else if (!portrait && G.rotPaused) { G.rotPaused = false; if (!G.pausedByMenu) G.paused = false; }
+}
+window.addEventListener('resize', rotCheck); window.addEventListener('orientationchange', () => setTimeout(rotCheck, 250)); setInterval(rotCheck, 700);
+document.addEventListener('pointerdown', () => { try { if (window.screen.orientation && window.screen.orientation.lock) window.screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* no compatible */ } }, { once: true });
+rotCheck();
 if (IS_TOUCH) document.documentElement.classList.add('touch');
 $('#tutSkip').onclick = () => { G.passive = false; G.tut = null; $('#tut').classList.add('hidden'); document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse')); toast('Tutorial omitido: ¡derrota al Reino Rojo!'); };
 

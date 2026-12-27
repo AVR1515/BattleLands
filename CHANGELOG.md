@@ -7,6 +7,12 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.16.0 — Solo horizontal y Reto por código dentro de Batalla personalizada (2026-12-27)
+- **Solo horizontal**: en tablet y móvil, si el dispositivo está en vertical aparece «Gira tu dispositivo» y la partida se pausa sola; al volver a horizontal se reanuda. El manifiesto pide `landscape` y se intenta bloquear la orientación. En PC no cambia nada. Ya no se mantiene ni se prueba la vertical.
+- **Móvil en horizontal**: los botones de zoom pasan a una fila bajo el botón Menú porque tapaban el castillo inicial.
+- **Reto por código fusionado en Batalla personalizada** (nuevo objetivo «Reto por código»): se crea un reto con los ajustes de los pasos 2 y 4, o se pega un código para jugarlo. Los modos pasan de 11 a **10**.
+- Pruebas: nueva `tests/landscape.js`; `tests/ipad.js` ahora cubre iPad y móvil en horizontal.
+
 ## v1.15.0 — Modos reorganizados: de 17 a 11 y pantalla de Modos nueva (2026-12-27)
 - **Pantalla de Modos rediseñada**: lista de 11 modos a la izquierda (agrupados en Historia / Defensa y retos / Partidas) y un panel grande a la derecha con vista previa animada, objetivo, «Cómo se juega» en 3 pasos y tus datos de progreso. Teclado: flechas y Enter.
 - **Batalla personalizada en 4 pasos** (Objetivo → Participantes → Reglas → Mapa y extras) con explicación y vista previa de cada objetivo y un resumen antes de jugar. Absorbe cinco modos que eran la misma partida con otro objetivo: **Rey de la Colina, Decapitación, Contrarreloj, Ruta de la Seda y Equipos (2v2, 3v3, 2v3)**. Cada objetivo mantiene sus opciones propias (tiempo en el trono, tiempo límite, meta de oro).

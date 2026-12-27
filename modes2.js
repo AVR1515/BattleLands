@@ -214,18 +214,3 @@ function weeklyScreen() {
   $('#go').onclick = () => { hideScreen(); newGame(weeklyCfg()); };
   $('#back').onclick = modesScreen;
 }
-function codeScreen() {
-  screen(`<div class="gscr"><div class="gBanner"><i></i><h3>Reto por código</h3><i></i></div>
-    <div class="hero"><canvas width="200" height="200"></canvas></div>
-    <p class="rsSub">Crea un reto, gánalo y comparte el <b>código</b>: tu amigo jugará exactamente el mismo mapa y tendrá que superar tu tiempo. También puedes pegar el código que te envíen.</p>
-    <div class="row"><input id="cCode" placeholder="Pega aquí un código (BL-…)" autocomplete="off" autocapitalize="off" spellcheck="false" style="min-width:min(300px,80vw);text-align:center"><button class="gbtn main" id="cPlay">${ico('play')}<span>Jugar código</span></button></div>
-    <p class="sub" id="cMsg"></p>
-    <div class="row"><label>Rivales<select id="cEn"><option>1</option><option selected>2</option><option>3</option></select></label>
-    <label>Dificultad<select id="cDf"><option value="0">Teniente</option><option value="1" selected>Coronel</option><option value="2">General</option></select></label>
-    <label>Edificios<select id="cN"><option>12</option><option selected>16</option><option>22</option></select></label></div>
-    <button class="gbtn" id="cNew">${ico('restart')}<span>Crear reto nuevo</span></button><button class="gbtn" id="back">${ico('back')}<span>Volver</span></button></div>`);
-  m2Hero('stable', 3);
-  $('#cPlay').onclick = () => { const c = codeParse($('#cCode').value); if (!c) { $('#cMsg').textContent = 'Código no válido: revisa que esté completo.'; return; } hideScreen(); newGame(codeCfg(c)); };
-  $('#cNew').onclick = () => { hideScreen(); newGame(codeCfg({ seed: 1 + Math.floor(Math.random() * 99999), en: +$('#cEn').value, diff: +$('#cDf').value, n: +$('#cN').value, time: 0 })); };
-  $('#back').onclick = modesScreen;
-}

@@ -2,7 +2,7 @@ const { chromium, devices } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const errs=[];
   // 1) Móvil táctil: menú -> escaramuza -> seleccionar y enviar con toque
-  const ctx = await b.newContext({ ...devices['Pixel 7'], hasTouch: true }); const p = await ctx.newPage();
+  const ctx = await b.newContext({ ...devices['Pixel 7 landscape'], hasTouch: true }); const p = await ctx.newPage();
   p.on('pageerror', e => errs.push('m:'+e.message)); p.on('console', m => m.type()==='error' && errs.push('m:'+m.text()));
   await p.goto('file://'+require('path').resolve(__dirname,'..','index.html')+''); await p.waitForTimeout(600);
   await p.screenshot({ path: 'qa_m_menu.png' });
@@ -20,7 +20,7 @@ const { chromium, devices } = require('playwright');
   await p.screenshot({ path: 'qa_m_game.png' });
   if (process.env.ONLY_MOBILE) { console.log('errores:', errs); await b.close(); return; }
   // rotar a horizontal
-  await p.setViewportSize({ width: 915, height: 412 }); await p.waitForTimeout(500);
+  await p.setViewportSize({ width: 740, height: 360 }); await p.waitForTimeout(500); // móvil pequeño en horizontal
   console.log('tras rotar, canvas', await p.evaluate(()=>{const c=document.querySelector('canvas').getBoundingClientRect(); return [c.width,c.height].map(Math.round)}));
   await p.screenshot({ path: 'qa_m_land.png' });
   await ctx.close();

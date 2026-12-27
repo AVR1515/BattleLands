@@ -832,3 +832,13 @@ label[hidden]{display:none!important}
 .csum{padding:6px 12px;border-radius:10px;background:#0008;color:#ffe9a8;font:700 13px Georgia,serif;text-align:center;box-shadow:inset 0 0 0 1px #e2c06a55}
 .cbtns{display:flex;gap:10px;justify-content:center}.cbtns .gbtn{flex:none;min-width:190px}
 @media(max-width:980px){.cgrid{grid-template-columns:1fr}.cust{overflow-y:auto}}
+
+/* ───── Solo horizontal: aviso en vertical (tablet y móvil) ───── */
+#rot{display:none;position:fixed;inset:0;z-index:99999;background:radial-gradient(#2a1c46,#0c0714);color:#ffe9a8;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;font:700 clamp(20px,5vw,30px) Georgia,serif;padding:24px}
+#rot span{font:15px Georgia,serif;color:#cdbfe6}
+html.portrait #rot{display:flex}
+.rotPhone{width:46px;height:78px;border:5px solid #ffe9a8;border-radius:10px;position:relative;animation:rotTurn 2.4s ease-in-out infinite}
+.rotPhone::after{content:"";position:absolute;left:50%;bottom:5px;width:14px;height:3px;margin-left:-7px;border-radius:2px;background:#ffe9a8}
+@keyframes rotTurn{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+/* Móvil en horizontal (pantalla baja): los botones de zoom van en fila bajo el botón Menú, para no tapar tus edificios del borde izquierdo */
+@media(max-height:480px){html #camUI.flat,html.touch #camUI.flat{top:calc(var(--sat,0px) + 50px);bottom:auto;left:calc(var(--mx,8px) + 4px)}html #camUI.flat .camBtns{flex-direction:row}}

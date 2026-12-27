@@ -1,8 +1,8 @@
-// Prueba táctil en emulación de iPad (1180×820 y 820×1180, dpr 2): tocar, arrastrar el mapa y pellizcar
+// Prueba táctil en emulación de iPad (solo horizontal: 1180×820 y móvil 844×390, dpr 2): tocar, arrastrar el mapa y pellizcar
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const errs = []; const R = {};
-  for (const [w, h, tag] of [[1180, 820, 'land'], [820, 1180, 'port']]) {
+  for (const [w, h, tag] of [[1180, 820, 'land'], [844, 390, 'phone']]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     const p = await ctx.newPage(); p.on('pageerror', (x) => errs.push(x.message));
     const cdp = await ctx.newCDPSession(p);
@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     // partida de escaramuza directa
     await p.evaluate(() => { document.getElementById('screen').classList.add('hidden'); BL.newGame({ mode: 'skirmish', n: 12, enemies: 1, diff: 1, neutral: 1, seed: 3, par: 500, biome: 'verde' }); });
     await p.waitForTimeout(600);
-    const pos = (id) => p.evaluate((id) => { const r = document.getElementById('cv').getBoundingClientRect(), G = BL.G, n = G.nodes[id], s = r.width / BL.W; return { x: r.left + n.x * s, y: r.top + (n.y + 4) * s }; }, id);
+    const pos = (id) => p.evaluate((id) => { const r = document.getElementById('cv').getBoundingClientRect(), G = BL.G, n = G.nodes[id], z = BL.cam.z; return { x: r.left + (n.x - BL.cam.x) * z, y: r.top + (n.y + 4 - BL.cam.y) * z }; }, id);
     const info = await p.evaluate(() => { const G = BL.G, me = G.nodes.find((n) => n.owner === 1); const tg = G.adj[me.id].map((e) => G.nodes[e.to]).find((n) => n.owner !== 1); return { me: me.id, tg: tg.id }; });
     const a = await pos(info.me), t = await pos(info.tg);
     await p.touchscreen.tap(a.x, a.y); await p.waitForTimeout(150);

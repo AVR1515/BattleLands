@@ -22,19 +22,18 @@ function modeInfoLine(id) {
   if (id === 'survival') { const b = s.siegeBest; return `${s.survBest ? 'Récord: oleada ' + s.survBest.wave : 'Sin récord aún'} · Asedio: ${b ? (b.won ? 'completado' : 'oleada ' + b.wave) : '—'}`; }
   if (id === 'puzzle') return Object.values(s.puz || {}).reduce((a, b) => a + b, 0) + '/' + PUZZLES.length * 3 + ' ★';
   if (id === 'weekly') { const r = weekRule(), w = s.weekly; return r.name + (w && w.week === weekNo() && w.done ? ' ✓' : ''); }
-  if (id === 'code') return 'Comparte un código';
   if (id === 'skirmish') return 'Conquista · Trono · Reloj · Oro · Equipos';
   if (id === 'duel') return 'Multitáctil · sin IA';
   if (id === 'editor') { const n = savedMaps().length; return n ? n + (n === 1 ? ' mapa guardado' : ' mapas guardados') : 'Sin mapas aún'; }
   return '';
 }
-const MZ_ART = { campaign: ['castle', 3], rogue: ['castle', 4], conquest: ['castle', 2], mundial: ['port', 4], survival: ['tower', 4], puzzle: ['armory', 2], weekly: ['castle', 5], code: ['stable', 3], skirmish: ['castle', 3], duel: ['castle', 3], editor: ['village', 2] };
-const MZ_OPEN = () => ({ campaign: campaignScreen, rogue: rogueScreen, survival: survivalScreen, conquest: conquestScreen, mundial: worldScreen, puzzle: puzzleScreen, weekly: weeklyScreen, code: codeScreen, skirmish: skirmishScreen, duel: duelScreen, editor: editorScreen });
+const MZ_ART = { campaign: ['castle', 3], rogue: ['castle', 4], conquest: ['castle', 2], mundial: ['port', 4], survival: ['tower', 4], puzzle: ['armory', 2], weekly: ['castle', 5], skirmish: ['castle', 3], duel: ['castle', 3], editor: ['village', 2] };
+const MZ_OPEN = () => ({ campaign: campaignScreen, rogue: rogueScreen, survival: survivalScreen, conquest: conquestScreen, mundial: worldScreen, puzzle: puzzleScreen, weekly: weeklyScreen, skirmish: skirmishScreen, duel: duelScreen, editor: editorScreen });
 function modesScreen(sel) {
   pvExtra();
   if (typeof sel === 'string') mzSel = sel;
   if (!MODES.some((m) => m.id === mzSel)) mzSel = MODES[0].id;
-  const st = lbStats(), groups = ['Historia', 'Defensa y retos', 'Partidas'], nuevo = { weekly: 1, code: 1, survival: 1 };
+  const st = lbStats(), groups = ['Historia', 'Defensa y retos', 'Partidas'], nuevo = { weekly: 1, survival: 1 };
   screen(`<div class="lobby lbModes mz mzm">${lbTopHtml('modes', st.sv, st.rank, st.lvl)}
     <div class="lbBody"><div class="mzMain">
       <nav class="mzList">${groups.map((g) => `<h4>${g}</h4>${MODES.filter((m) => m.cat === g).map((m) => `<button class="mzr" data-id="${m.id}" data-cat="${g === 'Historia' ? 'h' : g === 'Partidas' ? 'p' : 'r'}"><canvas width="80" height="80"></canvas><span><b>${m.name}</b><small>${m.desc}</small></span>${nuevo[m.id] ? '<em>NUEVO</em>' : ''}</button>`).join('')}`).join('')}</nav>
@@ -53,7 +52,7 @@ function modesScreen(sel) {
   const show = (id) => {
     mzSel = id; const m = MODES.find((x) => x.id === id);
     scr.querySelectorAll('.mzr').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
-    const inc = id === 'skirmish' ? `<div class="mzInc"><span>Incluye:</span>${[['skirmish', 'Conquista total'], ['koth', 'Rey de la Colina'], ['decap', 'Decapitación'], ['timeattack', 'Contrarreloj'], ['silk', 'Ruta de la Seda'], ['teams', 'Equipos 2v2 / 3v3']].map(([o, t]) => `<button class="chip" data-obj="${o}">${t}</button>`).join('')}</div>` : id === 'survival' ? `<div class="mzInc"><span>Dos formas:</span><button class="chip" data-go="survival">Supervivencia</button><button class="chip" data-go="siege">Asedio</button></div>` : '';
+    const inc = id === 'skirmish' ? `<div class="mzInc"><span>Incluye:</span>${[['skirmish', 'Conquista total'], ['koth', 'Rey de la Colina'], ['decap', 'Decapitación'], ['timeattack', 'Contrarreloj'], ['silk', 'Ruta de la Seda'], ['teams', 'Equipos 2v2 / 3v3'], ['code', 'Reto por código']].map(([o, t]) => `<button class="chip" data-obj="${o}">${t}</button>`).join('')}</div>` : id === 'survival' ? `<div class="mzInc"><span>Dos formas:</span><button class="chip" data-go="survival">Supervivencia</button><button class="chip" data-go="siege">Asedio</button></div>` : '';
     $('#mzPanel').innerHTML = `<div class="mzLeft"><div class="mzHero"><canvas id="mzPv" width="420" height="320" data-id="${id}"></canvas>${nuevo[id] ? '<em class="mzNew">NUEVO</em>' : ''}</div>
       <div class="mzMeta">${m.meta.map((x) => `<span>${x}</span>`).join('')}<span class="inf">${modeInfoLine(id)}</span></div></div>
       <div class="mzCol"><span class="mzTag">${m.tag}</span><h2>${m.name}</h2><p class="mzGoal">${m.goal}</p>
@@ -78,6 +77,7 @@ const CUST_OBJ = [
   { id: 'koth', name: 'Rey de la Colina', ic: 'castle', desc: 'Domina el trono central.', how: 'Aparece un trono en el centro del mapa. Quien lo conquiste y lo mantenga el tiempo indicado, gana.', max: 6, rules: true, opt: { k: 'goal', label: 'Tiempo en el trono', vals: [[60, '60 s'], [100, '100 s'], [150, '150 s']], def: 100 } },
   { id: 'decap', name: 'Decapitación', ic: 'skull', desc: 'Si cae tu castillo-rey, caes tú.', how: 'Cada reino tiene un castillo-rey con corona. Si lo pierde, queda eliminado al instante. Gana el último rey en pie.', max: 5, rules: true, map: true },
   { id: 'timeattack', name: 'Contrarreloj', ic: 'clock', desc: 'Conquista lo máximo a tiempo.', how: 'Tienes un tiempo limitado. Sumas puntos por edificios conquistados y tropas, y bonus si eliminas a todos antes.', max: 3, opt: { k: 'limit', label: 'Tiempo', vals: [[60, '60 s'], [90, '90 s'], [120, '120 s']], def: 90 } },
+  { id: 'code', name: 'Reto por código', ic: 'copy', desc: 'Mismo mapa, mejor tiempo.', how: 'Crea un reto, gánalo y comparte el código BL-…: tu amigo juega exactamente el mismo mapa y debe superar tu tiempo. También puedes pegar el código que te envíen.', max: 3, code: true },
   { id: 'silk', name: 'Ruta de la Seda', ic: 'shop', desc: 'Gana quien reúna más oro.', how: 'Las minas dan oro comercial. El primero en llegar a la meta gana; conquistar una mina rival le roba oro.', max: 3, opt: { k: 'sgoal', label: 'Meta de oro', vals: [[800, '800'], [1200, '1200'], [1800, '1800']], def: 1200 } },
 ];
 const CUST_BIOMES = [['', 'Aleatorio'], ['verde', 'Praderas'], ['otono', 'Bosque otoñal'], ['desierto', 'Desierto'], ['nieve', 'Nieve'], ['isla', 'Islas'], ['volcan', 'Isla volcánica'], ['glaciar', 'Glaciar'], ['pantano', 'Pantano'], ['sakura', 'Valle de cerezos']];
@@ -106,10 +106,11 @@ function skirmishScreen(preset) {
           ${rulesOn ? `<div class="csg wrap">${seg('rules', CUST_RULES.map((r) => [r[0], r[1]]), CU.rules)}</div><p class="cnote">${CUST_RULES.find((r) => r[0] === CU.rules)[2]}</p>${CU.rules === 'limited' ? `<div class="crow"><label>Reserva inicial</label><div class="csg">${seg('res', [[60, '60'], [100, '100'], [150, '150'], [250, '250']], CU.res)}</div></div>` : ''}` : `<p class="cnote">Este objetivo usa sus propias reglas (no admite Imperio ni Reserva).</p>`}</section>
         <section class="cc"><h4><b>4</b> Mapa y extras</h4>
           <div class="crow"><label>Edificios</label><div class="csg">${seg('n', [10, 14, 18, 22, 28].map((x) => [x, x]), CU.n)}</div></div>
-          <div class="crow"><label>Bioma</label><select id="cBi">${CUST_BIOMES.map(([v, l]) => `<option value="${v}"${v === CU.biome ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+          ${O.code ? `<div class="crow"><label>¿Tienes un código?</label><div class="csg"><input id="cCode" placeholder="BL-…" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%"></div><p class="cnote" id="cMsg">Pégalo y pulsa Jugar. Si lo dejas vacío, se crea un reto nuevo con estos ajustes (el bioma lo fija la semilla; sin extras).</p></div>` : ''}
+          ${O.code ? '' : `<div class="crow"><label>Bioma</label><select id="cBi">${CUST_BIOMES.map(([v, l]) => `<option value="${v}"${v === CU.biome ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`}
           <div class="crow"><label>Semilla</label><div class="csg"><input id="cSeed" type="number" value="${CU.seed}"><button type="button" class="cs" id="cDice">${ico('dice')}</button></div></div>
           ${ms.length ? `<div class="crow"><label>Mapa propio</label><select id="mapSel"><option value="">Aleatorio</option>${ms.map((m, i) => `<option value="${i}"${String(i) === String(CU.map) ? ' selected' : ''}>${m.name}</option>`).join('')}</select></div>` : ''}
-          <div class="crow"><label>Extras</label><div class="csg wrap">${CUST_EXTRAS.map(([k, l, t]) => `<button type="button" class="cs${CU.ex.includes(k) ? ' on' : ''}" data-ex="${k}" title="${t}">${l}</button>`).join('')}</div></div></section>
+          ${O.code ? '' : `<div class="crow"><label>Extras</label><div class="csg wrap">${CUST_EXTRAS.map(([k, l, t]) => `<button type="button" class="cs${CU.ex.includes(k) ? ' on' : ''}" data-ex="${k}" title="${t}">${l}</button>`).join('')}</div></div>`}</section>
       </div>
       <div class="csum"><span>${sum}</span></div>
       <div class="cbtns"><button class="gbtn main" id="go">${ico('play')}<span>Jugar</span></button><button class="gbtn" id="back">${ico('back')}<span>Volver</span></button></div></div>`));
@@ -118,7 +119,7 @@ function skirmishScreen(preset) {
     scr.querySelectorAll('.co').forEach((b) => { b.onclick = () => { CU.obj = b.dataset.obj; if (CU.obj !== 'skirmish') CU.form = ''; draw(); }; });
     scr.querySelectorAll('.cs[data-k]').forEach((b) => { b.onclick = () => { const k = b.dataset.k; CU[k] = k === 'rules' || k === 'form' ? b.dataset.v : +b.dataset.v; draw(); }; });
     scr.querySelectorAll('.cs[data-ex]').forEach((b) => { b.onclick = () => { const k = b.dataset.ex, i = CU.ex.indexOf(k); if (i < 0) CU.ex.push(k); else CU.ex.splice(i, 1); draw(); }; });
-    $('#cBi').onchange = (e) => { CU.biome = e.target.value; };
+    if ($('#cBi')) $('#cBi').onchange = (e) => { CU.biome = e.target.value; };
     $('#cSeed').onchange = (e) => { CU.seed = +e.target.value || 1; };
     $('#cDice').onclick = () => { CU.seed = 1 + Math.floor(Math.random() * 99999); $('#cSeed').value = CU.seed; };
     if ($('#mapSel')) $('#mapSel').onchange = (e) => { CU.map = e.target.value; };
@@ -128,6 +129,11 @@ function skirmishScreen(preset) {
   const start = () => {
     CU.seed = +$('#cSeed').value || CU.seed; const O = CUST_OBJ.find((o) => o.id === CU.obj), en = CU.en, base = { neutral: 1, seed: CU.seed, diff: CU.diff, biome: CU.biome || undefined };
     let cfg;
+    if (CU.obj === 'code') { // reto por código: pegar uno existente o crear uno nuevo con estos ajustes
+      const txt = ($('#cCode') || {}).value || '', pc = txt.trim() ? codeParse(txt) : { seed: CU.seed, en, diff: CU.diff, n: CU.n, time: 0 };
+      if (!pc) { $('#cMsg').textContent = 'Código no válido: revisa que esté completo.'; return; }
+      hideScreen(); newGame(codeCfg(pc)); return;
+    }
     if (CU.obj === 'skirmish' && CU.form) { // equipos
       const mine = +CU.form[0], foe = +CU.form[1], total = mine + foe, teams = {}; for (let o = 1; o <= total; o++) teams[o] = o <= mine ? 'a' : 'b';
       cfg = { ...base, mode: 'teams', label: `Equipos ${mine}v${foe}`, n: Math.max(CU.n, 2 * total + 8), enemies: total - 1, teams, par: 300 };

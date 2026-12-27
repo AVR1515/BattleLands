@@ -11,6 +11,7 @@ node tests/reg.js        # regresión de misiones y mapas de escaramuza
 node tests/modes.js      # supervivencia, rey de la colina, reto diario
 node tests/cq.js         # Conquista del Reino
 node tests/modes2.js     # Asedio, Evento semanal, Ruta de la Seda, Reto por código
+node tests/landscape.js    # solo horizontal: aviso en vertical, pausa y reanudación
 node tests/modes_ui.js   # pantalla de Modos (lista+panel) y Batalla personalizada: todos los objetivos
 node tests/bal.js        # balance IA vs IA (24 semillas)
 node tests/qa_perf.js    # FPS en 1280×720 y 1920×1080
@@ -25,3 +26,5 @@ Notas: los scripts guardan capturas PNG en el directorio actual. `tutorial.js` d
 - `tests/modes_rules.js`: el Modo Original no activa reglas extra (`G.rules === null`); los modos avanzados las activan por partida.
 
 - `tests/ipad.js`: emulación de iPad (1180×820 y 820×1180, dpr 2, táctil). Comprueba tocar para seleccionar/enviar, botones Todos/Cancelar, tamaño mínimo de botones (≥ 40 px), arrastrar para mover el mapa y pellizcar para el zoom en Guerra Mundial.
+
+**Orientación:** el juego es solo horizontal (tablet/móvil). No se prueba ni se mantiene la vertical; basta con `tests/landscape.js`.
