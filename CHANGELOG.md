@@ -7,6 +7,10 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.17.0 — Nueva pantalla de inicio y menú más pulido (2026-12-27)
+- **Pantalla de inicio rediseñada**: muralla de ladrillos de piedra, dos antorchas con llama animada y brasas flotando, rayos de luz girando tras el escudo del icono (el mismo de la app), título dorado, cinta roja y botón dorado «Toca para jugar» que late. Barra de carga integrada y versión al pie. Se adapta al móvil en horizontal.
+- **Menú principal**: el título va sobre un fondo oscuro con escudos a los lados (ya no se mezcla con el mapa animado), la tarjeta de Campaña es una placa de madera con marco dorado y remaches, y viñeta en los bordes. Se quita la versión duplicada.
+
 ## v1.16.0 — Solo horizontal y Reto por código dentro de Batalla personalizada (2026-12-27)
 - **Solo horizontal**: en tablet y móvil, si el dispositivo está en vertical aparece «Gira tu dispositivo» y la partida se pausa sola; al volver a horizontal se reanuda. El manifiesto pide `landscape` y se intenta bloquear la orientación. En PC no cambia nada. Ya no se mantiene ni se prueba la vertical.
 - **Móvil en horizontal**: los botones de zoom pasan a una fila bajo el botón Menú porque tapaban el castillo inicial.

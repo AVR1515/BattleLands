@@ -17,7 +17,7 @@ function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
 }
-const VERSION = '1.16.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
+const VERSION = '1.17.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
 const GOLD_RATE = 0.5, GOLD_CAP = 150; // oro por segundo de partida y máximo por partida (sin contar minas)
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
@@ -1492,10 +1492,22 @@ function gconfirm(msg, yes, no) { // diálogo dentro del juego (sustituye a conf
     <div class="pmGrid"><button class="gbtn red" id="cfYes">${ico('check')}<span>Sí</span></button><button class="gbtn" id="cfNo">${ico('close')}<span>No</span></button></div></div>`, true);
   $('#cfYes').onclick = yes; $('#cfNo').onclick = no;
 }
-function splashScreen(after) { // pantalla de inicio: el toque también desbloquea el audio en iOS
-  screen(`<div class="splash"><div class="spLogo">BattleLands</div><div class="spTag">CONQUISTA TIERRAS · FUNDA TU REINO</div>
-    <div class="hero big"><canvas width="260" height="260"></canvas></div><div class="spTap">TOCA PARA JUGAR</div><div class="spBar"><i></i></div></div>`, true);
-  try { scr.querySelector('canvas').getContext('2d').drawImage(Art.sprite('castle', 1, 3), 0, 0, 260, 260); } catch (e) { /* sin sprites */ }
+function splashScreen(after) { // pantalla de inicio: muralla de piedra, antorchas, escudo del reino; el toque también desbloquea el audio en iOS
+  const shield = `<svg class="spShield" viewBox="0 -14 120 148" xmlns="http://www.w3.org/2000/svg"><defs>
+    <linearGradient id="spgd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#e2b13e"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
+    <linearGradient id="sprd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0483a"/><stop offset="1" stop-color="#7a1a10"/></linearGradient>
+    <linearGradient id="spsw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfd6de"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#9aa5b1"/></linearGradient></defs>
+    <path d="M60 124C26 108 12 86 12 50V22L60 8l48 14v28c0 36-14 58-48 74z" fill="#1a0e04"/>
+    <path d="M60 118C30 104 18 84 18 52V27L60 14l42 13v25c0 32-12 52-42 66z" fill="url(#spgd)"/>
+    <path d="M60 110C34 98 25 80 25 54V32l35-10 35 10v22c0 26-9 44-35 56z" fill="url(#sprd)"/>
+    <g transform="translate(60 66)">${[42, -42].map((r) => `<g transform="rotate(${r})"><rect x="-3.2" y="-40" width="6.4" height="64" rx="2" fill="url(#spsw)" stroke="#2a1a08" stroke-width="1.5"/><rect x="-11" y="22" width="22" height="5" rx="2" fill="url(#spgd)" stroke="#2a1a08" stroke-width="1.5"/><rect x="-2.5" y="27" width="5" height="12" fill="#5a3a18" stroke="#2a1a08" stroke-width="1.2"/></g>`).join('')}</g>
+    <path d="M36 12l6-14 9 8 9-12 9 12 9-8 6 14z" fill="url(#spgd)" stroke="#2a1a08" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="2" r="3.2" fill="#d4392a" stroke="#2a1a08" stroke-width="1.2"/></svg>`;
+  const torch = (s) => `<div class="spTorch ${s}"><div class="tGlow"></div><div class="tFlame"><i></i><i></i><i></i></div><div class="tCup"></div><div class="tStick"></div></div>`;
+  screen(`<div class="splash"><div class="spBurst"></div><div class="spCrest">${shield}</div>
+    <div class="spLogo">BattleLands</div><div class="spTag">CONQUISTA TIERRAS · FUNDA TU REINO</div>
+    <div class="spTap">TOCA PARA JUGAR</div><div class="spBar"><i></i></div></div>`, true);
+  let em = ''; for (let i = 0; i < 26; i++) em += `<s style="left:${Math.random() * 100}%;animation-duration:${5 + Math.random() * 7}s;animation-delay:${-Math.random() * 12}s;width:${2 + Math.random() * 3}px;height:${2 + Math.random() * 3}px"></s>`;
+  scr.insertAdjacentHTML('afterbegin', `<div class="spDecor">${torch('L')}${torch('R')}<div class="spEmbers">${em}</div><div class="spFoot">v${VERSION}</div></div>`);
   let done = false; const go = () => { if (done) return; done = true; scr.removeEventListener('pointerdown', go); document.removeEventListener('keydown', go); if (Sound.click) Sound.click(); after(); };
   setTimeout(() => { scr.addEventListener('pointerdown', go); document.addEventListener('keydown', go); scr.classList.add('ready'); }, 900);
 }
@@ -1539,7 +1551,7 @@ function menuScreen() {
   const RANKS = [[0, 'Escudero'], [6, 'Soldado'], [15, 'Capitán'], [30, 'Comandante'], [50, 'General'], [80, 'Rey']], rank = RANKS.filter((r) => stars >= r[0]).pop()[1];
   const lvl = Math.max(1, (sv.unlocked || 1) + Math.floor(stars / 4)), tro = Object.keys(sv.tro || {}).length;
   const pct = Math.min(1, (stars % 4) / 4 + 0.04);
-  screen(`<div class="lobby"><span class="verTag" id="verTag">v${VERSION}</span>
+  screen(`<div class="lobby">
     ${lbTopHtml('play', sv, rank, lvl)}
     <div class="lbLeft">
       <button class="lbNews" id="mTut"><span class="lbNewsTxt"><small>${sv.tutDone ? 'Repasar' : 'Primeros pasos'}</small>Aprende a jugar</span></button>
@@ -1550,7 +1562,7 @@ function menuScreen() {
       </div>
     </div>
     <div class="lbHero">
-      <h1 class="lbTitle">BattleLands</h1><div class="lbTag2">Conquista tierras · Funda tu reino</div>
+      <div class="lbBanner"><h1 class="lbTitle">BattleLands</h1><div class="lbTag2">Conquista tierras · Funda tu reino</div></div>
     </div>
     <div class="lbSide">
       <button class="lbRank" id="mRank" title="Perfil"><svg viewBox="0 0 100 100" width="104" height="104"><circle cx="50" cy="50" r="44" fill="#1a1006cc" stroke="#3a2a14" stroke-width="9"/><circle cx="50" cy="50" r="44" fill="none" stroke="#ffd24a" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(pct * 276).toFixed(0)} 276" transform="rotate(-90 50 50)"/></svg><span><small>NIVEL</small><b>${lvl}</b></span></button>
