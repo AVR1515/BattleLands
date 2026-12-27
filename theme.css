@@ -894,3 +894,39 @@ html.portrait #rot{display:flex}
 @media(max-width:1100px){.opts{gap:4px 24px!important}.opts .orow{min-height:42px;gap:10px}.opts .osec{gap:4px}.opts button.seg{min-height:36px;font-size:14px;padding:4px 11px}.opts .orow .oi{width:34px;height:34px}}
 @media(max-width:900px),(max-height:480px){.lbLogo b{display:none}.lbNav button{padding:6px 8px;font-size:11px;letter-spacing:.6px}.lbTop{gap:6px}}
 @media(max-height:480px){.lbPage .gscr:has(.opts)>.gBanner{display:none}.opts{max-height:calc(100dvh - 120px)!important}}
+
+/* ───── Pantallas anchas: aprovechan la pantalla del iPad en dos columnas (como Opciones) ───── */
+/* Tienda: artículos en dos columnas */
+.lbPage .gscr:has(.shop){width:min(96vw,1080px)}
+.lbPage .shop{display:grid!important;grid-template-columns:1fr 1fr;gap:12px 16px!important;align-content:start;max-height:calc(100vh - 330px)!important;max-height:calc(100dvh - 330px)!important}
+/* Trofeos: cinco columnas */
+.lbPage .gscr.wide:has(.tgrid){width:min(96vw,1120px)}
+.tgrid{grid-template-columns:repeat(5,1fr)!important;max-height:calc(100vh - 300px)!important;max-height:calc(100dvh - 300px)!important}
+.troph{padding:10px 8px 9px!important}.troph .ti{width:48px!important;height:48px!important}
+/* Perfil: ficha a la izquierda, misiones a la derecha */
+@media(min-width:900px){
+.lbPage .gscr.wide:has(.dmList){display:grid;width:min(96vw,1040px);grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:30px;align-items:start;justify-items:stretch}
+.gscr:has(.dmList)>.gBanner:not(.small){grid-column:1/-1;justify-self:center}
+.gscr:has(.dmList)>.hero{grid-column:1;grid-row:2;justify-self:center}
+.gscr:has(.dmList)>.gChip{grid-column:1;grid-row:3;justify-self:center}
+.gscr:has(.dmList)>.rsSub{grid-column:1;grid-row:4;text-align:center}
+.gscr:has(.dmList)>.rsTiles{grid-column:1;grid-row:5;display:grid;grid-template-columns:1fr 1fr}
+.gscr:has(.dmList)>.gBanner.small{grid-column:2;grid-row:2;justify-self:center;align-self:start}
+.gscr:has(.dmList)>.dmList{grid-column:2;grid-row:3 / span 3;align-self:start}
+.gscr:has(.dmList)>#back{grid-column:1/-1;grid-row:7;justify-self:center}
+}
+/* Pantallas de detalle (Supervivencia, Evento semanal, Asedio, Expedición…): imagen a la izquierda, texto y botones a la derecha */
+@media(min-width:900px) and (min-height:540px){
+.gscr:has(>.hero):has(>.rsTiles):not(:has(.dmList)){display:grid;width:min(92vw,940px);grid-template-columns:230px minmax(0,1fr);column-gap:34px;row-gap:10px;align-items:center}
+.gscr:has(>.hero):has(>.rsTiles):not(:has(.dmList))>*{grid-column:2}
+.gscr:has(>.hero):has(>.rsTiles):not(:has(.dmList))>.gBanner{grid-column:1/-1;justify-self:center}
+.gscr:has(>.hero):has(>.rsTiles):not(:has(.dmList))>.hero{grid-column:1;grid-row:2 / span 12;align-self:start;margin-top:8px}
+.gscr:has(>.hero):has(>.rsTiles):not(:has(.dmList))>.gbtn{width:100%}
+}
+@media(min-width:900px){
+.gscr:has(.dmList)>.gBanner.small{grid-row:2}
+.gscr:has(.dmList)>.dmList{grid-row:2 / span 4;margin-top:60px}
+}
+@media(min-width:900px) and (min-height:540px){.gscr:has(>.hero):has(>.rsTiles):not(:has(.dmList))>.hero{align-self:center;grid-row:2 / span 12;margin-top:0}}
+/* pantallas bajas (móvil en horizontal): sin título grande y con más altura para listas */
+@media(max-height:560px){.lbPage .shop{max-height:calc(100vh - 150px)!important;max-height:calc(100dvh - 150px)!important}.tgrid{max-height:calc(100vh - 150px)!important;max-height:calc(100dvh - 150px)!important;grid-template-columns:repeat(4,1fr)!important}.lbPage .gscr>.gBanner:first-child{display:none}}

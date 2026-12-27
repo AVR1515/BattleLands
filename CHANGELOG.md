@@ -7,6 +7,13 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.20.0 — Pantallas anchas en dos columnas (2026-12-27)
+- **Tienda**: artículos en dos columnas (cabe sin scroll en iPad).
+- **Trofeos**: cinco columnas, los 25 trofeos casi sin scroll.
+- **Perfil**: ficha y estadísticas a la izquierda, misiones de hoy a la derecha.
+- **Supervivencia, Evento semanal, Asedio y Expedición**: imagen a la izquierda, texto, datos y botones a la derecha, en vez de una columna estrecha.
+- **Móvil en horizontal**: listas con más altura útil (Tienda, Trofeos) y sin el título grande repetido.
+
 ## v1.19.1 — Opciones sin amontonar (2026-12-27)
 - La pantalla de Opciones usa casi todo el ancho: dos columnas (Sonido | Juego y Aplicación) en iPad y PC, una en móvil vertical estrecho. Las filas con varios botones (Mezcla rápida, Probar sonidos, Calidad, Ventana) ponen la etiqueta arriba y los botones debajo, sin solaparse. Etiquetas de volumen más cortas, barra de navegación del móvil en horizontal sin textos pegados y sin título grande en pantallas bajas.
 
