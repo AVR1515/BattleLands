@@ -11,6 +11,7 @@ node tests/reg.js        # regresión de misiones y mapas de escaramuza
 node tests/modes.js      # supervivencia, rey de la colina, reto diario
 node tests/cq.js         # Conquista del Reino
 node tests/modes2.js     # Asedio, Evento semanal, Ruta de la Seda, Reto por código
+node tests/audio.js        # fondo del menú mudo, música de victoria/derrota, opciones de sonido
 node tests/landscape.js    # solo horizontal: aviso en vertical, pausa y reanudación
 node tests/modes_ui.js   # pantalla de Modos (lista+panel) y Batalla personalizada: todos los objetivos
 node tests/bal.js        # balance IA vs IA (24 semillas)

@@ -7,6 +7,12 @@ Formato `vMAYOR.MENOR.PARCHE`. La versión actual está en `game.js` (`const VER
 - MENOR: funciones o modos nuevos.
 - MAYOR: cambios que rompen partidas guardadas o rediseños grandes.
 
+## v1.19.0 — Música de victoria/derrota y opciones de sonido nuevas (2026-12-27)
+- **Menú principal**: el fondo animado ya no hace sonidos de juego (choques, flechas, conquistas…); solo suena la música.
+- **Música de victoria y de derrota**: tras la fanfarria, la música normal da paso a una pieza propia — brillante con trompetas, arpa, pandero y campanas al ganar; lenta y grave con cuernos, bordón y campana de duelo al perder. Al jugar otra vez o volver al menú se recupera la música normal.
+- **Opciones de sonido rehechas**: el volumen sigue una curva perceptual (antes casi no se notaba subir o bajar) y el compresor es más suave. Nuevos controles: «Fanfarrias e interfaz» y «Combate (choques, flechas)» por separado, **Reverberación** (Poca/Normal/Mucha), **Mezcla rápida** (Equilibrada, Más música, Más efectos, Épica) y botones para **probar** Conquista, Combate, Victoria y Derrota.
+- Prueba nueva: `tests/audio.js`.
+
 ## v1.18.0 — Sonido más medieval (2026-12-27)
 - **Voces nuevas** (todo sintetizado por código): trompeta y cuerno de guerra (metal con filtro que se abre, formante y vibrato), timbales, campana, platillo, redoble y multitud que vitorea.
 - **Conquistar un edificio**: mini fanfarria de trompetas con timbal, banderola y campanilla. **Perder uno**: cuerno grave descendente con golpe sordo y campana.

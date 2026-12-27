@@ -18,7 +18,7 @@ function refitWorld() { if (G && G.cfg.world) return; // si la ventana cambia de
   const k = W / old; for (const n of G.nodes) n.x *= k; for (const a of G.armies) if (a.x !== undefined) a.x *= k;
   G.terrDirty = true;
 }
-const VERSION = '1.18.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
+const VERSION = '1.19.0'; // versión del juego (ver CHANGELOG.md); se muestra en el menú y en Opciones
 const GOLD_RATE = 0.5, GOLD_CAP = 150; // oro por segundo de partida y máximo por partida (sin contar minas)
 const OWNER_COLOR = ['#b9a98a', '#3b7dd8', '#d8473b', '#4aa84a', '#9a5bc4', '#e08a2a', '#2fb3b3', '#e060a8'];
 const OWNER_NAME = ['Neutral', 'Tú', 'Reino Rojo', 'Reino Verde', 'Reino Púrpura', 'Reino Naranja', 'Reino Turquesa', 'Reino Rosa'];
@@ -314,6 +314,7 @@ function newGame(cfg) {
     G.goal = cfg.goal || 100;
   }
   $('#missionName').textContent = cfg.label || '';
+  Sound.quiet = !!cfg.demo; // el fondo animado del menú no suena: solo la música
   if (!cfg.demo) { Sound.music('game'); Sound.horn(); }
   G.seaEdges = G.edges.filter((e) => e[3]); G.seaSet = new Set(); for (const [a, b] of G.seaEdges) { G.seaSet.add(a + '-' + b); G.seaSet.add(b + '-' + a); }
   G.bgBuilt = false; cam.z = 1; cam.x = 0; cam.y = 0; lastScale = 0; resize(); // ajusta el lienzo al nuevo ancho del mundo y construye el fondo
@@ -1580,7 +1581,7 @@ function menuScreen() {
 
 // ───────────────────────── Opciones y menú de pausa ─────────────────────────
 const OPT_KEY = 'battlelands.opts.v1';
-const OPTS = Object.assign({ vol: 0.8, music: 0.5, sfx: 1, quality: 'ultra', arrows: true, speed: 1, impact: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
+const OPTS = Object.assign({ vol: 0.8, music: 0.5, sfx: 1, quality: 'ultra', cmb: 1, reverb: 0.32, arrows: true, speed: 1, impact: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
 const QUALITY = { auto: { cap: 1.3, fixed: false }, ultra: { cap: 2, fixed: true, ultra: true }, alta: { cap: 2, fixed: true }, media: { cap: 1.3, fixed: true }, baja: { cap: 0.8, fixed: true } };
 function saveOpts() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); } catch (e) { /* ignorar */ } }
 if ((OPTS.qv | 0) < 2) { OPTS.quality = 'ultra'; OPTS.qv = 2; saveOpts(); } // v1.13: la calidad por defecto es la máxima
@@ -1589,7 +1590,7 @@ function applyOpts() {
   const pal = (OPTS.cb ? PAL_CB : PAL_NORMAL).slice(), sk = SKINS.find((x) => x.id === loadSave().skin);
   if (!OPTS.cb && sk) pal[1] = sk.color; // estandarte elegido en la tienda
   if (OWNER_COLOR[1] !== pal[1]) { pal.forEach((c, i) => { OWNER_COLOR[i] = c; ROOF[i] = c; }); if (Art.sprites) for (const k of Object.keys(Art.sprites)) delete Art.sprites[k]; }
-  Sound.vol = OPTS.vol; Sound.mvol = OPTS.music; Sound.svol = OPTS.sfx; Sound.apply();
+  Sound.vol = OPTS.vol; Sound.mvol = OPTS.music; Sound.svol = OPTS.sfx; Sound.cvol = OPTS.cmb; Sound.rvb = OPTS.reverb; Sound.apply();
   const q = QUALITY[OPTS.quality] || QUALITY.auto;
   if (OPTS.quality !== 'auto') { Q.cap = q.cap; Q.fixed = true; Q.low = q.cap < 1.05; } else Q.fixed = false;
   const ul = !!q.ultra && !Q.ultraOff;
@@ -1603,7 +1604,10 @@ function optionsScreen(back) {
   screen(W(`<div class="gscr wide"><div class="gBanner"><i></i><h3>OPCIONES</h3><i></i></div>
     <div class="opts">
       <h4>Sonido</h4>
-      ${sl('sound', 'Volumen', 'oVol', OPTS.vol)}${sl('music', 'Música', 'oMus', OPTS.music)}${sl('sword', 'Efectos', 'oSfx', OPTS.sfx)}
+      ${sl('sound', 'Volumen general', 'oVol', OPTS.vol)}${sl('music', 'Música', 'oMus', OPTS.music)}${sl('star', 'Fanfarrias e interfaz', 'oSfx', OPTS.sfx)}${sl('sword', 'Combate (choques, flechas)', 'oCmb', OPTS.cmb)}
+      ${sg('sound', 'Reverberación', seg('reverb', [[0.1, 'Poca'], [0.32, 'Normal'], [0.55, 'Mucha']]))}
+      ${sg('music', 'Mezcla rápida', [['bal', 'Equilibrada'], ['mus', 'Más música'], ['fx', 'Más efectos'], ['epi', 'Épica']].map(([k, l]) => `<button class="seg" data-mix="${k}">${l}</button>`).join(''))}
+      ${sg('bolt', 'Probar sonidos', [['capture', 'Conquista'], ['clash', 'Combate'], ['victory', 'Victoria'], ['defeat', 'Derrota']].map(([k, l]) => `<button class="seg" data-snd="${k}">${l}</button>`).join(''))}
       <h4>Juego</h4>
       ${sg('bolt', 'Sacudida y vibración', seg('impact', [[true, 'Sí'], [false, 'No']]))}
       ${sg('star', 'Calidad gráfica', seg('quality', [['auto', 'Auto'], ['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta'], ['ultra', 'Ultra']]))}
@@ -1621,8 +1625,12 @@ function optionsScreen(back) {
   $('#oVol').oninput = (e) => { e.target.style.setProperty('--v', e.target.value + '%'); OPTS.vol = e.target.value / 100; $('#oVolT').textContent = e.target.value + '%'; Sound.vol = OPTS.vol; Sound.apply(); saveOpts(); };
   $('#oMus').oninput = (e) => { e.target.style.setProperty('--v', e.target.value + '%'); OPTS.music = e.target.value / 100; $('#oMusT').textContent = e.target.value + '%'; Sound.mvol = OPTS.music; Sound.apply(); saveOpts(); };
   $('#oSfx').oninput = (e) => { e.target.style.setProperty('--v', e.target.value + '%'); OPTS.sfx = e.target.value / 100; $('#oSfxT').textContent = e.target.value + '%'; Sound.svol = OPTS.sfx; Sound.apply(); saveOpts(); };
-  $('#oSfx').onchange = () => Sound.clash();
+  $('#oSfx').onchange = () => Sound.up();
   $('#oVol').onchange = () => Sound.capture();
+  $('#oCmb').oninput = (e) => { e.target.style.setProperty('--v', e.target.value + '%'); OPTS.cmb = e.target.value / 100; $('#oCmbT').textContent = e.target.value + '%'; Sound.cvol = OPTS.cmb; Sound.apply(); saveOpts(); };
+  $('#oCmb').onchange = () => Sound.clash();
+  scr.querySelectorAll('button[data-snd]').forEach((b) => b.onclick = () => { const q = Sound.quiet; Sound.quiet = false; Sound.noEnd = true; Sound[b.dataset.snd](); Sound.quiet = q; Sound.noEnd = false; });
+  scr.querySelectorAll('button[data-mix]').forEach((b) => b.onclick = () => { const M = { bal: [0.8, 0.5, 1, 1, 0.32], mus: [0.8, 0.8, 0.6, 0.5, 0.32], fx: [0.8, 0.3, 1, 1, 0.2], epi: [0.9, 0.7, 1, 0.9, 0.55] }[b.dataset.mix]; [OPTS.vol, OPTS.music, OPTS.sfx, OPTS.cmb, OPTS.reverb] = M; saveOpts(); applyOpts(); optionsScreen(back); Sound.capture(); });
   scr.querySelectorAll('button.seg[data-k]').forEach((b) => b.onclick = () => {
     const k = b.dataset.k, raw = b.dataset.v; OPTS[k] = raw === 'true' ? true : raw === 'false' ? false : isNaN(+raw) ? raw : +raw;
     if (k === 'quality') Q.ultraOff = false; saveOpts(); applyOpts(); if (k === 'quality') resize(); optionsScreen(back);

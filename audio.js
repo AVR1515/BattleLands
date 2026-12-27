@@ -4,26 +4,27 @@
    - Efectos: ruido filtrado + parciales metálicos (espadas, yunque, piedra, flechas…).
    - Música: pad + bajo + laúd + flauta + percusión; la intensidad sube cuando hay combates. */
 const Sound = (() => {
-  let ctx = null, master, comp, sfxBus, musBus, rev, revSend, noiseBuf;
-  const S = { muted: false, vol: 0.8, mvol: 0.5, svol: 1, intensity: 0, _int: 0, mode: null };
+  let ctx = null, master, comp, sfxBus, cmbBus, musBus, rev, revSend, noiseBuf, curBus;
+  const S = { muted: false, vol: 0.8, mvol: 0.5, svol: 1, cvol: 1, rvb: 0.32, quiet: false, intensity: 0, _int: 0, mode: null };
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
   function init() {
     if (ctx) return ctx;
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
-    comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.2;
-    master = ctx.createGain(); sfxBus = ctx.createGain(); musBus = ctx.createGain(); revSend = ctx.createGain(); rev = ctx.createConvolver();
+    comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 2.6; comp.knee.value = 18; comp.attack.value = 0.005; comp.release.value = 0.2;
+    master = ctx.createGain(); sfxBus = ctx.createGain(); cmbBus = ctx.createGain(); curBus = sfxBus; musBus = ctx.createGain(); revSend = ctx.createGain(); rev = ctx.createConvolver();
     const len = Math.floor(ctx.sampleRate * 2.4), ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
     rev.buffer = ir; revSend.gain.value = 0.32;
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); { const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    sfxBus.connect(master); musBus.connect(master); sfxBus.connect(revSend); musBus.connect(revSend); revSend.connect(rev); rev.connect(master);
+    sfxBus.connect(master); cmbBus.connect(master); musBus.connect(master); sfxBus.connect(revSend); cmbBus.connect(revSend); musBus.connect(revSend); revSend.connect(rev); rev.connect(master);
     master.connect(comp); comp.connect(ctx.destination);
     apply(); return ctx;
   }
   function apply() {
     if (!ctx) return; const t = ctx.currentTime;
-    master.gain.setTargetAtTime(S.muted ? 0 : S.vol, t, 0.05); musBus.gain.setTargetAtTime(S.mvol * 0.9, t, 0.1); sfxBus.gain.setTargetAtTime(S.svol, t, 0.05);
+    const cv = (x, k = 1) => x * x * k; // curva perceptual: subir o bajar el control se nota de verdad
+    master.gain.setTargetAtTime(S.muted ? 0 : cv(S.vol, 1.25), t, 0.05); musBus.gain.setTargetAtTime(cv(S.mvol, 1.8), t, 0.1); sfxBus.gain.setTargetAtTime(cv(S.svol), t, 0.05); cmbBus.gain.setTargetAtTime(cv(S.cvol), t, 0.05); revSend.gain.setTargetAtTime(S.rvb, t, 0.1);
   }
   S.apply = apply;
   S.unlock = () => { if (!init()) return; if (ctx.state === 'suspended') ctx.resume(); };
@@ -37,22 +38,23 @@ const Sound = (() => {
     if (o.det) od.detune.value = o.det;
     const att = o.att || 0.005; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     let last = od; if (o.lp) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp; fl.Q.value = o.q || 0.7; od.connect(fl); last = fl; }
-    last.connect(g); g.connect(o.bus || sfxBus); od.start(t); od.stop(t + dur + 0.05); return od;
+    last.connect(g); g.connect(o.bus || curBus); od.start(t); od.stop(t + dur + 0.05); return od;
   }
   function noise(t, dur, peak, o = {}) { // ruido filtrado (o.f = frecuencia, o.to = barrido, o.type = tipo de filtro)
     const src = ctx.createBufferSource(), g = ctx.createGain(), fl = ctx.createBiquadFilter(); src.buffer = noiseBuf; src.loop = true;
     fl.type = o.type || 'bandpass'; fl.frequency.setValueAtTime(o.f || 1000, t); if (o.to) fl.frequency.exponentialRampToValueAtTime(o.to, t + dur); fl.Q.value = o.q || 1;
     const att = o.att || 0.004; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(fl); fl.connect(g); g.connect(o.bus || sfxBus); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+    src.connect(fl); fl.connect(g); g.connect(o.bus || curBus); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
   }
   const metal = (t, f, dur, peak) => [1, 2.76, 5.4, 8.9].forEach((m, i) => osc('sine', f * m, t, dur / (1 + i * 0.7), peak / (1 + i * 0.9)));
   const thump = (t, f, peak, dur = 0.22) => { osc('sine', f * 2.2, t, dur, peak, { to: f }); noise(t, 0.05, peak * 0.4, { type: 'lowpass', f: 600 }); };
   const now = () => ctx.currentTime;
   const gate = (key, ms) => { const t = performance.now(); if (t - (S['_g' + key] || 0) < ms) return false; S['_g' + key] = t; return true; };
 
+  const gameFx = (fn, combat) => (...a) => { if (S.quiet) return; const p = curBus; curBus = combat ? cmbBus : sfxBus; try { return fn(...a); } finally { curBus = p; } }; // efectos de partida: mudos en el fondo del menú; los de combate van a su propio canal
   // ── voces medievales: metales, timbales, campana, platillo y multitud ──
   function brass(t, m, dur, v, o = {}) { // trompeta (o cuerno si o.horn): dientes de sierra con filtro que "abre" al atacar, formante y vibrato retardado
-    const f = mtof(m), bus = o.bus || sfxBus, g = ctx.createGain(), lp = ctx.createBiquadFilter(), fm = ctx.createBiquadFilter(), vib = ctx.createOscillator(), vg = ctx.createGain();
+    const f = mtof(m), bus = o.bus || curBus, g = ctx.createGain(), lp = ctx.createBiquadFilter(), fm = ctx.createBiquadFilter(), vib = ctx.createOscillator(), vg = ctx.createGain();
     lp.type = 'lowpass'; lp.Q.value = 1.2; lp.frequency.setValueAtTime(f * 1.4, t); lp.frequency.linearRampToValueAtTime(Math.min(9000, f * (o.horn ? 3.2 : 6)), t + (o.att || 0.07)); lp.frequency.setTargetAtTime(f * (o.horn ? 2.2 : 3.6), t + (o.att || 0.07), 0.25);
     fm.type = 'peaking'; fm.frequency.value = o.horn ? 520 : 1250; fm.gain.value = 7; fm.Q.value = 1.1;
     vib.frequency.value = 5.4; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * 0.005, t + Math.min(dur * 0.6, 0.35)); vib.connect(vg);
@@ -61,7 +63,7 @@ const Sound = (() => {
     lp.connect(fm); fm.connect(g); g.connect(bus); vib.start(t); vib.stop(t + dur + 0.2);
     noise(t, 0.06, 0.05 * v, { f: f * 3, q: 1.5, bus }); // "blat" del ataque
   }
-  const timp = (t, f, v, bus) => { osc('sine', f * 1.9, t, 0.6, 0.4 * v, { to: f, bus: bus || sfxBus }); osc('sine', f * 3.1, t, 0.18, 0.1 * v, { to: f * 2, bus: bus || sfxBus }); noise(t, 0.09, 0.14 * v, { type: 'lowpass', f: 900, bus: bus || sfxBus }); };
+  const timp = (t, f, v, bus) => { osc('sine', f * 1.9, t, 0.6, 0.4 * v, { to: f, bus: bus || curBus }); osc('sine', f * 3.1, t, 0.18, 0.1 * v, { to: f * 2, bus: bus || curBus }); noise(t, 0.09, 0.14 * v, { type: 'lowpass', f: 900, bus: bus || curBus }); };
   const bell = (t, m, v, dur = 2.4) => { const f = mtof(m); [[1, 1], [2.01, 0.5], [2.76, 0.4], [4.07, 0.25], [5.43, 0.15]].forEach(([r, a], i) => osc('sine', f * r, t, dur / (1 + i * 0.6), 0.07 * v * a)); noise(t, 0.04, 0.05 * v, { type: 'highpass', f: 4000 }); };
   const crash = (t, v, dur = 1.6) => { noise(t, dur, 0.16 * v, { type: 'highpass', f: 5200, att: 0.01 }); noise(t, dur * 0.6, 0.08 * v, { f: 8500, q: 0.8, att: 0.02 }); };
   const cheer = (t, dur, v) => { [1100, 1800, 2700].forEach((f, i) => noise(t + i * 0.05, dur, 0.05 * v, { f, q: 1.4, att: dur * 0.35 })); for (let k = 0; k < 7; k++) osc('sawtooth', 300 + Math.random() * 220, t + Math.random() * dur * 0.6, 0.35, 0.012 * v, { to: 360 + Math.random() * 220, lp: 1800, att: 0.08 }); };
@@ -87,6 +89,7 @@ const Sound = (() => {
     [[67, 0, 0.15], [67, 0.18, 0.15], [67, 0.36, 0.15], [72, 0.54, 0.55], [71, 1.15, 0.2], [72, 1.4, 0.22], [76, 1.65, 1.5]].forEach(([m, d, l]) => { brass(t + d, m, l, 1); brass(t + d, m - 4 - (m > 71 ? 1 : 0), l, 0.75); brass(t + d, m - 12, l, 0.5, { horn: true }); });
     [0, 0.36, 0.54, 1.4, 1.65].forEach((d) => timp(t + d, d > 1.5 ? 73 : 98, 0.9)); roll(t + 0.9, 0.55, 0.9); crash(t + 1.65, 0.9, 2.2);
     [84, 88, 91, 96].forEach((m, i) => bell(t + 1.7 + i * 0.12, m, 0.8, 2.6)); cheer(t + 1.7, 2.2, 1); };
+  const endM = (k, ms) => { if (S.mode === 'game' && !S.quiet && !S.noEnd) setTimeout(() => { if (S.mode === 'game') S.endTheme(k); }, ms); };
   S.defeat = () => { if (!ready()) return; const t = now(); // marcha fúnebre: cuernos descendentes, redoble apagado y campana de duelo
     [[55, 0, 0.5], [53, 0.55, 0.5], [51, 1.1, 0.5], [43, 1.7, 1.8]].forEach(([m, d, l]) => { brass(t + d, m, l, 0.9, { horn: true, att: 0.1 }); brass(t + d, m - 7, l, 0.6, { horn: true, att: 0.1 }); });
     [0, 0.55, 1.1, 1.7].forEach((d) => timp(t + d, 55, 0.8)); roll(t + 1.2, 0.5, 0.5); [0, 0.9, 1.8].forEach((d) => bell(t + d, 43, 0.9, 3)); };
@@ -98,6 +101,9 @@ const Sound = (() => {
     else if (kind === 'bolt') { noise(t, 0.12, 0.3, { type: 'highpass', f: 2500 }); noise(t + 0.08, 0.5, 0.2, { type: 'lowpass', f: 500, to: 80 }); osc('sawtooth', 900, t, 0.25, 0.08, { to: 80 }); }
     else { [523, 659, 784, 1047, 1319].forEach((f, i) => osc('sine', f, t + i * 0.06, 0.5, 0.08)); noise(t, 0.5, 0.05, { f: 6000, q: 0.5, att: 0.2 }); }
   };
+  ['clash', 'arrow', 'send', 'wall', 'spell'].forEach((k) => { S[k] = gameFx(S[k], true); });
+  ['capture', 'lose', 'up', 'horn', 'victory', 'defeat'].forEach((k) => { S[k] = gameFx(S[k], false); });
+  { const v0 = S.victory, d0 = S.defeat; S.victory = () => { v0(); endM('victory', 3300); }; S.defeat = () => { d0(); endM('defeat', 4200); }; } // tras la fanfarria, suena la música de victoria o de derrota
   S.tick = () => { if (!ready() || !gate('tick', 250)) return; osc('triangle', 880, now(), 0.06, 0.06); };
 
   // ── música ──
@@ -115,6 +121,8 @@ const Sound = (() => {
     rogue: { bpm: 90, root: 50, scale: [0, 2, 3, 6, 7, 8, 11], prog: [[50, 53, 57], [51, 55, 58], [50, 53, 57], [48, 52, 55], [50, 53, 57], [51, 55, 58], [53, 56, 60], [50, 53, 57]], drums: 0.5, flute: 0.8, lute: 0.8 },
     imperio: { bpm: 96, root: 53, scale: [0, 2, 3, 5, 7, 9, 10], prog: [[53, 57, 60], [58, 62, 65], [55, 58, 62], [60, 64, 67], [53, 57, 60], [58, 62, 65], [60, 64, 67], [53, 57, 60]], drums: 0.85, flute: 0.7, lute: 0.9 },
   };
+  THEMES.victory = { bpm: 112, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], prog: [[60, 64, 67], [67, 71, 74], [57, 60, 64], [65, 69, 72], [60, 64, 67], [67, 71, 74], [65, 69, 72], [60, 64, 67]], drums: 0.7, flute: 0.3, lute: 1, lead: 'brass', drone: 0, frame: 0.7, harp: 0.8, bells: 0.6 };
+  THEMES.defeat = { bpm: 56, root: 50, scale: [0, 2, 3, 5, 7, 8, 10], prog: [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 48, 52], [50, 53, 57], [46, 50, 53], [45, 48, 52], [50, 53, 57]], drums: 0.3, flute: 0, lute: 0.2, lead: 'horn', drone: 1.4, frame: 0, harp: 0.35, bells: 0.8 };
   Object.keys(THEMES).forEach((k) => { THEMES[k] = Object.assign({ lead: 'flute', drone: 0.6, frame: 0.45, harp: 0.6 }, THEMES[k]); });
   Object.assign(THEMES.survival, { lead: 'shawm', frame: 0.9, drone: 0.9, harp: 0.2 }); Object.assign(THEMES.koth, { lead: 'shawm', frame: 0.8, drone: 0.5 }); Object.assign(THEMES.imperio, { lead: 'shawm', frame: 0.8, drone: 0.7 }); Object.assign(THEMES.skirmish, { lead: 'shawm', frame: 0.7 }); Object.assign(THEMES.mundial, { frame: 0.15, harp: 1 }); Object.assign(THEMES.conquest, { harp: 0.9, frame: 0.25 }); Object.assign(THEMES.limitados, { lead: 'shawm', drone: 1, harp: 0.2 });
   const PHRASES = [ // frases medievales (grado de la escala, duración en pulsos); cada una dura 8 pulsos
@@ -152,6 +160,7 @@ const Sound = (() => {
     if (inBar === 0 && bar % 2 === 0) { // frase medieval (flauta o chirimía) cada dos compases, con adornos
       const ph = PHRASES[ORDER[phr++ % ORDER.length]], oct = T.lead === 'shawm' ? 7 : 7; let tt = t;
       ph.forEach(([d, b], k) => {
+        if (T.lead === 'brass' || T.lead === 'horn') { brass(tt, scaleNote(d + oct), b * BEAT * 0.96, v * (T.lead === 'horn' ? 0.7 : 0.8), { bus: musBus, horn: T.lead === 'horn', att: 0.06 }); if (T.lead === 'brass') brass(tt, scaleNote(d + oct - 2), b * BEAT * 0.96, v * 0.45, { bus: musBus, att: 0.06 }); tt += b * BEAT; return; }
         const dur = b * BEAT, deg = d + oct + (k === 0 && bar % 4 === 0 ? 0 : 0), orn = b >= 1 && Math.random() < 0.4;
         if (T.lead === 'shawm') { if (orn) shawm(tt, scaleNote(deg + 1), BEAT * 0.12, v); shawm(tt + (orn ? BEAT * 0.12 : 0), scaleNote(deg), dur * (orn ? 0.88 : 0.95), v * T.lute * 0 + v); }
         else if (T.flute > 0) { if (orn) flute(tt, scaleNote(deg + 1), BEAT * 0.12, v * T.flute * 0.7); flute(tt + (orn ? BEAT * 0.12 : 0), scaleNote(deg), dur * (orn ? 0.88 : 0.95), v * T.flute * (0.8 + 0.4 * (1 - I))); }
@@ -167,6 +176,7 @@ const Sound = (() => {
       tamb(t + BEAT * 0.5, v * T.frame); if (Math.random() < 0.5) tamb(t + BEAT * 0.75, v * T.frame * 0.6);
     }
     if (!menu && I > 0.55 && inBar === 0 && bar % 4 === 0) { brass(t, chord[0] - 12, BEAT * 3.6, 0.55 * I, { horn: true, att: 0.5, bus: musBus }); brass(t, chord[2] - 12, BEAT * 3.6, 0.4 * I, { horn: true, att: 0.5, bus: musBus }); } // cuernos de guerra cuando arrecia el combate
+    if (T.bells && inBar === 0 && bar % 4 === 0) bell(t, chord[0] + (T === THEMES.defeat ? 12 : 24), 0.5 * T.bells, 3); // campanas de la pieza de victoria o de duelo
     if (menu && inBar === 0 && bar === 4) bell(t, chord[0] + 24, 0.35, 3); // campana lejana en el menú
     const DI = menu ? T.drums : Math.max(I, T.drums * 0.6);
     if (DI > 0.05) { // percusión de guerra
@@ -183,13 +193,16 @@ const Sound = (() => {
     while (next < ctx.currentTime + 0.5) { tick(next, beat++); next += BEAT; }
   }
   S.music = (mode) => { // 'menu' | 'game' | true (= 'game') | false (= parar)
-    const m = mode === true ? 'game' : mode || null; if (m === S.mode && timer) return;
+    const m = mode === true ? 'game' : mode || null; if (T === THEMES.victory || T === THEMES.defeat) S.theme(null);
+    if (m === S.mode && timer) return;
     S.mode = m; if (!m) { clearInterval(timer); timer = null; return; }
     init(); if (!timer) { next = ctx ? ctx.currentTime + 0.2 : 0; timer = setInterval(schedule, 120); }
   };
   S.theme = (id) => { // cambia la pieza (vista previa de un modo); sin id vuelve a la base
     const n = THEMES[id] || THEMES.base; if (n === T) return; T = n; BEAT = 60 / T.bpm; beat = 0; leadNote = 0; if (ctx) next = ctx.currentTime + 0.15;
   };
+  S.endTheme = (k) => { S.theme(k); };
+  S.curTheme = () => Object.keys(THEMES).find((k) => THEMES[k] === T);
   S.setIntensity = (x) => { S.intensity = Math.max(0, Math.min(1, x)); };
   return S;
 })();
